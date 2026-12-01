@@ -3382,6 +3382,10 @@ export type Database = {
         Args: { target_channel: string }
         Returns: string[]
       }
+      add_staff: {
+        Args: { staff_email: string; staff_name: string; staff_role: string; target_space: string }
+        Returns: string | null
+      }
       community_roster: {
         Args: { target_community: string }
         Returns: {
@@ -3473,6 +3477,15 @@ export type Database = {
       is_site_sections: { Args: { s: Json }; Returns: boolean }
       is_space_participant: { Args: { target_space: string }; Returns: boolean }
       is_space_staff: { Args: { target_space: string }; Returns: boolean }
+      space_staff: {
+        Args: { target_space: string }
+        Returns: {
+          display_name: string
+          email: string
+          profile_id: string
+          role: string
+        }[]
+      }
       is_time_zone: { Args: { zone: string }; Returns: boolean }
       issue_certificate: {
         Args: { target_program: string }

@@ -27,7 +27,6 @@ export {
   ListItem,
   ProgressBar,
   Radio,
-  Select,
   Sheet,
   SheetBody,
   SheetHeader,
@@ -43,4 +42,5 @@ export {
   useToast,
   useFieldContext,
 } from '@mond-design-system/react';
+export { Select } from './Select';
 export type { ButtonProps, UploadStatus } from '@mond-design-system/react';

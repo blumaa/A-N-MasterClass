@@ -1,5 +1,6 @@
 // Data port. Raw reads/writes, no authorization: the DAL (features/*/api) checks
 // capabilities + step access before calling. Supabase adapter adds RLS as second wall.
+import type { StaffRole } from '@/lib/auth/capabilities';
 import type {
   RosterEntry,
   AccessGroup,
@@ -31,6 +32,8 @@ import type {
   Coupon,
   Grant,
   Member,
+  NewStaff,
+  StaffEntry,
   Module,
   Notification,
   NotificationType,
@@ -235,6 +238,16 @@ export interface Repo {
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
+
+  // studio team (G15, staff.manage)
+  /** Staff with name + email (SQL space_staff). Empty without staff.manage. */
+  staff(spaceId: string): Promise<StaffEntry[]>;
+  /** Adds the account with this email as staff + space profile (SQL add_staff). Null when no account has
+   *  the email. ConstraintError(ALREADY_MEMBER) when already staff. */
+  addStaff(row: NewStaff): Promise<string | null>;
+  setMemberRole(spaceId: string, profileId: string, role: StaffRole): Promise<void>;
+  /** Also drops the profile's community ticks in the space. */
+  removeMember(spaceId: string, profileId: string): Promise<void>;
   spaceDomains(spaceId: string): Promise<SpaceDomain[]>;
   /** Host stored lowercased; ConstraintError when taken or a second primary. */
   addSpaceDomain(row: SpaceDomain): Promise<void>;

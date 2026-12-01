@@ -7,6 +7,7 @@ import { studioDownloadsHref } from '@/features/downloads/paths';
 import { studioPodcastsHref } from '@/features/podcasts/paths';
 import { studioSiteHref } from '@/features/site/paths';
 import { studioBrandingHref, studioHref } from '@/features/studio/paths';
+import { studioTeamHref } from '@/features/team/paths';
 import { can, type Capability } from '@/lib/auth/capabilities';
 import type { Role } from '@/lib/data/types';
 
@@ -23,6 +24,7 @@ const NAV: readonly NavItem[] = [
   { href: studioOffersHref, label: 'Offers', cap: 'offers.manage' },
   { href: studioCouponsHref, label: 'Coupons', cap: 'offers.manage' },
   { href: studioCustomersHref, label: 'Customers', cap: 'customers.manage' },
+  { href: studioTeamHref, label: 'Team', cap: 'staff.manage' },
   { href: studioPaymentsHref, label: 'Payments', cap: 'payments.manage' },
 ];
 

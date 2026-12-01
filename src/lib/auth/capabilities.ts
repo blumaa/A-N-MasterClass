@@ -1,6 +1,9 @@
 // Role -> capability matrix (G15). SSOT: SQL seed in supabase/migrations must match (capabilities.sql.test.ts).
 export const ROLES = ['owner', 'admin', 'assistant', 'support'] as const;
 export type Role = (typeof ROLES)[number];
+/** Roles the Team page hands out. Owner is set by the platform admin only. */
+export const STAFF_ROLES = ['admin', 'assistant', 'support'] as const satisfies readonly Role[];
+export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const CAPABILITIES = [
   'products.edit',

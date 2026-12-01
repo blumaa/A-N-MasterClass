@@ -1,5 +1,5 @@
 // Domain rows. Mirror supabase/migrations (snake_case there, camelCase here).
-import type { Role } from '@/lib/auth/capabilities';
+import type { Role, StaffRole } from '@/lib/auth/capabilities';
 import type { Currency } from '@/lib/commerce/money';
 import type { Doc } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
@@ -51,6 +51,9 @@ export type SpaceBranding = {
 };
 
 export type Member = { spaceId: string; profileId: string; role: Role };
+/** Studio Team row: staff with name and email. */
+export type StaffEntry = { profileId: string; role: Role; displayName: string; email: string };
+export type NewStaff = { spaceId: string; email: string; role: StaffRole; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
 export type RosterEntry = { profileId: string; role: Role | null };
 
