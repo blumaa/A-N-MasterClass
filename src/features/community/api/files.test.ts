@@ -133,7 +133,7 @@ describe('moderation cleanup', () => {
   it('deleting a channel in Studio deletes its photo rows', async () => {
     await post(SEED_IDS.student, { op: 'createPost', channelId: SEED_IDS.general, body: 'hi', photos: photos(2) });
     const cmd = { op: 'deleteChannel', channelId: SEED_IDS.general } as const;
-    expect((await editCommunity(repo, await viewer(SEED_IDS.alexanderOwner), cmd, NOW)).ok).toBe(true);
+    expect((await editCommunity(repo, await viewer(SEED_IDS.alexanderOwner), cmd)).ok).toBe(true);
     expect(photoPaths()).toEqual([]);
   });
 });

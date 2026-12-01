@@ -3378,6 +3378,13 @@ export type Database = {
         Args: { feature: string; target_community: string }
         Returns: boolean
       }
+      community_roster: {
+        Args: { target_community: string }
+        Returns: {
+          profile_id: string
+          role: string
+        }[]
+      }
       consume_claim_token: {
         Args: { hash: string; target_space: string }
         Returns: {

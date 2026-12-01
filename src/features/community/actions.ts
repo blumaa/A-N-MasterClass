@@ -24,7 +24,7 @@ export async function editCommunityAction(_prev: EditState, form: FormData): Pro
   if (!viewer) return { message: FORBIDDEN };
 
   const { command } = parsed;
-  const result = await editCommunity(getRepo(), viewer, command, new Date());
+  const result = await editCommunity(getRepo(), viewer, command);
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
   if (command.op === 'createCommunity' && result.id) redirect(studioCommunityHref(result.id));

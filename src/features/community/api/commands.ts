@@ -87,7 +87,7 @@ const notificationBase = (ctx: Ctx, scope: Scope): NotificationBase => ({
 /** Who may receive a notification in this scope: community = directory; step = anyone already involved. */
 async function receivers(ctx: Ctx, scope: Scope): Promise<(id: string) => boolean> {
   if (scope.kind === 'step') return () => true;
-  const ids = new Set((await directory(ctx.repo, scope.community, ctx.now)).map((m) => m.id));
+  const ids = new Set((await directory(ctx.repo, scope.community)).map((m) => m.id));
   return (id) => ids.has(id);
 }
 

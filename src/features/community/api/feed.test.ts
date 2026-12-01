@@ -228,13 +228,13 @@ describe('postPage', () => {
 describe('directory', () => {
   it('lists active members plus reaching staff, sorted by name', async () => {
     const community = (await repo.product(SEED_IDS.community))!;
-    expect(await directory(repo, community, NOW)).toEqual([
+    expect(await directory(repo, community)).toEqual([
       { id: SEED_IDS.alexanderOwner, name: 'Alexander', staff: true },
       { id: SEED_IDS.student, name: 'Robin (student)', staff: false },
     ]);
     await repo.setCommunityStaff(community.id, SEED_IDS.assistant, true);
     await repo.revokeGrant('grant-student-community');
-    expect((await directory(repo, community, NOW)).map((m) => m.id)).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.assistant]);
+    expect((await directory(repo, community)).map((m) => m.id)).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.assistant]);
   });
 });
 

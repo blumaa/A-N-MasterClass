@@ -60,7 +60,6 @@ export async function studioCommunity(
   repo: Repo,
   viewer: Viewer,
   communityId: string,
-  now: Date,
 ): Promise<StudioCommunity | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
   const community = await editable(repo, viewer, communityId);
@@ -72,7 +71,7 @@ export async function studioCommunity(
     spaceNames(repo, viewer.space.id),
     repo.accessGroups(community.id),
     repo.communitySettings(community.id),
-    directory(repo, community, now),
+    directory(repo, community),
   ]);
   const privates = channels.filter((c) => c.privacy === 'private');
   const [picked, moderators, approvalMembers] = await Promise.all([
@@ -170,44 +169,44 @@ async function defaultGroup(repo: Repo, communityId: string): Promise<string> {
   return group.id;
 }
 
-async function setChannelMember(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelMember' }>, now: Date) {
+async function setChannelMember(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelMember' }>) {
   const channel = await repo.channel(c.channelId);
   const community = channel && (await repo.product(channel.communityId));
   if (!channel || !community) throw new ConstraintError('channel not found');
   if (channel.privacy !== 'private') throw new ConstraintError('only private channels have picked members');
-  if (c.on && !(await directory(repo, community, now)).some((m) => m.id === c.profileId)) {
+  if (c.on && !(await directory(repo, community)).some((m) => m.id === c.profileId)) {
     throw new ConstraintError('not a member of this community');
   }
   await repo.setChannelMember(c.channelId, c.profileId, c.on);
 }
 
 /** Picks (moderators, approval) are community members who are not staff. */
-async function requireTrustedPick(repo: Repo, community: Product, profileId: string, now: Date): Promise<void> {
-  if (!(await directory(repo, community, now)).some((m) => m.id === profileId && !m.staff)) {
+async function requireTrustedPick(repo: Repo, community: Product, profileId: string): Promise<void> {
+  if (!(await directory(repo, community)).some((m) => m.id === profileId && !m.staff)) {
     throw new ConstraintError('pick a member of this community who is not staff');
   }
 }
 
 /** Staff already moderate every channel; picks are trusted members (G15). */
-async function setChannelModerator(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelModerator' }>, now: Date) {
+async function setChannelModerator(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelModerator' }>) {
   const channel = await repo.channel(c.channelId);
   const community = channel && (await repo.product(channel.communityId));
   if (!channel || !community) throw new ConstraintError('channel not found');
-  if (c.on) await requireTrustedPick(repo, community, c.profileId, now);
+  if (c.on) await requireTrustedPick(repo, community, c.profileId);
   await repo.setChannelModerator(c.channelId, c.profileId, c.on);
 }
 
 /** Approval holds a member's posts for review; staff never wait. */
-async function setPostApproval(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setPostApproval' }>, now: Date) {
+async function setPostApproval(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setPostApproval' }>) {
   const community = await repo.product(c.communityId);
   if (!community) throw new ConstraintError('community not found');
-  if (c.on) await requireTrustedPick(repo, community, c.profileId, now);
+  if (c.on) await requireTrustedPick(repo, community, c.profileId);
   await repo.setPostApproval(c.communityId, c.profileId, c.on);
 }
 
-type Ctx = { repo: Repo; viewer: Viewer; me: string; now: Date };
+type Ctx = { repo: Repo; viewer: Viewer; me: string };
 
-async function run({ repo, viewer, me, now }: Ctx, c: StudioCommunityCommand): Promise<string | undefined> {
+async function run({ repo, viewer, me }: Ctx, c: StudioCommunityCommand): Promise<string | undefined> {
   switch (c.op) {
     case 'createCommunity': {
       const community = await repo.createProduct({
@@ -255,11 +254,11 @@ async function run({ repo, viewer, me, now }: Ctx, c: StudioCommunityCommand): P
     case 'moveChannel':
       return void (await repo.move('channels', c.channelId, c.direction));
     case 'setChannelMember':
-      return void (await setChannelMember(repo, c, now));
+      return void (await setChannelMember(repo, c));
     case 'setChannelModerator':
-      return void (await setChannelModerator(repo, c, now));
+      return void (await setChannelModerator(repo, c));
     case 'setPostApproval':
-      return void (await setPostApproval(repo, c, now));
+      return void (await setPostApproval(repo, c));
     case 'createGroup':
       return (await repo.createAccessGroup({ communityId: c.communityId, title: c.title })).id;
     case 'updateGroup':
@@ -281,7 +280,6 @@ export async function editCommunity(
   repo: Repo,
   viewer: Viewer,
   c: StudioCommunityCommand,
-  now: Date,
 ): Promise<CommandResult> {
   if (!viewer.profile || !viewerCan(viewer, 'products.edit')) return FORBIDDEN;
   if (c.op === 'setStaff' && !viewerCan(viewer, 'staff.manage')) return FORBIDDEN;
@@ -292,7 +290,7 @@ export async function editCommunity(
     if (!communityId || !(await editable(repo, viewer, communityId))) return NOT_FOUND;
   }
   try {
-    return { ok: true, id: await run({ repo, viewer, me: viewer.profile.id, now }, c) };
+    return { ok: true, id: await run({ repo, viewer, me: viewer.profile.id }, c) };
   } catch (e) {
     if (e instanceof ConstraintError) return { ok: false, error: 'invalid', message: e.message };
     throw e;

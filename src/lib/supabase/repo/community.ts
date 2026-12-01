@@ -3,7 +3,7 @@
 // Points are written by SQL triggers (comments_points, reactions_points), never here.
 import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
-import { DEFAULT_COMMUNITY_SETTINGS } from '@/lib/data/types';
+import { DEFAULT_COMMUNITY_SETTINGS, type RosterEntry } from '@/lib/data/types';
 import type { Json } from '@/lib/db/database.types';
 import { check, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import {
@@ -34,6 +34,7 @@ export type CommunityRepo = Pick<
   | 'saveCommunitySettings'
   | 'communityStaff'
   | 'setCommunityStaff'
+  | 'communityRoster'
   | 'posts'
   | 'post'
   | 'createPost'
@@ -189,6 +190,12 @@ export function createCommunityRepo({ db }: RepoCtx): CommunityRepo {
       return unwrap(
         await (await db()).from('space_member_communities').select('profile_id').eq('community_id', communityId),
       ).map((r) => r.profile_id);
+    },
+    async communityRoster(communityId) {
+      return unwrap(await (await db()).rpc('community_roster', { target_community: communityId })).map((r) => ({
+        profileId: r.profile_id,
+        role: r.role as RosterEntry['role'],
+      }));
     },
     async setCommunityStaff(communityId, profileId, on) {
       const client = await db();

@@ -16,7 +16,7 @@ beforeEach(() => {
 const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer> =>
   (await resolveViewer(repo, space, profileId))!;
 const run = async (who: string | null, cmd: StudioCommunityCommand, space = 'alexander') =>
-  editCommunity(repo, await as(who, space), cmd, NOW);
+  editCommunity(repo, await as(who, space), cmd);
 const createdId = (r: Awaited<ReturnType<typeof run>>): string => {
   if (!r.ok || !r.id) throw new Error(`expected created id, got ${JSON.stringify(r)}`);
   return r.id;
@@ -36,7 +36,7 @@ describe('studioCommunities', () => {
 
 describe('studioCommunity', () => {
   it('returns channels and the tickable staff', async () => {
-    const view = await studioCommunity(repo, await as(SEED_IDS.alexanderOwner), SEED_IDS.community, NOW);
+    const view = await studioCommunity(repo, await as(SEED_IDS.alexanderOwner), SEED_IDS.community);
     expect(view?.channels.map((c) => c.title)).toEqual(['General', 'Announcements', 'Lounge']);
     expect(view?.groups.map((g) => g.title)).toEqual(['Members']);
     expect(view?.settings).toEqual({ communityId: SEED_IDS.community, ...DEFAULT_COMMUNITY_SETTINGS });
@@ -50,9 +50,9 @@ describe('studioCommunity', () => {
   });
 
   it('is null for programs, other spaces and staff who do not reach it', async () => {
-    expect(await studioCommunity(repo, await as(SEED_IDS.alexanderOwner), SEED_IDS.program, NOW)).toBeNull();
-    expect(await studioCommunity(repo, await as(SEED_IDS.natashaOwner, 'natasha'), SEED_IDS.community, NOW)).toBeNull();
-    expect(await studioCommunity(repo, await as(SEED_IDS.assistant), SEED_IDS.community, NOW)).toBeNull();
+    expect(await studioCommunity(repo, await as(SEED_IDS.alexanderOwner), SEED_IDS.program)).toBeNull();
+    expect(await studioCommunity(repo, await as(SEED_IDS.natashaOwner, 'natasha'), SEED_IDS.community)).toBeNull();
+    expect(await studioCommunity(repo, await as(SEED_IDS.assistant), SEED_IDS.community)).toBeNull();
   });
 });
 
@@ -108,7 +108,7 @@ describe('editCommunity', () => {
     expect((await run(OWNER, add)).ok).toBe(true);
     expect(await repo.channelMembers(SEED_IDS.general)).toEqual([SEED_IDS.student]);
     expect(await run(OWNER, { ...add, profileId: SEED_IDS.assistant })).toMatchObject({ error: 'invalid' });
-    const view = await studioCommunity(repo, await as(OWNER), SEED_IDS.community, NOW);
+    const view = await studioCommunity(repo, await as(OWNER), SEED_IDS.community);
     expect(view?.channelMembers).toEqual({ [SEED_IDS.general]: [SEED_IDS.student] });
   });
 
@@ -119,7 +119,7 @@ describe('editCommunity', () => {
     expect(await repo.channelModerators(SEED_IDS.general)).toEqual([SEED_IDS.student]);
     expect(await run(OWNER, { ...pick, profileId: OWNER })).toMatchObject({ error: 'invalid' });
     expect(await run(OWNER, { ...pick, profileId: SEED_IDS.natashaOwner })).toMatchObject({ error: 'invalid' });
-    const view = await studioCommunity(repo, await as(OWNER), SEED_IDS.community, NOW);
+    const view = await studioCommunity(repo, await as(OWNER), SEED_IDS.community);
     expect(view?.channelModerators[SEED_IDS.general]).toEqual([SEED_IDS.student]);
     expect(view?.channelModerators[SEED_IDS.lounge]).toEqual([]);
     expect(view?.canModerate).toBe(true);
@@ -133,7 +133,7 @@ describe('editCommunity', () => {
     expect((await run(OWNER, on)).ok).toBe(true);
     expect(await repo.postApprovalMembers(SEED_IDS.community)).toEqual([SEED_IDS.student]);
     expect(await run(OWNER, { ...on, profileId: OWNER })).toMatchObject({ error: 'invalid' });
-    expect((await studioCommunity(repo, await as(OWNER), SEED_IDS.community, NOW))?.approvalMembers).toEqual([SEED_IDS.student]);
+    expect((await studioCommunity(repo, await as(OWNER), SEED_IDS.community))?.approvalMembers).toEqual([SEED_IDS.student]);
     expect((await run(OWNER, { ...on, on: false })).ok).toBe(true);
     expect(await repo.postApprovalMembers(SEED_IDS.community)).toEqual([]);
   });

@@ -1,6 +1,7 @@
 // Data port. Raw reads/writes, no authorization: the DAL (features/*/api) checks
 // capabilities + step access before calling. Supabase adapter adds RLS as second wall.
 import type {
+  RosterEntry,
   AccessGroup,
   AvailabilityOverride,
   AvailabilityRule,
@@ -483,6 +484,8 @@ export interface Repo {
   communityStaff(communityId: string): Promise<string[]>;
   /** Profile must be staff of the community's space. */
   setCommunityStaff(communityId: string, profileId: string, on: boolean): Promise<void>;
+  /** Active grant holders + staff who reach the community (owner/admin or ticked). Readers of the community only (RLS). */
+  communityRoster(communityId: string): Promise<RosterEntry[]>;
 
   /** Pinned first, then newest first. */
   posts(channelId: string): Promise<Post[]>;

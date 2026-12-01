@@ -40,7 +40,7 @@ async function report(ctx: Ctx, cmd: Extract<ReportCommand, { op: 'report' }>): 
 
 /** Staff and picked moderators of the channel, each checked with the same rule as can_moderate_channel(). */
 async function notifyModerators(ctx: Ctx, community: Product, channel: Channel): Promise<void> {
-  const [people, picked] = await Promise.all([directory(ctx.repo, community, ctx.now), ctx.repo.channelModerators(channel.id)]);
+  const [people, picked] = await Promise.all([directory(ctx.repo, community), ctx.repo.channelModerators(channel.id)]);
   const candidates = people.filter((p) => p.id !== ctx.me && (p.staff || picked.includes(p.id)));
   const moderates = await Promise.all(
     candidates.map(async (p) => {

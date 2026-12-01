@@ -1,7 +1,5 @@
 // Member-facing community reads: channel feed, post page, directory, the viewer's communities.
-import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import type { Viewer } from '@/lib/auth/viewer';
-import { grantIsActive } from '@/lib/data/grants';
 import { spaceNames } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
 import type { Channel, Post, PostStatus, Product } from '@/lib/data/types';
@@ -147,7 +145,7 @@ export async function communityPage(
   const [posts, messages, members] = await Promise.all([
     isChat ? [] : repo.posts(channel.id).then((rows) => postItems(repo, viewer, community, rows.filter((p) => inFeed(p, me)), rules)),
     isChat ? chatLines(repo, viewer, community, { channelId: channel.id }, rules.moderatePosts) : [],
-    directory(repo, community, now),
+    directory(repo, community),
   ]);
   return {
     kind: 'open',
@@ -191,7 +189,7 @@ export async function postPage(repo: Repo, viewer: Viewer, slug: string, postId:
     postItems(repo, viewer, community, [row], rules),
     commentsWithReactions,
     spaceNames(repo, viewer.space.id),
-    directory(repo, community, now),
+    directory(repo, community),
     repo.channels(community.id).then((all) => readableChannels(repo, access, all, me)),
   ]);
   return {
@@ -208,18 +206,10 @@ export async function postPage(repo: Repo, viewer: Viewer, slug: string, postId:
 }
 
 /** Active grant holders plus staff who reach the community (G15), by name. */
-export async function directory(repo: Repo, community: Product, now: Date): Promise<DirectoryEntry[]> {
-  const [grants, staff, ticked, who] = await Promise.all([
-    repo.grantsForProduct(community.id),
-    repo.members(community.spaceId),
-    repo.communityStaff(community.id),
-    spaceNames(repo, community.spaceId),
-  ]);
-  const staffIds = new Set(staff.filter((m) => ALWAYS_REACH.includes(m.role) || ticked.includes(m.profileId)).map((m) => m.profileId));
-  const memberIds = grants.filter((g) => grantIsActive(g, now)).map((g) => g.profileId);
-  const ids = new Set([...staffIds, ...memberIds]);
-  return [...ids]
-    .map((id) => ({ ...authorOf(who, id), staff: staffIds.has(id) }))
+export async function directory(repo: Repo, community: Product): Promise<DirectoryEntry[]> {
+  const [roster, who] = await Promise.all([repo.communityRoster(community.id), spaceNames(repo, community.spaceId)]);
+  return roster
+    .map((r) => ({ ...authorOf(who, r.profileId), staff: r.role !== null }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 

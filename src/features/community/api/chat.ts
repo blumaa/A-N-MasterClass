@@ -48,7 +48,7 @@ export async function dmContext(
   const [access, settings, members, staff, blocks] = await Promise.all([
     communityAccess(repo, viewer, community, now),
     repo.communitySettings(community.id),
-    directory(repo, community, now),
+    directory(repo, community),
     repo.members(community.spaceId),
     repo.blocks(community.id, viewer.profile.id),
   ]);

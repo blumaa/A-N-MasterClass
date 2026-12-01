@@ -22,7 +22,7 @@ export default async function MembersRoute({ params }: PageProps<'/[space]/commu
   const now = new Date();
   const shell = await communityShell(repo, viewer, community, now);
   if (!shell?.access.directory) notFound();
-  const [members, targets] = await Promise.all([directory(repo, shell.community, now), dmTargets(repo, viewer, shell.community, now)]);
+  const [members, targets] = await Promise.all([directory(repo, shell.community), dmTargets(repo, viewer, shell.community, now)]);
   return (
     <CommunityFrame community={shell.community} channels={shell.channels} activeId="members" extras={shell.nav}>
       <Stack gap="loose">

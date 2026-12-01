@@ -182,6 +182,31 @@ describe('community staff', () => {
   });
 });
 
+describe('community roster', () => {
+  it('lists active grant holders and staff who reach the community, with their space role', async () => {
+    await repo.setCommunityStaff(communityId, SEED_IDS.assistant, true);
+    await repo.createGrant({ productId: communityId, profileId: SEED_IDS.student, source: 'manual' });
+    const expired = await repo.createGrant({ productId: communityId, profileId: SEED_IDS.natashaOwner, source: 'manual' });
+    await repo.setGrantExpiry(expired.id, new Date('2020-01-01T00:00:00Z'));
+    const roster = await repo.communityRoster(communityId);
+    expect(roster).toEqual(
+      expect.arrayContaining([
+        { profileId: SEED_IDS.alexanderOwner, role: 'owner' },
+        { profileId: SEED_IDS.assistant, role: 'assistant' },
+        { profileId: SEED_IDS.student, role: null },
+      ]),
+    );
+    expect(roster.map((r) => r.profileId)).not.toContain(SEED_IDS.natashaOwner);
+  });
+
+  it('gives staff with a grant their staff role once', async () => {
+    await repo.createGrant({ productId: communityId, profileId: SEED_IDS.alexanderOwner, source: 'manual' });
+    expect((await repo.communityRoster(communityId)).filter((r) => r.profileId === SEED_IDS.alexanderOwner)).toEqual([
+      { profileId: SEED_IDS.alexanderOwner, role: 'owner' },
+    ]);
+  });
+});
+
 describe('posts', () => {
   it('lists pinned first, then newest first', async () => {
     const ch = await newChannel();

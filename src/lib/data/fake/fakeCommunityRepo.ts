@@ -3,6 +3,8 @@
 // on the same target, unique reactions, staff ticks only for staff of the community's space,
 // channel group in the same community, cascades (channel > posts > comments > reactions,
 // messages, private members; post > notifications).
+import { ALWAYS_REACH } from '@/lib/auth/capabilities';
+import { grantIsActive } from '../grants';
 import { bodyRangeMessage, COMMENT_MAX, POST_MAX } from '../limits';
 import { ConstraintError } from '../errors';
 import type { Repo } from '../repo';
@@ -18,6 +20,7 @@ type CommunityRepo = Pick<
   | 'deleteChannel'
   | 'communityStaff'
   | 'setCommunityStaff'
+  | 'communityRoster'
   | 'posts'
   | 'post'
   | 'createPost'
@@ -99,6 +102,20 @@ export function createFakeCommunityRepo(db: Db, id: (prefix: string) => string):
 
     communityStaff: async (communityId) =>
       db.communityStaff.filter((s) => s.communityId === communityId).map((s) => s.profileId),
+    async communityRoster(communityId) {
+      const community = db.products.find((p) => p.id === communityId && p.kind === 'community');
+      if (!community) return [];
+      const ticked = new Set(db.communityStaff.filter((s) => s.communityId === communityId).map((s) => s.profileId));
+      const staff = db.members
+        .filter((m) => m.spaceId === community.spaceId && (ALWAYS_REACH.includes(m.role) || ticked.has(m.profileId)))
+        .map((m) => ({ profileId: m.profileId, role: m.role }));
+      const staffIds = new Set(staff.map((s) => s.profileId));
+      const now = new Date();
+      const members = db.grants
+        .filter((g) => g.productId === communityId && grantIsActive(g, now) && !staffIds.has(g.profileId))
+        .map((g) => ({ profileId: g.profileId, role: null }));
+      return [...staff, ...new Map(members.map((m) => [m.profileId, m])).values()];
+    },
     async setCommunityStaff(communityId, profileId, on) {
       const community = must(db.products.find((p) => p.id === communityId), 'community');
       if (!db.members.some((m) => m.spaceId === community.spaceId && m.profileId === profileId)) {

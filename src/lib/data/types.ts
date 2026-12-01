@@ -51,6 +51,8 @@ export type SpaceBranding = {
 };
 
 export type Member = { spaceId: string; profileId: string; role: Role };
+/** Someone in a community: staff who reach it carry their space role, grant holders null. */
+export type RosterEntry = { profileId: string; role: Role | null };
 
 export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'podcast', 'download'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
