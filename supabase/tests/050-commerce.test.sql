@@ -95,7 +95,7 @@ select is((public.fulfil_order('77777777-7777-4777-8777-777777777777', 'CAP-2', 
   'CAP-1', 'second fulfilment returns the order unchanged');
 select results_eq($$ select count(*)::int, bool_and(source = 'purchase') from public.grants where order_id = '77777777-7777-4777-8777-777777777777' $$,
   $$ values (1, true) $$, 'one purchase grant per product');
-select results_eq($$ select email, marketing_consent, consent_source from public.contacts $$,
+select results_eq($$ select email, marketing_consent, consent_source from public.contacts where space_id = '11111111-1111-4111-8111-111111111111' $$,
   $$ values ('buyer@test'::text, true, 'checkout'::text) $$, 'contact recorded with consent');
 
 do $$ begin perform public.set_order_status('77777777-7777-4777-8777-777777777777', 'refunded'); end $$;
