@@ -438,6 +438,8 @@ export interface Repo {
 
   // moderation (G15): channel moderators (community members picked by staff) and reports
   channelModerators(channelId: string): Promise<string[]>;
+  /** Everyone who moderates the channel (staff with community.moderate who reach it, picked moderators who read it). Readers of the channel only (RLS). */
+  channelModeratorIds(channelId: string): Promise<string[]>;
   setChannelModerator(channelId: string, profileId: string, on: boolean): Promise<void>;
   /** Newest first. */
   reports(communityId: string): Promise<Report[]>;

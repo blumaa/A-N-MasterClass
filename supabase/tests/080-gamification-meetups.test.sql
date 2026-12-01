@@ -65,28 +65,28 @@ insert into public.reactions (target_type, target_id, profile_id, emoji) values
   ('post', 'b0000000-0000-4000-8000-000000000001', tests.get_supabase_uid('member'), '🔥'),
   ('post', 'b0000000-0000-4000-8000-000000000002', tests.get_supabase_uid('member'), '👍');
 select results_eq($$ select reason, points from public.points_ledger
-  where profile_id = tests.get_supabase_uid('member') order by reason $$,
+  where community_id = 'c0000000-0000-4000-8000-000000000001' and profile_id = tests.get_supabase_uid('member') order by reason $$,
   $$ values ('comment', 3), ('reaction_given', 1) $$, 'member earns comment + one reaction_given, nothing on own post');
-select results_eq($$ select reason, points from public.points_ledger where profile_id = tests.get_supabase_uid('owner') $$,
+select results_eq($$ select reason, points from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' and profile_id = tests.get_supabase_uid('owner') $$,
   $$ values ('reaction_received', 1) $$, 'post author earns reaction_received once');
 delete from public.reactions where emoji = '👍' and target_id = 'b0000000-0000-4000-8000-000000000001';
-select results_eq($$ select count(*)::int from public.points_ledger where reason like 'reaction%' $$, $$ values (2) $$,
+select results_eq($$ select count(*)::int from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' and reason like 'reaction%' $$, $$ values (2) $$,
   'reaction points stay while another emoji remains');
 delete from public.reactions where target_id = 'b0000000-0000-4000-8000-000000000001';
-select is_empty($$ select 1 from public.points_ledger where reason like 'reaction%' $$, 'reaction points go with the last emoji');
+select is_empty($$ select 1 from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' and reason like 'reaction%' $$, 'reaction points go with the last emoji');
 delete from public.comments;
-select is_empty($$ select 1 from public.points_ledger $$, 'comment points go with the comment');
+select is_empty($$ select 1 from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' $$, 'comment points go with the comment');
 
 insert into public.community_settings (community_id, points_enabled) values ('c0000000-0000-4000-8000-000000000001', false);
 insert into public.comments (space_id, target_type, target_id, author_id, body) values
   ('11111111-1111-4111-8111-111111111111', 'post', 'b0000000-0000-4000-8000-000000000001',
    tests.get_supabase_uid('member'), 'Off');
-select is_empty($$ select 1 from public.points_ledger $$, 'nothing earned while points are off');
+select is_empty($$ select 1 from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' $$, 'nothing earned while points are off');
 update public.community_settings set points_enabled = true, point_values = '{"comment": 5}';
 insert into public.comments (space_id, target_type, target_id, author_id, body) values
   ('11111111-1111-4111-8111-111111111111', 'post', 'b0000000-0000-4000-8000-000000000001',
    tests.get_supabase_uid('other'), 'On');
-select results_eq($$ select points from public.points_ledger $$, $$ values (5) $$, 'override value applies');
+select results_eq($$ select points from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' $$, $$ values (5) $$, 'override value applies');
 
 -- Challenges as member
 select tests.authenticate_as('member');
@@ -100,7 +100,7 @@ select throws_ok($$ insert into public.challenge_entries (challenge_id, profile_
   values ('f0000000-0000-4000-8000-000000000003', auth.uid(), 'x') $$, '42501', null, 'no entry in another group');
 select results_eq($$ select public.challenge_entry_count('f0000000-0000-4000-8000-000000000001') $$, $$ values (1) $$,
   'member reads the entry count');
-select results_eq($$ select points from public.points_ledger where reason = 'challenge' $$, $$ values (100) $$,
+select results_eq($$ select points from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' and reason = 'challenge' $$, $$ values (100) $$,
   'entry earns challenge points');
 
 select tests.authenticate_as('other');
@@ -137,7 +137,7 @@ update public.community_settings set leaderboard = 'staff';
 select tests.authenticate_as('member');
 select is_empty($$ select 1 from public.point_totals('c0000000-0000-4000-8000-000000000001', null) $$,
   'staff-only board is empty for members');
-select results_eq($$ select count(*)::int from public.points_ledger $$, $$ values (1) $$,
+select results_eq($$ select count(*)::int from public.points_ledger where community_id = 'c0000000-0000-4000-8000-000000000001' $$, $$ values (1) $$,
   'members still read their own ledger rows');
 select tests.authenticate_as('owner');
 select results_eq($$ select count(*)::int from public.point_totals('c0000000-0000-4000-8000-000000000001', null) $$,

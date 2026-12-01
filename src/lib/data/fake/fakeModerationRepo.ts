@@ -1,14 +1,17 @@
 // Moderation part of the fake repo: channel moderators, reports, post approval, moderation log.
 // Same rules as supabase/migrations/*_moderation.sql and *_moderation_review.sql (target triggers).
+import { ALWAYS_REACH, can } from '@/lib/auth/capabilities';
+import { grantIsActive } from '../grants';
 import { ALREADY_REPORTED, ConstraintError, REPORT_TARGET_MISSING } from '../errors';
 import { REPORT_REASON_MAX, REPORT_REASON_RANGE } from '../limits';
 import type { Repo } from '../repo';
-import type { Report, ReportTarget } from '../types';
+import type { Channel, Report, ReportTarget } from '../types';
 import type { Db } from './db';
 
 type ModerationRepo = Pick<
   Repo,
   | 'channelModerators'
+  | 'channelModeratorIds'
   | 'setChannelModerator'
   | 'reports'
   | 'report'
@@ -43,7 +46,43 @@ export function createFakeModerationRepo(db: Db, id: (prefix: string) => string)
     return channel;
   };
 
+  // Mirrors reaches_community_of, channel_visible_of, can_moderate_channel_of.
+  const reaches = (communityId: string, spaceId: string, who: string) =>
+    db.members.some(
+      (m) =>
+        m.spaceId === spaceId &&
+        m.profileId === who &&
+        (ALWAYS_REACH.includes(m.role) || db.communityStaff.some((s) => s.communityId === communityId && s.profileId === who)),
+    );
+  const readsChannel = (channel: Channel, spaceId: string, who: string) => {
+    if (reaches(channel.communityId, spaceId, who)) return true;
+    const defaultId = db.accessGroups.find((g) => g.communityId === channel.communityId && g.isDefault)?.id;
+    const now = new Date();
+    const inGroup = db.grants.some(
+      (g) =>
+        g.productId === channel.communityId &&
+        g.profileId === who &&
+        grantIsActive(g, now) &&
+        (g.accessGroupId ?? defaultId) === channel.accessGroupId,
+    );
+    const invited = db.channelMembers.some((m) => m.channelId === channel.id && m.profileId === who);
+    return inGroup && (channel.privacy === 'public' || invited);
+  };
+
   return {
+    async channelModeratorIds(channelId) {
+      const channel = db.channels.find((c) => c.id === channelId);
+      const community = channel && db.products.find((p) => p.id === channel.communityId);
+      if (!channel || !community) return [];
+      const staff = db.members
+        .filter((m) => m.spaceId === community.spaceId && can(m.role, 'community.moderate'))
+        .filter((m) => reaches(community.id, community.spaceId, m.profileId))
+        .map((m) => m.profileId);
+      const picked = db.channelModerators
+        .filter((m) => m.channelId === channelId && readsChannel(channel, community.spaceId, m.profileId))
+        .map((m) => m.profileId);
+      return [...new Set([...staff, ...picked])];
+    },
     channelModerators: async (channelId) =>
       db.channelModerators.filter((m) => m.channelId === channelId).map((m) => m.profileId),
     async setChannelModerator(channelId, profileId, on) {

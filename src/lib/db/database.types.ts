@@ -3378,6 +3378,10 @@ export type Database = {
         Args: { feature: string; target_community: string }
         Returns: boolean
       }
+      channel_moderator_ids: {
+        Args: { target_channel: string }
+        Returns: string[]
+      }
       community_roster: {
         Args: { target_community: string }
         Returns: {

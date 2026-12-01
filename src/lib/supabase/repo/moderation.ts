@@ -7,6 +7,7 @@ import { check, toDate, toDateOrNull, unwrap, unwrapMaybe, type RepoCtx, type Ta
 export type ModerationRepo = Pick<
   Repo,
   | 'channelModerators'
+  | 'channelModeratorIds'
   | 'setChannelModerator'
   | 'reports'
   | 'report'
@@ -55,6 +56,9 @@ const toLogEntry = (r: Tables['moderation_log']['Row']): ModerationLogEntry => (
 // No admin(): every method runs as the caller; RLS decides.
 export function createModerationRepo({ db }: RepoCtx): ModerationRepo {
   return {
+    async channelModeratorIds(channelId) {
+      return unwrap(await (await db()).rpc('channel_moderator_ids', { target_channel: channelId }));
+    },
     async channelModerators(channelId) {
       return unwrap(await (await db()).from('channel_moderators').select('profile_id').eq('channel_id', channelId)).map(
         (r) => r.profile_id,

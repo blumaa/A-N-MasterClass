@@ -3,7 +3,7 @@
 // moderator) dismiss it, hide the content (posts, comments) or remove it. Filing one notifies every
 // moderator of the channel. Resolved reports stay, signed. Only staff see who reported. Mirrored
 // in SQL by the reports policies, report_reporters() and notifications_insert.
-import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
+import type { Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';
 import { spaceNames } from '@/lib/data/names';
@@ -11,8 +11,7 @@ import type { Repo } from '@/lib/data/repo';
 import type { Channel, Product, Report, ReportStatus, ReportTarget } from '@/lib/data/types';
 import { getPlainText } from '@/lib/mentions/markup';
 import { channelHref, postHref } from '../paths';
-import { channelAccess, channelScope, communityAccess, moderatedChannels } from './access';
-import { directory } from './feed';
+import { channelScope, communityAccess, moderatedChannels } from './access';
 import { logModeration } from './moderationLog';
 import { authorOf } from './present';
 import { hideContent, readsContent, removeContent, removesContent, reportContent, type ReportContent } from './reportTarget';
@@ -38,23 +37,13 @@ async function report(ctx: Ctx, cmd: Extract<ReportCommand, { op: 'report' }>): 
   return OK;
 }
 
-/** Staff and picked moderators of the channel, each checked with the same rule as can_moderate_channel(). */
+/** Everyone who moderates the channel (SQL channel_moderator_ids, same rule as can_moderate_channel). */
 async function notifyModerators(ctx: Ctx, community: Product, channel: Channel): Promise<void> {
-  const [people, picked] = await Promise.all([directory(ctx.repo, community), ctx.repo.channelModerators(channel.id)]);
-  const candidates = people.filter((p) => p.id !== ctx.me && (p.staff || picked.includes(p.id)));
-  const moderates = await Promise.all(
-    candidates.map(async (p) => {
-      const viewer = await resolveViewer(ctx.repo, ctx.viewer.space.slug, p.id);
-      if (!viewer) return false;
-      const access = await communityAccess(ctx.repo, viewer, community, ctx.now);
-      return (await channelAccess(ctx.repo, access, channel, p.id)).moderatePosts;
-    }),
-  );
-  const rows = candidates
-    .filter((_, i) => moderates[i])
-    .map((p) => ({
+  const rows = (await ctx.repo.channelModeratorIds(channel.id))
+    .filter((id) => id !== ctx.me)
+    .map((recipientId) => ({
       spaceId: community.spaceId,
-      recipientId: p.id,
+      recipientId,
       actorId: ctx.me,
       type: 'report' as const,
       postId: null,

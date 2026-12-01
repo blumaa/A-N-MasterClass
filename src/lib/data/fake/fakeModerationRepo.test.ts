@@ -30,6 +30,23 @@ describe('channel moderators', () => {
   });
 });
 
+describe('channel moderator ids (report receivers, SQL channel_moderator_ids)', () => {
+  const ids = () => repo.channelModeratorIds(SEED_IDS.general).then((r) => r.toSorted());
+
+  it('staff with community.moderate who reach the community', async () => {
+    expect(await ids()).toEqual([SEED_IDS.alexanderOwner]);
+    await repo.setCommunityStaff(SEED_IDS.community, SEED_IDS.assistant, true);
+    expect(await ids()).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.assistant].toSorted());
+  });
+
+  it('picked moderators only while they read the channel', async () => {
+    await repo.setChannelModerator(SEED_IDS.general, SEED_IDS.student, true);
+    await repo.setChannelModerator(SEED_IDS.general, SEED_IDS.natashaOwner, true);
+    expect(await ids()).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.student].toSorted());
+    expect(await repo.channelModeratorIds(SEED_IDS.lounge)).toEqual([SEED_IDS.alexanderOwner]);
+  });
+});
+
 describe('reports', () => {
   it('derive channel and community from the target, newest first', async () => {
     await report({ reason: 'spam' });
