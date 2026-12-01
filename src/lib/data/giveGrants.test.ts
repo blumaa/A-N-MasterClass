@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
-import { giveGrants } from './buyer';
+import { giveGrants } from './giveGrants';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
@@ -65,5 +65,12 @@ describe('giveGrants', () => {
     await giveGrants(repo, profileId, [offerId], { orderId: 'o-1' }, NOW);
     await giveGrants(repo, profileId, [offerId], { subscriptionId: 'sub-1' }, NOW);
     expect(await repo.grantsForProduct(productId)).toMatchObject([{ orderId: 'o-1', status: 'active' }]);
+  });
+
+  it('a manual grant (Studio People) is source manual, unlinked, and keeps a held grant', async () => {
+    await giveGrants(repo, profileId, [offerId], 'manual', NOW);
+    expect(await repo.grantsForProduct(productId)).toMatchObject([{ source: 'manual', orderId: null, subscriptionId: null, status: 'active' }]);
+    await giveGrants(repo, profileId, [offerId], 'manual', NOW);
+    expect(await repo.grantsForProduct(productId)).toHaveLength(1);
   });
 });

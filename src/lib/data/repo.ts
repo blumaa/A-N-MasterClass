@@ -33,6 +33,7 @@ import type {
   Grant,
   Member,
   NewStaff,
+  NewPerson,
   StaffEntry,
   Module,
   Notification,
@@ -248,6 +249,10 @@ export interface Repo {
   setMemberRole(spaceId: string, profileId: string, role: StaffRole): Promise<void>;
   /** Also drops the profile's community ticks in the space. */
   removeMember(spaceId: string, profileId: string): Promise<void>;
+
+  // studio people (customers.manage)
+  /** Profile id of the account with the email, given a space profile (name kept when it has one); null = no account. */
+  addPerson(row: NewPerson): Promise<string | null>;
   spaceDomains(spaceId: string): Promise<SpaceDomain[]>;
   /** Host stored lowercased; ConstraintError when taken or a second primary. */
   addSpaceDomain(row: SpaceDomain): Promise<void>;

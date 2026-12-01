@@ -3382,6 +3382,10 @@ export type Database = {
         Args: { target_channel: string }
         Returns: string[]
       }
+      add_person: {
+        Args: { person_email: string; person_name: string; target_space: string }
+        Returns: string | null
+      }
       add_staff: {
         Args: { staff_email: string; staff_name: string; staff_role: string; target_space: string }
         Returns: string | null

@@ -2,7 +2,8 @@
 // checkout and the PayPal webhook. Mirrors the fulfil_order SQL RPC (atomic there).
 import type { Repo } from '@/lib/data/repo';
 import type { Order, OrderStatus } from '@/lib/data/types';
-import { buyerProfile, finishBuyer, giveGrants } from './buyer';
+import { giveGrants } from '@/lib/data/giveGrants';
+import { buyerProfile, finishBuyer } from './buyer';
 import { applySubscriptionEvent, type SubscriptionOutcome } from './subscriptions';
 import { orderStatusFor, type Capture, type PaymentProvider, type ProviderEvent } from '@/lib/payments/provider';
 

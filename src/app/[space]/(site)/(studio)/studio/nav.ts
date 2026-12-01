@@ -4,6 +4,7 @@ import { studioCouponsHref, studioCustomersHref, studioOffersHref, studioPayment
 import { studioCoachingHref } from '@/features/coaching/paths';
 import { studioCommunitiesHref } from '@/features/community/paths';
 import { studioDownloadsHref } from '@/features/downloads/paths';
+import { studioPeopleHref } from '@/features/people/paths';
 import { studioPodcastsHref } from '@/features/podcasts/paths';
 import { studioSiteHref } from '@/features/site/paths';
 import { studioBrandingHref, studioHref } from '@/features/studio/paths';
@@ -23,6 +24,7 @@ const NAV: readonly NavItem[] = [
   { href: studioBrandingHref, label: 'Branding', cap: 'branding.manage' },
   { href: studioOffersHref, label: 'Offers', cap: 'offers.manage' },
   { href: studioCouponsHref, label: 'Coupons', cap: 'offers.manage' },
+  { href: studioPeopleHref, label: 'People', cap: 'customers.manage' },
   { href: studioCustomersHref, label: 'Customers', cap: 'customers.manage' },
   { href: studioTeamHref, label: 'Team', cap: 'staff.manage' },
   { href: studioPaymentsHref, label: 'Payments', cap: 'payments.manage' },

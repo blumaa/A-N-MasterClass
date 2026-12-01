@@ -11,7 +11,8 @@ import { WAIVER_VERSION } from '@/lib/commerce/waiver';
 import type { Repo } from '@/lib/data/repo';
 import type { Offer, Subscription, SubscriptionStatus } from '@/lib/data/types';
 import type { PaymentProvider, ProviderEvent } from '@/lib/payments/provider';
-import { buyerProfile, finishBuyer, giveGrants } from './buyer';
+import { giveGrants } from '@/lib/data/giveGrants';
+import { buyerProfile, finishBuyer } from './buyer';
 import { canCancel } from './subscriptionRows';
 
 export type RecurringOffer = Pick<Offer, 'id' | 'title'> & RecurringTerms;

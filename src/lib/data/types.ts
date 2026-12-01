@@ -54,6 +54,8 @@ export type Member = { spaceId: string; profileId: string; role: Role };
 /** Studio Team row: staff with name and email. */
 export type StaffEntry = { profileId: string; role: Role; displayName: string; email: string };
 export type NewStaff = { spaceId: string; email: string; role: StaffRole; displayName: string };
+/** Studio People: a person added by hand (Kajabi "Grant offer"). */
+export type NewPerson = { spaceId: string; email: string; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
 export type RosterEntry = { profileId: string; role: Role | null };
 

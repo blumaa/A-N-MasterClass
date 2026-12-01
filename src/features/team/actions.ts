@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import type { ActionState } from '@/components/ActionForm/ActionForm';
+import type { ClaimLinkState } from '@/components/ClaimLink/ClaimLink';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo } from '@/lib/data/getRepo';
@@ -12,9 +13,6 @@ import { runTeamCommand, type TeamResult } from './api/team';
 import { parseTeamCommand } from './forms';
 
 const FORBIDDEN = 'You do not have permission to manage the team.';
-
-/** claimUrl: one-time sign-in link for a newly made account. */
-export type InviteState = { message: string; ok?: true; claimUrl?: string } | null;
 
 async function run(form: FormData): Promise<{ result: TeamResult } | { message: string }> {
   const parsed = parseTeamCommand(form);
@@ -32,7 +30,7 @@ export async function teamAction(_prev: ActionState, form: FormData): Promise<Ac
   return null;
 }
 
-export async function inviteStaffAction(_prev: InviteState, form: FormData): Promise<InviteState> {
+export async function inviteStaffAction(_prev: ClaimLinkState, form: FormData): Promise<ClaimLinkState> {
   const out = await run(form);
   if ('message' in out) return { message: out.message };
   if (!out.result.ok) return { message: failureMessage(out.result, FORBIDDEN) };

@@ -4,6 +4,7 @@ import { STAFF_ROLES } from '@/lib/auth/capabilities';
 import { ALREADY_MEMBER, ConstraintError } from '../errors';
 import type { Repo } from '../repo';
 import type { Db } from './db';
+import { ensureNamed } from './fakePeopleRepo';
 
 type TeamRepo = Pick<Repo, 'staff' | 'addStaff' | 'setMemberRole' | 'removeMember'>;
 
@@ -25,9 +26,7 @@ export function createFakeTeamRepo(db: Db): TeamRepo {
       if (!profile) return null;
       if (db.members.some(isMember(row.spaceId, profile.id))) throw new ConstraintError(ALREADY_MEMBER);
       db.members.push({ spaceId: row.spaceId, profileId: profile.id, role: row.role });
-      if (!db.spaceProfiles.some((p) => p.spaceId === row.spaceId && p.profileId === profile.id)) {
-        db.spaceProfiles.push({ spaceId: row.spaceId, profileId: profile.id, displayName: row.displayName, avatarPath: null, bio: null });
-      }
+      ensureNamed(db, row.spaceId, profile.id, row.displayName);
       return profile.id;
     },
     async setMemberRole(spaceId, profileId, role) {

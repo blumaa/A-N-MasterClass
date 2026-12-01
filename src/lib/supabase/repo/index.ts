@@ -18,6 +18,7 @@ import { createPushRepo } from './push';
 import { createQuizRepo } from './quiz';
 import { createSiteRepo } from './site';
 import { createSubscriptionRepo } from './subscription';
+import { createPeopleRepo } from './people';
 import { createTeamRepo } from './team';
 
 export type { RepoCtx };
@@ -41,5 +42,6 @@ export function createSupabaseRepo(ctx: RepoCtx): Repo {
     ...createCertificateRepo(ctx),
     ...createMemberDataRepo(ctx),
     ...createTeamRepo(ctx),
+    ...createPeopleRepo(ctx),
   };
 }
