@@ -18,7 +18,7 @@ const APP_IMPORT = { group: ['@/app', '@/app/**'], message: 'Do not import from 
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', '**/database.types.ts']),
+  globalIgnores(['.next/**', '.next-e2e/**', '.next-explore/**', 'playwright-report/**', 'test-results/**', 'out/**', 'build/**', 'next-env.d.ts', '**/database.types.ts']),
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],

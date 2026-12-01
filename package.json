@@ -24,7 +24,8 @@
     "test:sql": "node scripts/run-sql-tests.mjs",
     "test:sql:linked": "bash scripts/test-sql-linked.sh",
     "db:types": "supabase gen types typescript --linked > src/lib/db/database.types.ts",
-    "gen:brand": "node scripts/gen-brand-graph.mjs"
+    "gen:brand": "node scripts/gen-brand-graph.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@mond-design-system/react": "6.6.0",
@@ -45,6 +46,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

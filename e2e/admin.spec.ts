@@ -1,0 +1,128 @@
+// Admin (owner) journeys: the Thursday demo path (docs/DEMO.md) on fake data.
+import { expect, test, type Page } from '@playwright/test';
+import { signInAs, unique, WHO } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await signInAs(page, WHO.owner);
+});
+
+async function createOffer(page: Page): Promise<string> {
+  const title = unique('Offer');
+  await page.goto('/studio/offers');
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('textbox', { name: 'Price' }).fill('0');
+  await page.getByRole('button', { name: 'Create offer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Pattern Pack (Download)' }).check();
+  await page.getByRole('button', { name: 'Save products' }).click();
+  await expectSaved(page);
+  return title;
+}
+
+const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved\.?/ }).last()).toBeVisible();
+
+test('program: create, add module and lesson', async ({ page }) => {
+  const title = unique('Program');
+  await page.goto('/studio');
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('button', { name: 'Create program' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'New module title' }).fill('Module one');
+  await page.getByRole('button', { name: 'Add module' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: 'Module one' })).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'New lesson title' }).fill('Lesson one');
+  await page.getByRole('button', { name: 'Add lesson' }).click();
+  await expect(page.getByRole('link', { name: 'Lesson one' })).toBeVisible();
+});
+
+test('site page: add section, publish, live', async ({ page }) => {
+  await page.goto('/studio/site/pages/page-alexander-about');
+  const sections = page.getByRole('heading', { level: 3 });
+  const before = await sections.count();
+  await page.getByRole('button', { name: 'Add section' }).click();
+  await expect(sections).toHaveCount(before + 1);
+  // "Publish" first time, "Publish changes" once live.
+  await page.getByRole('button', { name: /^Publish( changes)?$/ }).click();
+  await expect(page.getByRole('button', { name: 'Publish changes' })).toBeVisible();
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { name: 'About Alexander' })).toBeVisible();
+});
+
+test('navigation: add header link', async ({ page }) => {
+  const label = unique('Link');
+  await page.goto('/studio/site/navigation');
+  // Row 2 = empty header row (row 1 = seed "Blog").
+  await page.getByRole('textbox', { name: 'Label' }).nth(1).fill(label);
+  await page.getByRole('textbox', { name: 'Link' }).nth(1).fill('/about');
+  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await expectSaved(page);
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label })).toBeVisible();
+});
+
+test('branding: change accent colour', async ({ page }) => {
+  await page.goto('/studio/branding');
+  await page.getByRole('textbox', { name: 'Accent', exact: true }).fill('#7a3a1c');
+  await page.getByRole('button', { name: 'Save branding' }).click();
+  await expectSaved(page);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Accent', exact: true })).toHaveValue('#7a3a1c');
+});
+
+test('offer and coupon', async ({ page }) => {
+  await createOffer(page);
+  const code = `E2E${Date.now().toString(36).toUpperCase()}`;
+  await page.goto('/studio/coupons');
+  await page.getByRole('textbox', { name: 'Code' }).fill(code);
+  await page.getByRole('textbox', { name: 'Discount' }).fill('20');
+  await page.getByRole('button', { name: /Create coupon/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: code })).toBeVisible();
+});
+
+test('people: add, grant, revoke', async ({ page }) => {
+  const offer = await createOffer(page);
+  const name = unique('Person');
+  const email = `${name.replace(/\W+/g, '-').toLowerCase()}@example.test`;
+  await page.goto('/studio/people');
+  await page.getByRole('textbox', { name: 'Name' }).fill(name);
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
+  await page.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByText(/sign-in link/i).first()).toBeVisible();
+
+  await page.getByRole('row').filter({ hasText: email }).getByRole('link', { name: 'Manage' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await page.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
+  const access = page.getByRole('table', { name: 'Access' });
+  await expect(access.getByRole('row').filter({ hasText: 'Pattern Pack' })).toHaveCount(1);
+
+  await access.getByRole('button', { name: 'Revoke' }).first().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+  await expect(access.getByText('No access yet.')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
+  await page.getByRole('button', { name: 'Grant' }).click();
+  await expect(access.getByRole('row').filter({ hasText: 'Pattern Pack' })).toHaveCount(1);
+});
+
+test('team: invite, change role, remove', async ({ page }) => {
+  const name = unique('Helper');
+  const email = `${name.replace(/\W+/g, '-').toLowerCase()}@example.test`;
+  await page.goto('/studio/team');
+  await page.getByRole('textbox', { name: 'Name' }).fill(name);
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
+  await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('Support');
+  await page.getByRole('button', { name: 'Add to team' }).click();
+  const row = page.getByRole('row').filter({ hasText: email });
+  await expect(row).toContainText('Support');
+
+  await row.getByRole('combobox').selectOption('Admin');
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(row.getByRole('combobox')).toHaveValue(/admin/i);
+
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(row).toHaveCount(0);
+});

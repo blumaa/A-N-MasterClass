@@ -3,6 +3,8 @@ import { securityHeaders } from './src/lib/security/csp';
 import { siteImagePatterns } from './src/lib/storage/imagePatterns';
 
 const nextConfig: NextConfig = {
+  // E2E runs its own dev server beside `pnpm dev`: Next locks one dev server per output dir.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // Certificate PDF fonts are read from disk at runtime (src/lib/certificates/certificateFonts.ts).
   outputFileTracingIncludes: {
     '/\\[space\\]/programs/\\[program\\]/certificate': ['./src/lib/certificates/fonts/*.ttf'],

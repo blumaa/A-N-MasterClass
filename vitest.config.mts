@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
-    exclude: ['**/node_modules/**', '**/*.contract.test.ts'],
+    exclude: ['**/node_modules/**', '**/*.contract.test.ts', 'e2e/**'],
     setupFiles: ['./vitest.setup.ts'],
   },
 });
