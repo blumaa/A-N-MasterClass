@@ -3,3 +3,8 @@
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--mds-space-3, 0.75rem);
 }
+
+/* Role cell: keep the select readable on phones; the table scrolls sideways instead. */
+.role {
+  min-width: 10rem;
+}
