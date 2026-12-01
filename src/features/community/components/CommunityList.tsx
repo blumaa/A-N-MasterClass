@@ -1,6 +1,6 @@
 // Studio > Communities: list + create (a new community starts as a draft with a General channel).
 import { LinkRow } from '@/components/ui/links';
-import { Badge, EmptyState, Field, Input, ListGroup, Stack } from '@/components/ui/mds';
+import { Badge, EmptyState, Field, Heading, Input, ListGroup, Stack } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
 import { communityHref, studioCommunityHref } from '../paths';
 import { CommunityForm } from './CommunityForm';
@@ -26,11 +26,16 @@ export function CommunityList({ communities }: { communities: Product[] }) {
           ))}
         </ListGroup>
       )}
-      <CommunityForm inline fields={{ op: 'createCommunity' }} submit="Add community">
-        <Field label="New community title">
-          <Input name="title" required />
-        </Field>
-      </CommunityForm>
+      <Stack gap="base">
+        <Heading level={2} variant="subtitle">
+          New community
+        </Heading>
+        <CommunityForm inline fields={{ op: 'createCommunity' }} submit="Add community">
+          <Field label="Title">
+            <Input name="title" required />
+          </Field>
+        </CommunityForm>
+      </Stack>
     </Stack>
   );
 }

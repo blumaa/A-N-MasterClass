@@ -1,6 +1,6 @@
 // Studio > Programs: list + create (Kajabi: new programs start as draft).
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
-import { EmptyState, Field, Input, ListGroup, Stack } from '@/components/ui/mds';
+import { EmptyState, Field, Heading, Input, ListGroup, Stack } from '@/components/ui/mds';
 import { LinkRow } from '@/components/ui/links';
 import type { Product } from '@/lib/data/types';
 import { studioProgramHref } from '../paths';
@@ -24,14 +24,19 @@ export function ProgramList({ programs }: { programs: Product[] }) {
           ))}
         </ListGroup>
       )}
-      <CommandForm fields={{ op: 'createProgram' }} submit="Create program">
-        <Field label="Title">
-          <Input name="title" required />
-        </Field>
-        <Field label="URL slug" hint="Leave blank to use the title.">
-          <Input name="slug" pattern="[a-z0-9-]*" />
-        </Field>
-      </CommandForm>
+      <Stack gap="base">
+        <Heading level={2} variant="subtitle">
+          New program
+        </Heading>
+        <CommandForm fields={{ op: 'createProgram' }} submit="Create program">
+          <Field label="Title">
+            <Input name="title" required />
+          </Field>
+          <Field label="URL slug" hint="Leave blank to use the title.">
+            <Input name="slug" pattern="[a-z0-9-]*" />
+          </Field>
+        </CommandForm>
+      </Stack>
     </Stack>
   );
 }

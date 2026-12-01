@@ -55,7 +55,7 @@ describe('studioCustomers', () => {
     expect(view?.orders).toEqual([
       expect.objectContaining({ email: 'buyer@test', offerTitle: 'Full access', amountCents: 4900, status: 'created', livemode: false }),
     ]);
-    expect(view?.contacts.map((c) => c.email)).toEqual(['buyer@test']);
+    expect(view?.contacts.map((c) => c.email)).toEqual(['buyer@test', 'student@example.test']);
     expect(view?.subscriptions).toEqual([
       expect.objectContaining({ email: 'sub@test', offerTitle: 'Full access', status: 'pending', livemode: false }),
     ]);

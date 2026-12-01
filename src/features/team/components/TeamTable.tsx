@@ -10,7 +10,7 @@ import { ROLE_LABELS } from '../roleLabels';
 function RoleCell({ row }: { row: TeamRow }) {
   if (!row.editable) return <Badge>{ROLE_LABELS[row.role]}</Badge>;
   return (
-    <ActionForm action={teamAction} fields={{ op: 'setRole', profileId: row.profileId }} submit="Save" variant="secondary" inline done="Role saved.">
+    <ActionForm action={teamAction} fields={{ op: 'setRole', profileId: row.profileId }} submit="Save" variant="secondary" inline done="Role saved">
       <Select name="role" defaultValue={row.role} aria-label={`Role for ${row.displayName}`}>
         {STAFF_ROLES.map((r) => (
           <option key={r} value={r}>
@@ -45,7 +45,7 @@ export function TeamTable({ rows }: { rows: TeamRow[] }) {
                   submit="Remove"
                   variant="ghost"
                   confirm={{ title: `Remove ${r.displayName} from the team?`, description: 'They keep their account and any purchases.' }}
-                  done="Removed."
+                  done="Removed"
                 />
               </Inline>
             ) : null,

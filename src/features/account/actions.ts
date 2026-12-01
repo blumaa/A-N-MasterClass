@@ -29,7 +29,7 @@ export async function saveProfileAction(_prev: ActionState, form: FormData): Pro
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
   refresh();
-  return { message: 'Saved.', ok: true };
+  return { message: 'Saved', ok: true };
 }
 
 /** Deletes the member's data in this space (G25), then signs out: nothing is left to sign in to here. */

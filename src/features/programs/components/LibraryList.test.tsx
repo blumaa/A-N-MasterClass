@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Product } from '@/lib/data/types';
 import type { LibraryItem } from '../api/library';
-import { LibraryList } from './LibraryList';
+import { LibraryList, ProgramCards } from './LibraryList';
+import { ProductCardGrid } from '@/components/ProductCard/ProductCard';
 
 const program: Product = {
   id: 'p', spaceId: 's', kind: 'program', slug: 'floorwork', title: 'Floorwork', subtitle: 'Ten weeks',
@@ -41,5 +42,16 @@ describe('LibraryList', () => {
   it('says so when there are no programs', () => {
     render(<LibraryList items={[]} imageSrc={imageSrc} />);
     expect(screen.getByText('No programs yet')).toBeInTheDocument();
+  });
+
+  it('marks each card as a program', () => {
+    render(<LibraryList items={[item()]} imageSrc={imageSrc} />);
+    expect(screen.getByText('Program')).toBeInTheDocument();
+  });
+
+  it('gives bare cards for a shared grid', () => {
+    render(<ProductCardGrid label="Library"><ProgramCards items={[item()]} imageSrc={imageSrc} /></ProductCardGrid>);
+    expect(screen.getByRole('list', { name: 'Library' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Floorwork' })).toBeInTheDocument();
   });
 });

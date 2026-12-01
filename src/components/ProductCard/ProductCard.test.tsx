@@ -26,6 +26,11 @@ describe('ProductCard', () => {
     expect(screen.getByRole('link', { name: 'Circle' })).toHaveAttribute('href', '/community/circle');
   });
 
+  it('names the product kind on the card', () => {
+    inGrid(<ProductCard title="Circle" kind="Community" headingLevel={3} />);
+    expect(screen.getByText('Community')).toBeInTheDocument();
+  });
+
   it('renders extra content under the text', () => {
     inGrid(
       <ProductCard title="X" headingLevel={3}>

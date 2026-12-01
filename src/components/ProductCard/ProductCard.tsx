@@ -1,21 +1,23 @@
 // Product card for library grids: cover (or a lettered placeholder in the brand accent),
-// title, subtitle and optional extra content. With href the title link stretches over the card.
+// kind label, title, subtitle and optional extra content. With href the title link stretches over the card.
 import Image from 'next/image';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
-import { Heading, Text } from '@/components/ui/mds';
+import { Badge, Heading, Text } from '@/components/ui/mds';
 import styles from './ProductCard.module.css';
 
 type Props = {
   title: string;
   subtitle?: string | null;
+  /** Product kind label, e.g. "Program". Tells kinds apart in a mixed grid. */
+  kind?: string;
   coverSrc?: string;
   href?: string;
   headingLevel: 2 | 3;
   children?: ReactNode;
 };
 
-export function ProductCard({ title, subtitle, coverSrc, href, headingLevel, children }: Props) {
+export function ProductCard({ title, subtitle, kind, coverSrc, href, headingLevel, children }: Props) {
   return (
     <li className={styles.card} data-linked={href ? '' : undefined}>
       <div className={styles.cover}>
@@ -28,6 +30,11 @@ export function ProductCard({ title, subtitle, coverSrc, href, headingLevel, chi
         )}
       </div>
       <div className={styles.body}>
+        {kind ? (
+          <div>
+            <Badge tone="neutral">{kind}</Badge>
+          </div>
+        ) : null}
         <Heading level={headingLevel} variant="subtitle">
           {href ? (
             <NextLink href={href} className={styles.link}>

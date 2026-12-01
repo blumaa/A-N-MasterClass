@@ -19,7 +19,7 @@ async function run(forbidden: string, command: (viewer: Viewer) => Promise<Comma
   if (!result.ok) return { message: failureMessage(result, forbidden), saved: false };
   drainSoon();
   refresh();
-  return { message: 'Saved.', saved: true };
+  return { message: 'Saved', saved: true };
 }
 
 export async function saveBrandingAction(_prev: BrandingState, form: FormData): Promise<BrandingState> {

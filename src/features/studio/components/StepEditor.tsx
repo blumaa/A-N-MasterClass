@@ -24,7 +24,7 @@ export function StepEditor({ programId, programSlug, step, previewHref, quizzes 
     <Stack gap="loose">
       <div>
         <BackLink href={back}>curriculum</BackLink>{' '}
-        <ButtonLink href={previewHref} variant="ghost">
+        <ButtonLink href={previewHref} variant="secondary">
           Preview as student
         </ButtonLink>
       </div>

@@ -8,4 +8,13 @@ describe('seedDb', () => {
     expect(admins.map((p) => p.id)).toEqual([SEED_IDS.platformAdmin]);
     expect(db.members.some((m) => m.profileId === SEED_IDS.platformAdmin)).toBe(false);
   });
+
+  it('makes every grant holder a contact of that space, as checkout does, so Studio People lists them', () => {
+    const db = seedDb();
+    const spaceOf = new Map(db.products.map((p) => [p.id, p.spaceId]));
+    for (const g of db.grants) {
+      const spaceId = spaceOf.get(g.productId);
+      expect(db.contacts.some((c) => c.spaceId === spaceId && c.profileId === g.profileId)).toBe(true);
+    }
+  });
 });

@@ -12,7 +12,14 @@ export function LibraryList({ items, imageSrc }: Props) {
   if (items.length === 0) return <EmptyState title="No programs yet" description="Programs you join show up here." />;
   return (
     <ProductCardGrid label="Programs">
-      {items.map(({ program, completed, total, continueStepId, hasAccess }) => {
+      <ProgramCards items={items} imageSrc={imageSrc} />
+    </ProductCardGrid>
+  );
+}
+
+/** Program cards alone, for a grid shared with other product kinds (Library page). */
+export function ProgramCards({ items, imageSrc }: Props) {
+  return items.map(({ program, completed, total, continueStepId, hasAccess }) => {
         const pct = percent(completed, total);
         return (
           <ProductCard
@@ -20,6 +27,7 @@ export function LibraryList({ items, imageSrc }: Props) {
             title={program.title}
             subtitle={program.subtitle}
             coverSrc={program.coverPath ? imageSrc(program.coverPath) : undefined}
+            kind="Program"
             headingLevel={2}
           >
             {hasAccess ? (
@@ -38,7 +46,5 @@ export function LibraryList({ items, imageSrc }: Props) {
             </div>
           </ProductCard>
         );
-      })}
-    </ProductCardGrid>
-  );
+      });
 }

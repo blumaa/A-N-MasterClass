@@ -37,5 +37,5 @@ export async function addPersonAction(_prev: ClaimLinkState, form: FormData): Pr
   refresh();
   if (!out.result.claimToken) return { ok: true, message: 'Added. They sign in with their existing account.' };
   // Request is on the space host already: its origin is the space origin.
-  return { ok: true, message: 'Added.', claimUrl: headersOrigin(await headers()) + claimPath(out.result.claimToken) };
+  return { ok: true, message: 'Added', claimUrl: headersOrigin(await headers()) + claimPath(out.result.claimToken) };
 }

@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 // Start before any progress, Continue after (server state shared across tests).
 test('library opens a lesson @mobile', async ({ page }) => {
   await page.goto('/library');
+  // One grid for every kind (Kajabi), not one section per kind.
+  await expect(page.getByRole('list', { name: 'Your products' }).getByRole('link', { name: 'Rope Community' })).toBeVisible();
   await page.getByRole('link', { name: /^(Start|Continue)$/ }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Complete & Continue' })).toBeVisible();

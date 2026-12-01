@@ -19,7 +19,7 @@ export function CurriculumEditor({ curriculum, previewHref, imageSrc }: Props) {
   return (
     <Stack gap="loose">
       <div>
-        <ButtonLink href={previewHref} variant="ghost">
+        <ButtonLink href={previewHref} variant="secondary">
           Preview as student
         </ButtonLink>
       </div>

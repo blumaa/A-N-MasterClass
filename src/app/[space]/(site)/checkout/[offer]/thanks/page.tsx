@@ -1,5 +1,6 @@
 // Thank-you page after checkout. Reads only ?status (no order lookup), so the URL leaks nothing.
 // A paid order may show the offer's upsell (G23).
+// No email promise in the copy: no email provider yet. Add it back when receipts are sent.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack, Text } from '@/components/ui/mds';
@@ -25,8 +26,8 @@ export default async function ThanksPage({ params, searchParams }: PageProps<'/[
       </Heading>
       <Text>
         {pending
-          ? 'PayPal is still confirming your payment. Your access starts as soon as it does; we email you then.'
-          : 'Your access is ready. We also email you a receipt with a link to your account.'}
+          ? 'PayPal is still confirming your payment. Your access starts as soon as it does.'
+          : 'Your access is ready.'}
       </Text>
       {query.status === 'welcome' && viewer.profile ? (
         <>

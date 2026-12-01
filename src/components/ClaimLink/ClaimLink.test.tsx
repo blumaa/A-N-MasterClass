@@ -9,8 +9,8 @@ describe('ClaimLinkResult', () => {
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<ClaimLinkResult state={{ message: 'Enter their email.' }} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Enter their email.');
-    rerender(<ClaimLinkResult state={{ ok: true, message: 'Added.', claimUrl: 'https://x.test/claim/t' }} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Added.');
+    rerender(<ClaimLinkResult state={{ ok: true, message: 'Added', claimUrl: 'https://x.test/claim/t' }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Added');
     expect(screen.getByLabelText('Sign-in link')).toHaveValue('https://x.test/claim/t');
   });
 });

@@ -32,7 +32,7 @@ export function PersonAccess({ person, locale }: { person: PersonView; locale: s
                 submit="Revoke"
                 variant="ghost"
                 confirm={{ title: `Revoke ${a.productTitle}?`, description: 'They lose access now. Payments are not refunded.' }}
-                done="Access revoked."
+                done="Access revoked"
               />
             ),
           },
@@ -42,7 +42,7 @@ export function PersonAccess({ person, locale }: { person: PersonView; locale: s
         <Heading level={2} variant="subtitle">
           Grant an offer
         </Heading>
-        <ActionForm action={peopleAction} fields={{ op: 'grant', profileId: person.profileId }} submit="Grant" inline done="Access granted.">
+        <ActionForm action={peopleAction} fields={{ op: 'grant', profileId: person.profileId }} submit="Grant" inline done="Access granted">
           <OfferSelect offers={person.offers} />
         </ActionForm>
       </Stack>

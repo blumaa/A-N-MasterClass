@@ -19,7 +19,7 @@ async function createOffer(page: Page): Promise<string> {
   return title;
 }
 
-const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved\.?/ }).last()).toBeVisible();
+const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
 
 test('program: create, add module and lesson', async ({ page }) => {
   const title = unique('Program');

@@ -33,11 +33,11 @@ describe('BrandingEditor', () => {
   });
 
   it('toasts a save and shows a failure inline', async () => {
-    const save = vi.fn(async () => ({ message: 'Saved.', saved: true }));
+    const save = vi.fn(async () => ({ message: 'Saved', saved: true }));
     render(<BrandingEditor action={save} colors={DEFAULT_BRAND} fonts={{ heading: null, body: null }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save branding' }));
     const region = screen.getByRole('region', { name: 'Status messages' });
-    expect(await within(region).findByText('Saved.')).toBeInTheDocument();
+    expect(await within(region).findByText('Saved')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

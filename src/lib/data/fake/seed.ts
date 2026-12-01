@@ -245,7 +245,30 @@ export function seedDb(now: Date = new Date()): Db {
 
   seedCoaching(db, now);
   seedMedia(db, now);
+  seedContacts(db, now);
   return db;
+}
+
+/** Every grant holder is a contact of the grant's space, as checkout makes them (Studio People). */
+function seedContacts(db: Db, now: Date) {
+  const spaceOf = new Map(db.products.map((p) => [p.id, p.spaceId]));
+  const email = new Map(db.profiles.map((p) => [p.id, p.email]));
+  const seen = new Set<string>();
+  for (const g of db.grants) {
+    const spaceId = spaceOf.get(g.productId);
+    const key = `${spaceId}:${g.profileId}`;
+    if (!spaceId || seen.has(key)) continue;
+    seen.add(key);
+    db.contacts.push({
+      spaceId,
+      email: email.get(g.profileId) ?? '',
+      profileId: g.profileId,
+      marketingConsent: false,
+      consentAt: null,
+      consentSource: null,
+      createdAt: new Date(now.getTime() - 2 * DAY),
+    });
+  }
 }
 
 /** 1:1 coaching product with three sessions, the student holds it, weekday 9-5 Berlin. */

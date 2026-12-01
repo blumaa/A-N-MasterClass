@@ -1,34 +1,24 @@
-// Library section: the products of one kind the viewer holds, as linked cover cards.
-import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
-import { Heading, Stack } from '@/components/ui/mds';
+// Library cards for one product kind the viewer holds. Goes inside a shared ProductCardGrid.
+import { ProductCard } from '@/components/ProductCard/ProductCard';
 import type { Product } from '@/lib/data/types';
 
 type Props = {
-  heading: string;
+  kind: string;
   products: Product[];
   href: (slug: string) => string;
   imageSrc: (path: string) => string;
 };
 
-export function ProductTiles({ heading, products, href, imageSrc }: Props) {
-  if (products.length === 0) return null;
-  return (
-    <Stack gap="base">
-      <Heading level={2} variant="subtitle">
-        {heading}
-      </Heading>
-      <ProductCardGrid label={heading}>
-        {products.map((p) => (
-          <ProductCard
-            key={p.id}
-            title={p.title}
-            subtitle={p.subtitle}
-            coverSrc={p.coverPath ? imageSrc(p.coverPath) : undefined}
-            href={href(p.slug)}
-            headingLevel={3}
-          />
-        ))}
-      </ProductCardGrid>
-    </Stack>
-  );
+export function ProductTiles({ kind, products, href, imageSrc }: Props) {
+  return products.map((p) => (
+    <ProductCard
+      key={p.id}
+      title={p.title}
+      subtitle={p.subtitle}
+      kind={kind}
+      coverSrc={p.coverPath ? imageSrc(p.coverPath) : undefined}
+      href={href(p.slug)}
+      headingLevel={2}
+    />
+  ));
 }
