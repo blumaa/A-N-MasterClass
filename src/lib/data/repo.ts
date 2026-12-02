@@ -631,7 +631,13 @@ export interface Repo {
    * sessions of the product than sessionsIncluded.
    */
   bookCoachingSession(input: NewCoachingSession & { clientId: string }): Promise<CoachingSession>;
-  /** Same checks as create when it stays scheduled. */
+  /**
+   * Client move (startsAt) or cancel (null) of their own session (SQL: change_coaching_session RPC;
+   * clients have no UPDATE right). Scheduled only, before the coach's cancel cutoff; a move keeps
+   * the length and must be in the future. Live DB uses auth.uid() and now(), not clientId/now.
+   */
+  changeOwnCoachingSession(input: { sessionId: string; clientId: string; startsAt: Date | null; now: Date }): Promise<CoachingSession>;
+  /** Same checks as create when it stays scheduled. Staff only (RLS). */
   updateCoachingSession(id: string, patch: CoachingSessionPatch): Promise<CoachingSession>;
   sessionNote(sessionId: string): Promise<SessionNote | null>;
   /** Upsert; body up to 20000 chars. */

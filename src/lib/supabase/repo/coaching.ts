@@ -29,6 +29,7 @@ export type CoachingRepo = Pick<
   | 'createCoachingSession'
   | 'bookCoachingSession'
   | 'updateCoachingSession'
+  | 'changeOwnCoachingSession'
   | 'sessionNote'
   | 'saveSessionNote'
   | 'calendarConnection'
@@ -187,6 +188,15 @@ export function createCoachingRepo({ db, admin }: RepoCtx): CoachingRepo {
             ends: input.endsAt.toISOString(),
             agenda: input.agenda,
           }),
+      );
+      return toCoachingSession(row);
+    },
+    async changeOwnCoachingSession({ sessionId, startsAt }) {
+      const row = unwrap(
+        await (await db()).rpc('change_coaching_session', {
+          target_session: sessionId,
+          new_start: startsAt?.toISOString(),
+        }),
       );
       return toCoachingSession(row);
     },

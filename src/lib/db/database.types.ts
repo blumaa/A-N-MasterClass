@@ -3337,7 +3337,7 @@ export type Database = {
       }
       challenge_open: { Args: { target_challenge: string }; Returns: boolean }
       change_coaching_session: {
-        Args: { new_start: string; target_session: string }
+        Args: { new_start?: string; target_session: string }
         Returns: {
           agenda: string
           cancelled_at: string | null

@@ -198,16 +198,13 @@ async function change(repo: Repo, viewer: Viewer, calendar: CalendarPort, c: Exc
     return invalid(`Sessions can be changed until ${settings.cancelCutoffHours} hours before they start.`);
   }
   if (c.op === 'cancel') {
-    await syncToCalendar(repo, calendar, await repo.updateCoachingSession(session.id, { status: 'cancelled', cancelledAt: now }));
+    await syncToCalendar(repo, calendar, await repo.changeOwnCoachingSession({ sessionId: session.id, clientId: me, startsAt: null, now }));
     return { ok: true as const, id: session.id };
   }
   const minutes = (session.endsAt.getTime() - session.startsAt.getTime()) / MINUTE_MS;
   const slot = await slotCheck(repo, calendar, viewer.space.id, minutes, c.startsAt, now, session.id);
   if (slot !== 'free') return SLOT_FAILURE[slot];
-  const moved = await repo.updateCoachingSession(session.id, {
-    startsAt: c.startsAt,
-    endsAt: new Date(c.startsAt.getTime() + minutes * MINUTE_MS),
-  });
+  const moved = await repo.changeOwnCoachingSession({ sessionId: session.id, clientId: me, startsAt: c.startsAt, now });
   await syncToCalendar(repo, calendar, moved);
   return { ok: true as const, id: session.id };
 }

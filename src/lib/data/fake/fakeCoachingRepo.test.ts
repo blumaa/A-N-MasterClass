@@ -139,6 +139,27 @@ describe('bookCoachingSession', () => {
   });
 });
 
+// Mirrors SQL change_coaching_session: own scheduled session, before the cutoff (24h in seed).
+describe('changeOwnCoachingSession', () => {
+  const change = (id: string, startsAt: Date | null, clientId: string = SEED_IDS.student, now = NOW) =>
+    repo.changeOwnCoachingSession({ sessionId: id, clientId, startsAt, now });
+
+  it('moves (same length) or cancels own session', async () => {
+    const s = await book({ startsAt: at(48), endsAt: at(49) });
+    expect(await change(s.id, at(50))).toMatchObject({ startsAt: at(50), endsAt: at(51), status: 'scheduled' });
+    expect(await change(s.id, null)).toMatchObject({ status: 'cancelled', cancelledAt: NOW });
+  });
+
+  it('refuses other clients, the cutoff, cancelled sessions and past times', async () => {
+    const s = await book({ startsAt: at(48), endsAt: at(49) });
+    await expect(change(s.id, null, SEED_IDS.assistant)).rejects.toThrow(ConstraintError);
+    await expect(change(s.id, null, SEED_IDS.student, at(30))).rejects.toThrow(ConstraintError);
+    await expect(change(s.id, at(-1))).rejects.toThrow(ConstraintError);
+    await change(s.id, null);
+    await expect(change(s.id, at(50))).rejects.toThrow(ConstraintError);
+  });
+});
+
 describe('notes and calendar connection', () => {
   it('upserts a note', async () => {
     const s = await repo.createCoachingSession(session());

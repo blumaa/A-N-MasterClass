@@ -130,6 +130,17 @@ describe('editBooking', () => {
     expect((await repo.coachingSession(id))!.status).toBe('cancelled');
   });
 
+  // Clients have no UPDATE right on coaching_sessions (RLS): only the client RPC works live.
+  it('changes go through the client RPC, never the staff update', async () => {
+    const booked = await bookWed();
+    const id = booked.ok ? booked.id! : '';
+    const staff = vi.spyOn(repo, 'updateCoachingSession');
+    const early = new Date('2026-11-09T12:00:00Z');
+    expect(await run(SEED_IDS.student, { op: 'reschedule', sessionId: id, startsAt: THU_9 }, NO_CALENDAR, early)).toMatchObject({ ok: true });
+    expect(await run(SEED_IDS.student, { op: 'cancel', sessionId: id }, NO_CALENDAR, early)).toMatchObject({ ok: true });
+    expect(staff).not.toHaveBeenCalled();
+  });
+
   it('lets the moved session keep its own time when rescheduling around it', async () => {
     const booked = await bookWed();
     const id = booked.ok ? booked.id! : '';

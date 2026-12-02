@@ -24,6 +24,7 @@ type CoachingRepo = Pick<
   | 'createCoachingSession'
   | 'bookCoachingSession'
   | 'updateCoachingSession'
+  | 'changeOwnCoachingSession'
   | 'sessionNote'
   | 'saveSessionNote'
   | 'calendarConnection'
@@ -147,6 +148,21 @@ export function createFakeCoachingRepo(db: Db, id: (prefix: string) => string): 
       ).length;
       check(used < program!.sessionsIncluded, 'no sessions left');
       return insert(newRow(input));
+    },
+    async changeOwnCoachingSession({ sessionId, clientId, startsAt, now }) {
+      const current = db.coachingSessions.find((s) => s.id === sessionId);
+      check(current?.clientId === clientId, 'no such session');
+      const cutoff = db.coachSettings.find((c) => c.spaceId === current!.spaceId)?.cancelCutoffHours ?? 24;
+      const open = current!.status === 'scheduled' && current!.startsAt.getTime() - now.getTime() >= cutoff * 3_600_000;
+      check(open, `sessions can be changed until ${cutoff} hours before they start`);
+      if (startsAt) check(startsAt > now, 'new time must be in the future');
+      const length = current!.endsAt.getTime() - current!.startsAt.getTime();
+      const next: CoachingSession = startsAt
+        ? { ...current!, startsAt, endsAt: new Date(startsAt.getTime() + length) }
+        : { ...current!, status: 'cancelled', cancelledAt: now };
+      checkSession(next);
+      db.coachingSessions = db.coachingSessions.map((s) => (s.id === sessionId ? next : s));
+      return next;
     },
     async updateCoachingSession(sid, patch) {
       const current = db.coachingSessions.find((s) => s.id === sid);
