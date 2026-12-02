@@ -1,8 +1,0 @@
-/* Fill the side column so the last group can sit at its bottom. */
-.nav {
-  block-size: 100%;
-}
-
-.end {
-  margin-block-start: auto;
-}

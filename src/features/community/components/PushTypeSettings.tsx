@@ -11,7 +11,7 @@ export function PushTypeSettings({ settings, action }: { settings: readonly Push
         Push me about
       </Heading>
       <Text variant="note" tone="muted">
-        For every device with push on. Notifications still show here.
+        For every device with push on. All notifications still show under the bell.
       </Text>
       <ActionForm action={action} fields={{}} submit="Save push settings" done="Push settings saved">
         {settings.map((s) => (

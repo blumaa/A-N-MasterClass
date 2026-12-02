@@ -38,3 +38,28 @@ test('post in community @mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(page.getByText(text)).toBeVisible();
 });
+
+test('top bar: Library, bell and Settings @mobile', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const banner = page.getByRole('banner');
+  // Bell stays in the bar on phones too.
+  await banner.getByRole('link', { name: /^Notifications/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
+  if (isMobile) await banner.getByRole('button', { name: 'Menu' }).click();
+  else {
+    await expect(banner.getByRole('link', { name: 'Library' })).toBeVisible();
+    await banner.getByRole('button', { name: /^Account:/ }).click();
+  }
+  await page.getByRole('dialog').getByRole('link', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await expect(page.getByRole('textbox', { name: 'Display name' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'Account' }).click();
+  await expect(page.getByRole('link', { name: 'Change password' })).toBeVisible();
+});
+
+test('old account URLs land in Settings', async ({ page }) => {
+  await page.goto('/account');
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await page.goto('/account/subscriptions');
+  await expect(page).toHaveURL(/\/settings\/billing$/);
+});

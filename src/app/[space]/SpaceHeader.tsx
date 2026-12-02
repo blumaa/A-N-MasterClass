@@ -1,10 +1,12 @@
 'use client';
-// Space header: name, site nav and the visitor's account. Wide screens show the site links inline
-// and the account in a popover; phones get one Menu button that opens a sheet with everything.
+// Space header: name, site nav, notification bell and the visitor's account. Wide screens show the
+// links inline and the account in a popover; phones keep the bell and get one Menu button that
+// opens a sheet with everything else.
 // The layout decides which links a viewer gets; this only arranges them.
 import Image from 'next/image';
 import { useRef, useState, type ReactNode } from 'react';
-import { AppLink, ButtonLink } from '@/components/ui/links';
+import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
+import { notificationsHref } from '@/features/community/paths';
 import { Avatar, Badge, Button, Popover, PopoverBody, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { NavItem } from '@/lib/data/types';
 import styles from './SpaceHeader.module.css';
@@ -40,9 +42,22 @@ function BrandMark({ spaceName, logoSrc }: Pick<Props, 'spaceName' | 'logoSrc'>)
   return logoSrc ? <Image src={logoSrc} alt={spaceName} width={160} height={40} className={styles.logo} /> : spaceName;
 }
 
-function accountLabel(account: HeaderAccount): string {
-  return account.unread > 0 ? `Account: ${account.displayName}, ${account.unread} unread` : `Account: ${account.displayName}`;
+/** Bell to the notifications page; the count badge is visual, the name carries it. */
+function Bell({ unread }: { unread: number }) {
+  return (
+    <span className={styles.bell}>
+      <IconLink href={notificationsHref} icon="bell" label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} />
+      {unread > 0 ? (
+        <span className={styles.count} aria-hidden="true">
+          <Badge tone="danger">{unread > 99 ? '99+' : unread}</Badge>
+        </span>
+      ) : null}
+    </span>
+  );
 }
+
+/** Site links, then account links not already listed (phone sheet). */
+const merged = (site: NavItem[], account: NavItem[]): NavItem[] => [...site, ...account.filter((a) => !site.some((l) => l.href === a.href))];
 
 function AccountPopover({ account, signOut }: { account: HeaderAccount; signOut: ReactNode }) {
   const anchor = useRef<HTMLButtonElement>(null);
@@ -50,9 +65,8 @@ function AccountPopover({ account, signOut }: { account: HeaderAccount; signOut:
   const close = () => setOpen(false);
   return (
     <>
-      <Button ref={anchor} variant="ghost" size="sm" aria-expanded={open} aria-label={accountLabel(account)} onClick={() => setOpen((v) => !v)}>
+      <Button ref={anchor} variant="ghost" size="sm" aria-expanded={open} aria-label={`Account: ${account.displayName}`} onClick={() => setOpen((v) => !v)}>
         <Avatar name={account.displayName} src={account.avatarSrc ?? undefined} size="sm" decorative />
-        {account.unread > 0 ? <Badge tone="danger">{account.unread}</Badge> : null}
       </Button>
       <Popover open={open} onClose={close} anchorRef={anchor} label="Account" placement="bottom-end">
         <PopoverBody>
@@ -84,8 +98,7 @@ function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceNam
         </SheetHeader>
         <SheetBody>
           <div className={styles.panel} onClick={close}>
-            <Links items={site} className={styles.row} />
-            {account ? <Links items={account.links} className={styles.row} /> : null}
+            <Links items={account ? merged(site, account.links) : site} className={styles.row} />
             {account ? signOut : signInHref ? <ButtonLink href={signInHref}>Sign in</ButtonLink> : null}
           </div>
         </SheetBody>
@@ -111,18 +124,23 @@ export function SpaceHeader({ spaceName, logoSrc, site, account, signInHref, sig
           <BrandMark spaceName={spaceName} logoSrc={logoSrc} />
         </AppLink>
       </span>
-      <nav aria-label="Main" className={styles.wide}>
-        <Links items={site} className={styles.item} />
-        {account ? (
-          <AccountPopover account={account} signOut={signOut} />
-        ) : signInHref ? (
-          <ButtonLink href={signInHref} variant="secondary">
-            Sign in
-          </ButtonLink>
-        ) : null}
-      </nav>
-      <div className={styles.narrow}>
-        <PhoneMenu site={site} account={account} signInHref={signInHref} signOut={signOut} />
+      <div className={styles.end}>
+        <nav aria-label="Main" className={styles.wide}>
+          <Links items={site} className={styles.item} />
+        </nav>
+        {account ? <Bell unread={account.unread} /> : null}
+        <div className={styles.wide}>
+          {account ? (
+            <AccountPopover account={account} signOut={signOut} />
+          ) : signInHref ? (
+            <ButtonLink href={signInHref} variant="secondary">
+              Sign in
+            </ButtonLink>
+          ) : null}
+        </div>
+        <div className={styles.narrow}>
+          <PhoneMenu site={site} account={account} signInHref={signInHref} signOut={signOut} />
+        </div>
       </div>
     </header>
   );
