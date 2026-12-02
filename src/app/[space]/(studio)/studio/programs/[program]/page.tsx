@@ -1,4 +1,5 @@
 // Studio > Program curriculum.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack, Text } from '@/components/ui/mds';
@@ -17,11 +18,16 @@ type Props = PageProps<'/[space]/studio/programs/[program]'>;
 
 async function load(params: Props['params']) {
   const { space, program } = await params;
+  return loadBy(space, program);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, program: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const [data, theme] = await Promise.all([curriculum(getRepo(), viewer, program), spaceTheme(getRepo(), viewer.space.id)]);
   return data && { ...data, spaceColors: theme.colors ?? DEFAULT_BRAND };
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);

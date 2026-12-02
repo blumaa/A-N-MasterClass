@@ -1,4 +1,5 @@
 // Step page (G6/G7): outline beside, parts, Complete & Continue, lesson comments, prev/next.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
@@ -21,6 +22,11 @@ type Props = PageProps<'/[space]/programs/[program]/[step]'>;
 
 async function load(params: Props['params']) {
   const { space, program, step } = await params;
+  return loadBy(space, program, step);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, program: string, step: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const now = new Date();
@@ -29,7 +35,7 @@ async function load(params: Props['params']) {
   if (!view) return null;
   const thread = await stepThread(repo, viewer, view.step.id, (id) => stepOpen(repo, viewer, id, now));
   return { view, now, thread, signedIn: viewer.profile !== null };
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);

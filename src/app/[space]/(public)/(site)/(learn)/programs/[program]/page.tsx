@@ -1,4 +1,5 @@
 // Program overview: progress, outline, Continue, certificate share link.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -17,12 +18,17 @@ type Props = PageProps<'/[space]/programs/[program]'>;
 
 async function load(params: Props['params']) {
   const { space, program } = await params;
+  return loadBy(space, program);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, program: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const now = new Date();
   const outline = await programOutline(getRepo(), viewer, program, now);
   return outline ? { viewer, outline, now } : null;
-}
+});
 
 async function shareUrl(data: NonNullable<Awaited<ReturnType<typeof load>>>): Promise<string | null> {
   const [token, h] = await Promise.all([certificateShareToken(getRepo(), data.viewer, data.outline), headers()]);

@@ -68,6 +68,8 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'Second' });
       const rows = (await repo.spaceProfiles(spaceId)).filter((r) => r.profileId === p.id);
       expect(rows).toEqual([{ spaceId, profileId: p.id, displayName: 'First', avatarPath: null, bio: null }]);
+      expect(await repo.spaceProfile(spaceId, p.id)).toEqual(rows[0]);
+      expect(await repo.spaceProfile(spaceId, (await newProfile('none')).id)).toBeNull();
     });
 
     it('saves name, bio and avatar; refuses an avatar outside the member folder', async () => {

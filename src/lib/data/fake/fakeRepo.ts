@@ -114,6 +114,8 @@ export function createFakeRepo(db: Db): FakeRepo {
       db.members.find((m) => m.spaceId === spaceId && m.profileId === profileId) ?? null,
     members: async (spaceId) => db.members.filter((m) => m.spaceId === spaceId),
     spaceProfiles: async (spaceId) => db.spaceProfiles.filter((sp) => sp.spaceId === spaceId),
+    spaceProfile: async (spaceId, profileId) =>
+      db.spaceProfiles.find((sp) => sp.spaceId === spaceId && sp.profileId === profileId) ?? null,
     profileByEmail: async (email) => db.profiles.find((p) => p.email === email.toLowerCase()) ?? null,
     async createProfile(email) {
       const key = email.toLowerCase();

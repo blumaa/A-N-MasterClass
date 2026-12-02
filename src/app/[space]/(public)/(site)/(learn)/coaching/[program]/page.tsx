@@ -1,4 +1,5 @@
 // Client page of a coaching product: balance, booking, sessions.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { clientCoaching } from '@/features/coaching/api/booking';
@@ -13,11 +14,16 @@ type Props = PageProps<'/[space]/coaching/[program]'>;
 
 async function load(params: Props['params']) {
   const { space, program } = await params;
+  return loadBy(space, program);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, program: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const repo = getRepo();
   return clientCoaching(repo, viewer, calendarPortFor(repo, googleClient()), program, new Date());
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);

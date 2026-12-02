@@ -1,4 +1,5 @@
 // Shared body of the community home (first channel) and a channel route.
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/mds';
 import { communityNav } from '@/features/community/api/nav';
@@ -14,12 +15,13 @@ import { chatAction } from '@/features/community/chatActions';
 import { communityAction } from '@/app/[space]/communityActions';
 import { reportAction } from '@/app/[space]/reportActions';
 
-export async function loadChannel(space: string, community: string, channelId: string | null) {
+// cache: generateMetadata and the page both load it (one set of queries per request).
+export const loadChannel = cache(async (space: string, community: string, channelId: string | null) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const page = await communityPage(getRepo(), viewer, community, channelId, new Date());
   return page ? { page, viewer } : null;
-}
+});
 
 export async function ChannelPage({ space, community, channelId }: { space: string; community: string; channelId: string | null }) {
   const data = await loadChannel(space, community, channelId);

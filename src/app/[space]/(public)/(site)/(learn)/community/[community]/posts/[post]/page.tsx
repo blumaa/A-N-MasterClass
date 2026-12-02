@@ -1,4 +1,5 @@
 // One post with its comment thread.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Stack } from '@/components/ui/mds';
@@ -18,11 +19,16 @@ type Props = PageProps<'/[space]/community/[community]/posts/[post]'>;
 
 async function load(params: Props['params']) {
   const { space, community, post } = await params;
+  return loadBy(space, community, post);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, community: string, post: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const page = await postPage(getRepo(), viewer, community, post, new Date());
   return page ? { page, viewer } : null;
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);

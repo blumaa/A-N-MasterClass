@@ -1,4 +1,5 @@
 // Studio > one community: settings, channels, staff ticks.
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
@@ -12,9 +13,14 @@ type Props = PageProps<'/[space]/studio/communities/[id]'>;
 
 async function load(params: Props['params']) {
   const { space, id } = await params;
+  return loadBy(space, id);
+}
+
+// cache: generateMetadata and the page both load it (one set of queries per request).
+const loadBy = cache(async (space: string, id: string) => {
   const viewer = await currentViewer(space);
   return viewer ? studioCommunity(getRepo(), viewer, id) : null;
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const view = await load(params);

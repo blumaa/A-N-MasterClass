@@ -34,8 +34,13 @@ export async function communityNav(
     repo.channels(community.id),
   ]);
   const me = viewer.profile?.id;
-  const moderates = me ? (await moderatedChannels(repo, access, channels, me)).length > 0 : false;
-  const dms = dm?.enabled ? { unread: await unreadDms(repo, viewer, community, now) } : null;
+  // Independent reads: one wave, not two.
+  const [moderated, unread] = await Promise.all([
+    me ? moderatedChannels(repo, access, channels, me) : [],
+    dm?.enabled ? unreadDms(repo, viewer, community, now) : null,
+  ]);
+  const moderates = moderated.length > 0;
+  const dms = unread === null ? null : { unread };
   return {
     directory: access.directory,
     dms,

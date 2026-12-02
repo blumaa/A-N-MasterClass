@@ -16,6 +16,7 @@
 /playwright-report/
 /.next-e2e/
 /.next-explore/
+/.next-prod/
 
 # next.js
 /.next/

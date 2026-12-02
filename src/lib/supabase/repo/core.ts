@@ -27,6 +27,7 @@ export type CoreRepo = Pick<
   | 'member'
   | 'members'
   | 'spaceProfiles'
+  | 'spaceProfile'
   | 'profileByEmail'
   | 'createProfile'
   | 'ensureSpaceProfile'
@@ -113,6 +114,17 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
     },
     async spaceProfiles(spaceId) {
       return unwrap(await (await db()).from('space_profiles').select('*').eq('space_id', spaceId)).map(toSpaceProfile);
+    },
+    async spaceProfile(spaceId, profileId) {
+      const row = unwrapMaybe(
+        await (await db())
+          .from('space_profiles')
+          .select('*')
+          .eq('space_id', spaceId)
+          .eq('profile_id', profileId)
+          .maybeSingle(),
+      );
+      return row && toSpaceProfile(row);
     },
     async profileByEmail(email) {
       const row = unwrapMaybe(

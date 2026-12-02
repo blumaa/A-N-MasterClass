@@ -258,3 +258,32 @@ describe('check:sql — every SQL suite fails loudly', () => {
     expect(run('check-sql.mjs', root).code).toBe(0);
   });
 });
+
+describe('check:dedupe — page loaders run once per request', () => {
+  const page = (load: string) =>
+    `${load}\nexport async function generateMetadata({ params }) { return load(params); }\nexport default async function P({ params }) { await load(params); }\n`;
+
+  it('fails on a local loader shared by metadata and page without cache()', () => {
+    const root = fixture({ 'page.tsx': page(`async function load(params) {\n  return db(await params);\n}`) });
+    const { code, output } = run('check-dedupe.mjs', root);
+    expect(code).toBe(1);
+    expect(output).toContain('page.tsx');
+  });
+
+  it('passes when the loader delegates to a cache() function', () => {
+    const root = fixture({
+      'page.tsx': page(`import { cache } from 'react';\nconst loadBy = cache(async (s) => db(s));\nasync function load(params) {\n  return loadBy((await params).s);\n}`),
+    });
+    expect(run('check-dedupe.mjs', root).code).toBe(0);
+  });
+
+  it('fails on an exported loader not wrapped in cache()', () => {
+    const root = fixture({ 'Shared.tsx': `export async function loadChannel(s) {\n  return db(s);\n}\n` });
+    expect(run('check-dedupe.mjs', root).code).toBe(1);
+  });
+
+  it('passes an exported cache() loader', () => {
+    const root = fixture({ 'Shared.tsx': `import { cache } from 'react';\nexport const loadChannel = cache(async (s) => db(s));\n` });
+    expect(run('check-dedupe.mjs', root).code).toBe(0);
+  });
+});

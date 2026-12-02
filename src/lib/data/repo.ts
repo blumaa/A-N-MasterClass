@@ -216,6 +216,8 @@ export interface Repo {
   /** Staff of a space. */
   members(spaceId: string): Promise<Member[]>;
   spaceProfiles(spaceId: string): Promise<SpaceProfile[]>;
+  /** One member's row in this space, else null. */
+  spaceProfile(spaceId: string, profileId: string): Promise<SpaceProfile | null>;
   /** Email compared lowercased (citext in SQL). */
   profileByEmail(email: string): Promise<Profile | null>;
   /** OWES: Supabase auth.admin.createUser (profile row follows by trigger). */

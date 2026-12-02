@@ -38,6 +38,27 @@ describe('resolveViewer', () => {
     expect(v?.role).toBeNull();
   });
 
+  // Runs on every page: one wave for space + profile, one for role + own row. Never the whole roster.
+  it('loads space and profile together and reads only the own space profile', async () => {
+    const r = repo();
+    const order: string[] = [];
+    const spy = <K extends 'spaceBySlug' | 'profile'>(k: K) => {
+      const orig = r[k].bind(r) as (a: string) => Promise<unknown>;
+      (r as Record<K, unknown>)[k] = async (a: string) => {
+        order.push(`${k}:start`);
+        const out = await orig(a);
+        order.push(`${k}:end`);
+        return out;
+      };
+    };
+    spy('spaceBySlug');
+    spy('profile');
+    r.spaceProfiles = () => Promise.reject(new Error('whole roster loaded'));
+    const v = await resolveViewer(r, 'alexander', SEED_IDS.assistant);
+    expect(order.slice(0, 2)).toEqual(['spaceBySlug:start', 'profile:start']);
+    expect(v?.displayName).toBe('Sam (assistant)');
+  });
+
   it('unknown profile id = anonymous (stale cookie)', async () => {
     const v = await resolveViewer(repo(), 'alexander', 'ghost');
     expect(v?.profile).toBeNull();
