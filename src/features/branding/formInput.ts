@@ -15,6 +15,7 @@ export function colorsFromForm(form: FormData): Record<string, string> | null {
 }
 
 export function brandingFromForm(form: FormData) {
+  if (text(form, 'intent') === 'reset') return { colors: null, fontHeading: null, fontBody: null };
   return {
     colors: colorsFromForm(form),
     fontHeading: text(form, 'fontHeading') || null,
@@ -27,4 +28,6 @@ const pathOrNull = (form: FormData, name: string) => text(form, name) || null;
 export const marksFromForm = (form: FormData) => ({
   logoPath: pathOrNull(form, 'logoPath'),
   faviconPath: pathOrNull(form, 'faviconPath'),
+  headerDisplay: text(form, 'headerDisplay'),
+  siteTitle: form.has('siteTitle') ? text(form, 'siteTitle') : undefined,
 });

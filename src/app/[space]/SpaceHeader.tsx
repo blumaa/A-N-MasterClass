@@ -8,15 +8,17 @@ import { useRef, useState, type ReactNode } from 'react';
 import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
 import { notificationsHref } from '@/features/community/paths';
 import { Avatar, Badge, Button, Popover, PopoverBody, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
-import type { NavItem } from '@/lib/data/types';
+import type { HeaderDisplay, NavItem } from '@/lib/data/types';
 import styles from './SpaceHeader.module.css';
 
 export type HeaderAccount = { displayName: string; avatarSrc: string | null; unread: number; links: NavItem[] };
 
 type Props = {
   spaceName: string;
-  /** Uploaded logo; shown in place of the name, which becomes its alt text. */
+  /** Uploaded logo. */
   logoSrc?: string | null;
+  /** logo: logo alone (name as alt); title: name alone; both: logo then name. No logo = name. */
+  headerDisplay?: HeaderDisplay;
   /** null while the space is hidden from this viewer: name only. */
   site: NavItem[] | null;
   account: HeaderAccount | null;
@@ -38,8 +40,15 @@ function Links({ items, className }: { items: NavItem[]; className: string }) {
   );
 }
 
-function BrandMark({ spaceName, logoSrc }: Pick<Props, 'spaceName' | 'logoSrc'>) {
-  return logoSrc ? <Image src={logoSrc} alt={spaceName} width={160} height={40} className={styles.logo} /> : spaceName;
+function BrandMark({ spaceName, logoSrc, headerDisplay = 'logo' }: Pick<Props, 'spaceName' | 'logoSrc' | 'headerDisplay'>) {
+  if (!logoSrc || headerDisplay === 'title') return spaceName;
+  if (headerDisplay === 'logo') return <Image src={logoSrc} alt={spaceName} width={160} height={40} className={styles.logo} />;
+  return (
+    <span className={styles.mark}>
+      <Image src={logoSrc} alt="" width={160} height={40} className={styles.logo} />
+      {spaceName}
+    </span>
+  );
 }
 
 /** Bell to the notifications page; the count badge is visual, the name carries it. */
@@ -84,7 +93,7 @@ function AccountPopover({ account, signOut }: { account: HeaderAccount; signOut:
   );
 }
 
-function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceName' | 'logoSrc' | 'site'> & { site: NavItem[] }) {
+function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -107,12 +116,12 @@ function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceNam
   );
 }
 
-export function SpaceHeader({ spaceName, logoSrc, site, account, signInHref, signOut }: Props) {
+export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, signInHref, signOut }: Props) {
   if (!site) {
     return (
       <header className={styles.header}>
         <Text as="span" className={styles.brand}>
-          <BrandMark spaceName={spaceName} logoSrc={logoSrc} />
+          <BrandMark spaceName={spaceName} logoSrc={logoSrc} headerDisplay={headerDisplay} />
         </Text>
       </header>
     );
@@ -121,7 +130,7 @@ export function SpaceHeader({ spaceName, logoSrc, site, account, signInHref, sig
     <header className={styles.header}>
       <span className={styles.brand}>
         <AppLink href="/" variant="plain">
-          <BrandMark spaceName={spaceName} logoSrc={logoSrc} />
+          <BrandMark spaceName={spaceName} logoSrc={logoSrc} headerDisplay={headerDisplay} />
         </AppLink>
       </span>
       <div className={styles.end}>

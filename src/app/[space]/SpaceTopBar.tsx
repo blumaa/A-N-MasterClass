@@ -29,6 +29,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
     <SpaceHeader
       spaceName={viewer.space.name}
       logoSrc={marks.logoPath ? siteImageSrc(marks.logoPath) : null}
+      headerDisplay={marks.headerDisplay}
       site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio }) : null}
       account={
         viewer.profile

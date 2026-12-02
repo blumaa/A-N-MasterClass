@@ -78,6 +78,19 @@ describe('SpaceHeader', () => {
     expect(within(home).getByRole('img', { name: 'Fiddle' })).toBeInTheDocument();
   });
 
+  it('header "both": logo and name side by side, one accessible name', () => {
+    render(<SpaceHeader spaceName="Fiddle" logoSrc="/logo.png" headerDisplay="both" site={site} account={null} signInHref="/login" signOut={null} />);
+    const home = screen.getByRole('link', { name: 'Fiddle' });
+    expect(home.querySelector('img')).toHaveAttribute('alt', '');
+    expect(home).toHaveTextContent('Fiddle');
+  });
+
+  it('header "title": name only, even with a logo', () => {
+    render(<SpaceHeader spaceName="Fiddle" logoSrc="/logo.png" headerDisplay="title" site={site} account={null} signInHref="/login" signOut={null} />);
+    const home = screen.getByRole('link', { name: 'Fiddle' });
+    expect(home.querySelector('img')).toBeNull();
+  });
+
   it('shows the logo while the space is hidden', () => {
     render(<SpaceHeader spaceName="Fiddle" logoSrc="/logo.png" site={null} account={null} signInHref="/login" signOut={null} />);
     expect(screen.getByRole('img', { name: 'Fiddle' })).toBeInTheDocument();

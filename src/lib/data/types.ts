@@ -40,6 +40,10 @@ export type SpaceProfile = {
 export type NewSpaceProfile = Pick<SpaceProfile, 'spaceId' | 'profileId' | 'displayName'>;
 
 /** null fields = brand.css defaults. */
+/** What the site header shows: logo (name when no logo), the site title, or both. */
+export const HEADER_DISPLAYS = ['logo', 'title', 'both'] as const;
+export type HeaderDisplay = (typeof HEADER_DISPLAYS)[number];
+
 export type SpaceBranding = {
   spaceId: string;
   colors: BrandColors | null;
@@ -48,6 +52,7 @@ export type SpaceBranding = {
   /** Objects in the public `site` bucket (<space>/site/<name>); null = space name / brand-icon.svg. */
   logoPath: string | null;
   faviconPath: string | null;
+  headerDisplay: HeaderDisplay;
 };
 
 export type Member = { spaceId: string; profileId: string; role: Role };

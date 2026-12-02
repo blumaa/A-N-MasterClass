@@ -241,6 +241,7 @@ export function seedDb(now: Date = new Date()): Db {
     fontBody: 'source-sans-3',
     logoPath: null,
     faviconPath: null,
+    headerDisplay: 'logo',
   });
 
   seedCoaching(db, now);

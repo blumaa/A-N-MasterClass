@@ -226,6 +226,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
               font_body: b.fontBody,
               logo_path: b.logoPath,
               favicon_path: b.faviconPath,
+              header_display: b.headerDisplay,
             },
             { onConflict: 'space_id' },
           )

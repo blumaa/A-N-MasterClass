@@ -119,7 +119,7 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
   describe('branding', () => {
     it('upserts one row per space', async () => {
       const font = FONT_IDS[0]!;
-      const none = { colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null };
+      const none = { colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null, headerDisplay: 'logo' as const };
       await repo.saveBranding({ ...none, spaceId, colors: DEFAULT_BRAND, fontHeading: font });
       const logoPath = `${spaceId}/site/a-logo.png`;
       const saved = await repo.saveBranding({ ...none, spaceId, fontBody: font, logoPath });

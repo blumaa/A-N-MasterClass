@@ -6,6 +6,7 @@ import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSID
 import { grantIsActive } from '../grants';
 import type { Direction, Reorderable, Repo } from '../repo';
 import type { Grant, Module, Part, Product, Profile, Space, Step } from '../types';
+import { HEADER_DISPLAYS } from '../types';
 import type { Db } from './db';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
 import { createFakeChatRepo, DEFAULT_GROUP_TITLE } from './fakeChatRepo';
@@ -178,6 +179,8 @@ export function createFakeRepo(db: Db): FakeRepo {
       for (const path of [row.logoPath, row.faviconPath]) {
         if (path && !isSiteImagePath(path, row.spaceId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
       }
+      // SQL space_branding_header_display
+      if (!(HEADER_DISPLAYS as readonly string[]).includes(row.headerDisplay)) throw new ConstraintError('space_branding_header_display');
       db.branding = [...db.branding.filter((b) => b.spaceId !== row.spaceId), row];
       return row;
     },

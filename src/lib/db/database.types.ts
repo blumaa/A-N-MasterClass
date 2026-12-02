@@ -2702,6 +2702,7 @@ export type Database = {
         Row: {
           colors: Json | null
           favicon_path: string | null
+          header_display: string
           font_body: string | null
           font_heading: string | null
           logo_path: string | null
@@ -2711,6 +2712,7 @@ export type Database = {
         Insert: {
           colors?: Json | null
           favicon_path?: string | null
+          header_display?: string
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null
@@ -2720,6 +2722,7 @@ export type Database = {
         Update: {
           colors?: Json | null
           favicon_path?: string | null
+          header_display?: string
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null

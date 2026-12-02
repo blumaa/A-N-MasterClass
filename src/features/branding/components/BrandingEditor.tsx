@@ -7,20 +7,11 @@ import { FONT_IDS, fontLabel, fontStack, type FontId } from '@/lib/fonts/catalog
 import { BRAND_INPUTS, type BrandInput } from '@/tokens/brandInputs';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import type { BrandingState } from '../actions';
-import { contrastFailures } from '../contrast';
+import { contrastFailures, readableColors } from '../contrast';
 import { colorField } from '../formInput';
+import { BRAND_LABELS, failureColours } from '../labels';
 import { previewVars } from '../preview';
 import styles from './BrandingEditor.module.css';
-
-const LABELS: Record<BrandInput, string> = {
-  accent: 'Accent',
-  'accent-soft': 'Accent fill',
-  page: 'Page background',
-  card: 'Cards',
-  hairline: 'Borders',
-  mid: 'Muted',
-  ink: 'Text',
-};
 
 type Fonts = { heading: FontId | null; body: FontId | null };
 
@@ -47,7 +38,13 @@ function FontSelect({ label, name, value, onChange }: { label: string; name: str
   );
 }
 
-export function BrandingEditor({ action, colors: initial, fonts: initialFonts, productId }: Props) {
+/** Remounts when the saved values change (after save/reset + refresh), so the fields show
+ *  what is stored, not the last local edit. */
+export function BrandingEditor(props: Props) {
+  return <Editor key={JSON.stringify([props.colors, props.fonts])} {...props} />;
+}
+
+function Editor({ action, colors: initial, fonts: initialFonts, productId }: Props) {
   const { toast } = useToast();
   const [state, formAction, pending] = useActionState(async (prev: BrandingState, form: FormData) => {
     const next = await action(prev, form);
@@ -55,8 +52,10 @@ export function BrandingEditor({ action, colors: initial, fonts: initialFonts, p
     return next;
   }, null);
   const [colors, setColors] = useState(initial);
+  const [changed, setChanged] = useState<BrandInput | undefined>(undefined);
   const [fonts, setFonts] = useState(initialFonts);
   const failures = contrastFailures(colors);
+  const fix = failures.length ? readableColors(colors, changed) : null;
 
   const preview = {
     ...previewVars(colors),
@@ -70,12 +69,15 @@ export function BrandingEditor({ action, colors: initial, fonts: initialFonts, p
         {productId ? <input type="hidden" name="productId" value={productId} /> : null}
         <div className={styles.colors}>
           {BRAND_INPUTS.map((input) => (
-            <Field key={input} label={LABELS[input]}>
+            <Field key={input} label={BRAND_LABELS[input]}>
               <Input
                 type="color"
                 name={colorField(input)}
                 value={colors[input]}
-                onChange={(e) => setColors((c) => ({ ...c, [input]: e.target.value }))}
+                onChange={(e) => {
+                  setColors((c) => ({ ...c, [input]: e.target.value }));
+                  setChanged(input);
+                }}
               />
             </Field>
           ))}
@@ -87,19 +89,17 @@ export function BrandingEditor({ action, colors: initial, fonts: initialFonts, p
           </div>
         ) : null}
         {failures.length ? (
-          <div role="alert">
+          <div role="alert" className={styles.warning}>
             <Text tone="danger" variant="note">
-              Not enough contrast, so this cannot be saved yet:
+              Some text would be hard to read. Change {failureColours(failures, changed)}, or let us pick readable shades.
             </Text>
-            <ul className={styles.failures}>
-              {failures.map((f) => (
-                <li key={`${f.fg}|${f.bg}`}>
-                  <Text as="span" variant="note">
-                    {f.fg} on {f.bg}: {f.ratio.toFixed(2)}:1, needs {f.min}:1
-                  </Text>
-                </li>
-              ))}
-            </ul>
+            {fix ? (
+              <div>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setColors(fix)}>
+                  Use readable colours
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
         <div className={styles.actions}>

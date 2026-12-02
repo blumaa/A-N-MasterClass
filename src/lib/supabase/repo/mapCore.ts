@@ -60,6 +60,7 @@ export const toBranding = (r: Row<'space_branding'>): SpaceBranding => ({
   fontBody: r.font_body as FontId | null,
   logoPath: r.logo_path,
   faviconPath: r.favicon_path,
+  headerDisplay: r.header_display as SpaceBranding['headerDisplay'],
 });
 
 export const toProduct = (r: Row<'products'>): Product => ({

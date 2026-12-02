@@ -14,10 +14,34 @@ describe('BrandingEditor', () => {
 
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: '#cccccc' } });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('--mds-text-primary');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Some text would be hard to read');
+    // Names only the colour just changed, not every colour the failing pairs depend on.
+    expect(alert).toHaveTextContent('Change Text, or');
+    expect(alert).not.toHaveTextContent('Page background');
+    expect(alert).not.toHaveTextContent('--mds');
     expect(save).toBeDisabled();
     const preview = container.querySelector<HTMLElement>('[data-preview]')!;
     expect(preview.style.getPropertyValue('--mds-text-primary')).toBe('#cccccc');
+  });
+
+  it('"Use readable colours" fixes the colour just changed and allows saving', () => {
+    render(<BrandingEditor action={action} colors={DEFAULT_BRAND} fonts={{ heading: null, body: null }} />);
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: '#cccccc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use readable colours' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save branding' })).toBeEnabled();
+    expect(screen.getByLabelText('Text')).not.toHaveValue('#cccccc');
+    expect(screen.getByLabelText('Page background')).toHaveValue(DEFAULT_BRAND.page);
+  });
+
+  it('shows the saved colours after the page refreshes (reset to defaults)', () => {
+    const custom = { ...DEFAULT_BRAND, accent: '#1d4ed8' };
+    const { rerender } = render(<BrandingEditor action={action} colors={custom} fonts={{ heading: 'lora', body: null }} />);
+    expect(screen.getByLabelText('Accent')).toHaveValue('#1d4ed8');
+    rerender(<BrandingEditor action={action} colors={DEFAULT_BRAND} fonts={{ heading: null, body: null }} />);
+    expect(screen.getByLabelText('Accent')).toHaveValue(DEFAULT_BRAND.accent);
+    expect(screen.getByLabelText('Heading font')).toHaveValue('');
   });
 
   it('offers font selects for a space, none for a program override', () => {

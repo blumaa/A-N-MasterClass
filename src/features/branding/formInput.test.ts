@@ -30,11 +30,25 @@ describe('brandingFromForm', () => {
       fontBody: null,
     });
   });
+  it('reset to defaults clears fonts too', () => {
+    expect(brandingFromForm(form({ ...colorEntries, fontHeading: 'lora', intent: 'reset' }))).toEqual({
+      colors: null,
+      fontHeading: null,
+      fontBody: null,
+    });
+  });
 });
 
 describe('marksFromForm', () => {
   it('reads both paths; blank = none', () => {
-    expect(marksFromForm(form({ logoPath: 's/site/a.png', faviconPath: '' }))).toEqual({ logoPath: 's/site/a.png', faviconPath: null });
-    expect(marksFromForm(form({}))).toEqual({ logoPath: null, faviconPath: null });
+    expect(marksFromForm(form({ logoPath: 's/site/a.png', faviconPath: '', headerDisplay: 'both', siteTitle: 'Fiddle' }))).toEqual({
+      logoPath: 's/site/a.png',
+      faviconPath: null,
+      headerDisplay: 'both',
+      siteTitle: 'Fiddle',
+    });
+  });
+  it('leaves the title out when the form has no title field (no settings.manage)', () => {
+    expect(marksFromForm(form({}))).toEqual({ logoPath: null, faviconPath: null, headerDisplay: '', siteTitle: undefined });
   });
 });

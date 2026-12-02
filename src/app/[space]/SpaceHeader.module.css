@@ -19,6 +19,13 @@
   color: var(--mds-text-primary);
 }
 
+/* Logo and name side by side ("Both"). */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mds-space-3);
+}
+
 /* Logo keeps its own proportions at header height. */
 .logo {
   display: block;

@@ -66,6 +66,7 @@ describe('programCertificate (G26)', () => {
       fontBody: 'source-sans-3',
       logoPath: `${SEED_IDS.alexander}/site/logo.png`,
       faviconPath: null,
+      headerDisplay: 'logo',
     });
     await finish();
     const logo = vi.fn(async () => PNG);

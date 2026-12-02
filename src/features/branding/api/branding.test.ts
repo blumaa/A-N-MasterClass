@@ -101,34 +101,51 @@ describe('brand marks (logo + favicon)', () => {
   const ICON = `${SEED_IDS.alexander}/site/b-icon.png`;
 
   it('are empty with no row', async () => {
-    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: null, faviconPath: null });
+    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: null, faviconPath: null, headerDisplay: 'logo' });
   });
 
   it('save for branding.manage and keep colours + fonts', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
     await saveBranding(repo, owner, { colors: RED, fontHeading: 'lora', fontBody: null });
-    expect(await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: ICON })).toEqual({ ok: true });
-    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: ICON });
+    expect(await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: ICON, headerDisplay: 'logo' })).toEqual({ ok: true });
+    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: ICON, headerDisplay: 'logo' });
     expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ colors: RED, fontHeading: 'lora', fontBody: null });
   });
 
   it('survive a later colour save', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
-    await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: null });
+    await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: null, headerDisplay: 'both' });
     await saveBranding(repo, owner, { colors: RED, fontHeading: null, fontBody: null });
-    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: null });
+    expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: null, headerDisplay: 'both' });
   });
 
   it('forbid staff without branding.manage', async () => {
-    const r = await saveBrandMarks(repo, await as(SEED_IDS.assistant), { logoPath: LOGO, faviconPath: null });
+    const r = await saveBrandMarks(repo, await as(SEED_IDS.assistant), { logoPath: LOGO, faviconPath: null, headerDisplay: 'logo' });
     expect(r).toEqual({ ok: false, error: 'forbidden' });
+  });
+
+  it('save the site title (space name) and the header choice', async () => {
+    const owner = await as(SEED_IDS.alexanderOwner);
+    const r = await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: null, headerDisplay: 'both', siteTitle: '  Fiddle School ' });
+    expect(r).toEqual({ ok: true });
+    expect((await repo.spaceBySlug('alexander'))!.name).toBe('Fiddle School');
+    expect((await spaceMarks(repo, SEED_IDS.alexander)).headerDisplay).toBe('both');
+  });
+
+  it('refuse a blank title or an unknown header choice', async () => {
+    const owner = await as(SEED_IDS.alexanderOwner);
+    const base = { logoPath: null, faviconPath: null, headerDisplay: 'logo' };
+    expect(await saveBrandMarks(repo, owner, { ...base, siteTitle: '   ' })).toMatchObject({ error: 'invalid' });
+    expect(await saveBrandMarks(repo, owner, { ...base, siteTitle: 'x'.repeat(81) })).toMatchObject({ error: 'invalid' });
+    expect(await saveBrandMarks(repo, owner, { ...base, headerDisplay: 'banner' })).toMatchObject({ error: 'invalid' });
+    expect(await repo.branding(SEED_IDS.alexander)).toBeNull();
   });
 
   it('refuse a path outside the space site folder', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
     const other = `${SEED_IDS.natasha}/site/a-logo.png`;
-    expect(await saveBrandMarks(repo, owner, { logoPath: other, faviconPath: null })).toMatchObject({ error: 'invalid' });
-    expect(await saveBrandMarks(repo, owner, { logoPath: null, faviconPath: 7 })).toMatchObject({ error: 'invalid' });
+    expect(await saveBrandMarks(repo, owner, { logoPath: other, faviconPath: null, headerDisplay: 'logo' })).toMatchObject({ error: 'invalid' });
+    expect(await saveBrandMarks(repo, owner, { logoPath: null, faviconPath: 7, headerDisplay: 'logo' })).toMatchObject({ error: 'invalid' });
     expect(await repo.branding(SEED_IDS.alexander)).toBeNull();
   });
 });

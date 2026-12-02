@@ -3,11 +3,12 @@
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import type { Repo } from '@/lib/data/repo';
-import type { SpaceBranding } from '@/lib/data/types';
+import { HEADER_DISPLAYS, type HeaderDisplay, type SpaceBranding } from '@/lib/data/types';
 import { isFontId } from '@/lib/fonts/catalog';
 import { isSiteImagePath } from '@/lib/storage/siteImages';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import { contrastFailures } from '../contrast';
+import { failureColours } from '../labels';
 import { parseBrandColors, type Theme } from '../theme';
 
 const DEFAULTS: Theme = { colors: null, fontHeading: null, fontBody: null };
@@ -17,13 +18,13 @@ export async function spaceTheme(repo: Repo, spaceId: string): Promise<Theme> {
   return row ? { colors: row.colors, fontHeading: row.fontHeading, fontBody: row.fontBody } : DEFAULTS;
 }
 
-export type BrandMarks = Pick<SpaceBranding, 'logoPath' | 'faviconPath'>;
-const NO_MARKS: BrandMarks = { logoPath: null, faviconPath: null };
+export type BrandMarks = Pick<SpaceBranding, 'logoPath' | 'faviconPath' | 'headerDisplay'>;
+const NO_MARKS: BrandMarks = { logoPath: null, faviconPath: null, headerDisplay: 'logo' };
 
-/** Logo + favicon paths (public reads, like the theme). */
+/** Logo + favicon paths + header choice (public reads, like the theme). */
 export async function spaceMarks(repo: Repo, spaceId: string): Promise<BrandMarks> {
   const row = await repo.branding(spaceId);
-  return row ? { logoPath: row.logoPath, faviconPath: row.faviconPath } : NO_MARKS;
+  return row ? { logoPath: row.logoPath, faviconPath: row.faviconPath, headerDisplay: row.headerDisplay } : NO_MARKS;
 }
 
 /** Override colours for a program route, looked up within the space (never across). */
@@ -47,10 +48,7 @@ function checkColors(colors: unknown): Checked<BrandColors | null> {
   if (!parsed) return invalid('Every brand colour must be a #rrggbb value.');
   const failures = contrastFailures(parsed);
   if (failures.length) {
-    const f = failures[0]!;
-    return invalid(
-      `Not enough contrast: ${f.fg} on ${f.bg} is ${f.ratio.toFixed(2)}:1, needs ${f.min}:1 (${failures.length} pair(s) fail).`,
-    );
+    return invalid(`Some text would be hard to read. Change ${failureColours(failures)}, or use readable colours.`);
   }
   return { ok: true, value: parsed };
 }
@@ -72,23 +70,41 @@ export async function saveBranding(repo: Repo, viewer: Viewer, input: BrandingIn
   return { ok: true };
 }
 
-export type BrandMarksInput = { logoPath: unknown; faviconPath: unknown };
+/** siteTitle undefined = form had no title field (viewer lacks settings.manage). */
+export type BrandMarksInput = { logoPath: unknown; faviconPath: unknown; headerDisplay: unknown; siteTitle?: unknown };
+
+export const SITE_TITLE_MAX = 80;
 
 const checkMark = (path: unknown, spaceId: string) =>
   path === null || (typeof path === 'string' && isSiteImagePath(path, spaceId));
+const isHeaderDisplay = (v: unknown): v is HeaderDisplay => (HEADER_DISPLAYS as readonly unknown[]).includes(v);
 
-/** Saves logo + favicon; colours and fonts stay as they are. */
+function checkTitle(title: unknown): Checked<string | null> {
+  if (title === undefined) return { ok: true, value: null };
+  const trimmed = typeof title === 'string' ? title.trim() : '';
+  if (!trimmed) return invalid('Enter a site title.');
+  if (trimmed.length > SITE_TITLE_MAX) return invalid(`Keep the site title under ${SITE_TITLE_MAX} characters.`);
+  return { ok: true, value: trimmed };
+}
+
+/** Saves logo, favicon, header choice and site title (space name); colours and fonts stay. */
 export async function saveBrandMarks(repo: Repo, viewer: Viewer, input: BrandMarksInput): Promise<CommandResult> {
   if (!viewerCan(viewer, 'branding.manage')) return { ok: false, error: 'forbidden' };
+  if (input.siteTitle !== undefined && !viewerCan(viewer, 'settings.manage')) return { ok: false, error: 'forbidden' };
   const spaceId = viewer.space.id;
   if (!checkMark(input.logoPath, spaceId) || !checkMark(input.faviconPath, spaceId)) {
     return invalid('Upload the image again.');
   }
+  if (!isHeaderDisplay(input.headerDisplay)) return invalid('Pick what the header shows.');
+  const title = checkTitle(input.siteTitle);
+  if (!title.ok) return title;
+  if (title.value !== null && title.value !== viewer.space.name) await repo.updateSpace(spaceId, { name: title.value });
   await repo.saveBranding({
     ...(await spaceTheme(repo, spaceId)),
     spaceId,
     logoPath: input.logoPath as string | null,
     faviconPath: input.faviconPath as string | null,
+    headerDisplay: input.headerDisplay,
   });
   return { ok: true };
 }
