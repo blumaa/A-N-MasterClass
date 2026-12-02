@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CommentNode } from '../api/present';
 import { CommentThread } from './CommentThread';
@@ -24,16 +24,24 @@ const thread = (closed: boolean) => (
 );
 
 describe('CommentThread', () => {
-  it('open thread: comment and reply composers', () => {
+  it('open thread: comment composer; reply composer only after Reply is clicked', () => {
     render(thread(false));
     expect(screen.getByLabelText('Write a comment')).toBeInTheDocument();
-    expect(screen.getByLabelText('Reply to Robin')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reply to Robin' }));
+    const box = screen.getByRole('combobox', { name: 'Reply to Robin' });
+    expect(box).toHaveFocus();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reply to Robin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
   });
 
   it('closed thread (locked or unpublished post): no composers, says why', () => {
     render(thread(true));
     expect(screen.queryByLabelText('Write a comment')).toBeNull();
-    expect(screen.queryByLabelText('Reply to Robin')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
     expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
     expect(screen.getByText('Report')).toBeInTheDocument();
   });

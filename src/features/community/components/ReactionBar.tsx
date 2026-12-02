@@ -1,7 +1,7 @@
-// One toggle per allowed emoji. Count shown when > 0; the viewer's own reactions are highlighted.
+// One toggle per emoji in use (count shown, the viewer's own highlighted) + an add-reaction picker.
 import { ActionForm, type FormAction } from '@/components/ActionForm/ActionForm';
-import { REACTION_EMOJIS } from '@/lib/data/types';
 import type { ReactionCount } from '../api/present';
+import { ReactionPicker } from './ReactionPicker';
 import styles from './community.module.css';
 
 type Props = {
@@ -13,7 +13,6 @@ type Props = {
 };
 
 export function ReactionBar({ action, targetType, targetId, reactions, enabled }: Props) {
-  const byEmoji = new Map(reactions.map((r) => [r.emoji, r]));
   if (!enabled) {
     if (reactions.length === 0) return null;
     return (
@@ -26,19 +25,17 @@ export function ReactionBar({ action, targetType, targetId, reactions, enabled }
   }
   return (
     <div className={styles.reactions}>
-      {REACTION_EMOJIS.map((emoji) => {
-        const r = byEmoji.get(emoji);
-        return (
-          <ActionForm
-            key={emoji}
-            action={action}
-            inline
-            variant={r?.mine ? 'secondary' : 'ghost'}
-            submit={r ? `${emoji} ${r.count}` : emoji}
-            fields={{ op: 'react', targetType, targetId, emoji, on: String(!r?.mine) }}
-          />
-        );
-      })}
+      {reactions.map((r) => (
+        <ActionForm
+          key={r.emoji}
+          action={action}
+          inline
+          variant={r.mine ? 'secondary' : 'ghost'}
+          submit={`${r.emoji} ${r.count}`}
+          fields={{ op: 'react', targetType, targetId, emoji: r.emoji, on: String(!r.mine) }}
+        />
+      ))}
+      <ReactionPicker action={action} targetType={targetType} targetId={targetId} />
     </div>
   );
 }

@@ -24,11 +24,13 @@ export type ComposerProps = {
   /** Typing indicator hooks (chat). Edit = typing; empty box, blur or send = stop. */
   onType?: () => void;
   onStop?: () => void;
+  /** Called once the server accepted the post (reply box hides itself). */
+  onSent?: () => void;
 };
 
 const NO_FILES: FilesState = { ready: 0, busy: false };
 
-export function Composer({ action, fields, members, submit, label, placeholder, rows = 3, files, onType, onStop }: ComposerProps) {
+export function Composer({ action, fields, members, submit, label, placeholder, rows = 3, files, onType, onStop, onSent }: ComposerProps) {
   const [value, setValue] = useState('');
   const [round, setRound] = useState(0);
   const [attached, setAttached] = useState(NO_FILES);
@@ -38,6 +40,7 @@ export function Composer({ action, fields, members, submit, label, placeholder, 
     if (result === null) {
       setValue('');
       setRound((n) => n + 1);
+      onSent?.();
     }
     return result;
   }, null);

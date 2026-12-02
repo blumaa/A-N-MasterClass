@@ -5,7 +5,8 @@ import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
-import { REACTION_EMOJIS, type Comment, type NewPostPhoto, type Post, type Product, type ReactionEmoji } from '@/lib/data/types';
+import type { Comment, NewPostPhoto, Post, Product } from '@/lib/data/types';
+import { isReactionEmoji } from '@/lib/text/emoji';
 import { mentionIdsFromBody } from '@/lib/mentions/parse';
 import { POST_PHOTOS_MAX } from '@/lib/storage/communityFiles';
 import { inFolder } from '@/lib/storage/uploadPath';
@@ -158,8 +159,6 @@ async function moderatePost(ctx: Ctx, post: Post, cmd: PostModeration): Promise<
   }
 }
 
-const isEmoji = (value: string): value is ReactionEmoji => (REACTION_EMOJIS as readonly string[]).includes(value);
-
 async function run(ctx: Ctx, cmd: CommunityCommand): Promise<CommandResult> {
   const { repo } = ctx;
   switch (cmd.op) {
@@ -238,7 +237,7 @@ async function run(ctx: Ctx, cmd: CommunityCommand): Promise<CommandResult> {
       return OK;
     }
     case 'react': {
-      if (!isEmoji(cmd.emoji)) return { ok: false, error: 'invalid', message: 'Unknown reaction.' };
+      if (!isReactionEmoji(cmd.emoji)) return { ok: false, error: 'invalid', message: 'Unknown reaction.' };
       let scope: Scope;
       let authorId: string;
       if (cmd.target.type === 'post') {

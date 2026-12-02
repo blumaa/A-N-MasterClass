@@ -1,0 +1,63 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  inline-size: 18.5rem;
+  max-inline-size: calc(100vw - var(--mds-space-8, 2rem));
+  block-size: 19rem;
+  isolation: isolate;
+}
+
+.search {
+  padding: var(--mds-space-2, 0.5rem) var(--mds-space-3, 0.75rem);
+  margin-block-end: var(--mds-space-2, 0.5rem);
+  border: 1px solid var(--mds-border-subtle);
+  border-radius: var(--mds-radius-control);
+  background: var(--mds-surface-card);
+  color: var(--mds-text-primary);
+  font-family: var(--mds-font-body);
+  font-size: var(--mds-text-sm);
+}
+
+.search:focus-visible {
+  outline: none;
+  border-color: var(--mds-border-strong);
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  outline: none;
+}
+
+.note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mds-text-muted);
+  font-size: var(--mds-text-sm);
+}
+
+/* frimousse parts: attribute hooks, no class API */
+.root [frimousse-category-header] {
+  padding: var(--mds-space-1, 0.25rem) var(--mds-space-2, 0.5rem);
+  background: var(--mds-surface-card);
+  color: var(--mds-text-muted);
+  font-size: var(--mds-text-xs);
+}
+
+.root [frimousse-emoji] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--mds-radius-control);
+  background: transparent;
+  font-size: var(--mds-text-xl);
+  cursor: pointer;
+}
+
+.root [frimousse-emoji][data-active] {
+  background: var(--mds-accent-soft);
+}

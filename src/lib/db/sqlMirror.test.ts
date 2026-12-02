@@ -18,7 +18,6 @@ import {
   BILLING_INTERVALS,
   OFFER_KINDS,
   SUBSCRIPTION_STATUSES,
-  REACTION_EMOJIS,
   REACTION_TARGETS,
   LEGAL_KINDS,
   MODERATION_ACTIONS,
@@ -39,6 +38,7 @@ import { FONT_IDS } from '@/lib/fonts/catalog';
 import { SECTION_KINDS } from '@/lib/site/sections';
 import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, POST_PHOTOS_MAX } from '@/lib/storage/communityFiles';
 import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/tenancy/slug';
+import { EMOJI_MAX_LENGTH } from '@/lib/text/emoji';
 import { BRAND_INPUTS } from '@/tokens/brandInputs';
 
 const MIGRATIONS = join(process.cwd(), 'supabase/migrations');
@@ -185,8 +185,8 @@ describe('SQL mirrors: community', () => {
     expect(list(/reactions_target check \(target_type in \(([^)]+)\)\)/)).toEqual([...REACTION_TARGETS]);
   });
 
-  it('reactions emoji check equals REACTION_EMOJIS', () => {
-    expect(list(/reactions_emoji check \(emoji in \(([^)]+)\)\)/)).toEqual([...REACTION_EMOJIS]);
+  it('reactions emoji check caps length like EMOJI_MAX_LENGTH', () => {
+    expect(sql).toContain(`constraint reactions_emoji check (char_length(emoji) between 1 and ${EMOJI_MAX_LENGTH})`);
   });
 
   it('notifications type check equals NOTIFICATION_TYPES', () => {

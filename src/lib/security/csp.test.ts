@@ -21,6 +21,11 @@ describe('contentSecurityPolicy', () => {
     }
   });
 
+  it('lets the emoji picker fetch its data', () => {
+    expect(directive(prod, 'connect-src')).toContain('https://cdn.jsdelivr.net');
+    expect(directive(prod, 'script-src')).not.toContain('https://cdn.jsdelivr.net');
+  });
+
   it('allows the Vimeo player frame only as a frame', () => {
     expect(directive(prod, 'frame-src')).toContain('https://player.vimeo.com');
     expect(directive(prod, 'script-src')).not.toContain('https://player.vimeo.com');

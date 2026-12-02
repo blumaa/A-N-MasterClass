@@ -3,6 +3,7 @@
 // query param pre-applies that coupon (Kajabi coupon links); the server checks it again on order.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { ButtonLink } from '@/components/ui/links';
 import { Card, CardBody, Heading, Stack, Text } from '@/components/ui/mds';
 import {
   activateSubscriptionAction,
@@ -16,6 +17,7 @@ import { CheckoutForm } from '@/features/checkout/components/CheckoutForm';
 import { COUPON_PARAM } from '@/lib/commerce/paths';
 import { priceTermsLabel } from '@/lib/commerce/recurring';
 import { getServiceRepo } from '@/lib/data/getRepo';
+import { libraryHref } from '@/lib/routes';
 import styles from './page.module.css';
 
 type Props = PageProps<'/[space]/checkout/[offer]'>;
@@ -30,9 +32,10 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   const [{ space, offer: slug }, query] = await Promise.all([params, searchParams]);
   const found = await loadCheckout(space, slug);
   if (!found) notFound();
-  const { spaceId, offer, locale, payable, clientId, couponField } = found;
+  const { spaceId, offer, locale, payable, clientId, couponField, owned } = found;
+  const ownsAll = offer.products.length > 0 && owned.length === offer.products.length;
   const linkCoupon =
-    payable && couponField ? await couponFromLink(getServiceRepo(), spaceId, offer.slug, query[COUPON_PARAM], new Date()) : null;
+    payable && !ownsAll && couponField ? await couponFromLink(getServiceRepo(), spaceId, offer.slug, query[COUPON_PARAM], new Date()) : null;
   return (
     <div className={styles.layout}>
       <Stack gap="base">
@@ -52,17 +55,34 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
                   <ul className={styles.products}>
                     {offer.products.map((title) => (
                       <li key={title}>
-                        <Text tone="secondary">{title}</Text>
+                        <Text tone="secondary">{owned.includes(title) ? `${title} (you already have this)` : title}</Text>
                       </li>
                     ))}
                   </ul>
+                  {owned.length > 0 && !ownsAll ? (
+                    <Text variant="note" tone="muted">{`You already have ${owned.join(', ')}. You can still buy the rest.`}</Text>
+                  ) : null}
                 </>
               ) : null}
             </Stack>
           </CardBody>
         </Card>
       </Stack>
-      {payable ? (
+      {ownsAll ? (
+        <Card>
+          <CardBody>
+            <Stack gap="tight">
+              <Heading level={2} variant="subtitle">
+                You already have access
+              </Heading>
+              <Text tone="secondary">Everything in this offer is already in your library.</Text>
+              <div>
+                <ButtonLink href={libraryHref}>Open your library</ButtonLink>
+              </div>
+            </Stack>
+          </CardBody>
+        </Card>
+      ) : payable ? (
         <CheckoutForm
           offer={{
             slug: offer.slug,

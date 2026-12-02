@@ -25,11 +25,11 @@ const reaction = (targetId: string, profileId: string, emoji: Reaction['emoji'])
 const names = new Map([['u1', 'Robin']]);
 
 describe('reactionCounts', () => {
-  it('counts per emoji in palette order and marks mine', () => {
+  it('counts per emoji in first-use order and marks mine', () => {
     const rows = [reaction('c', 'u2', '🔥'), reaction('c', 'u1', '👍'), reaction('c', 'u2', '👍'), reaction('x', 'u1', '😂')];
     expect(reactionCounts(rows, 'c', 'u1')).toEqual([
-      { emoji: '👍', count: 2, mine: true },
       { emoji: '🔥', count: 1, mine: false },
+      { emoji: '👍', count: 2, mine: true },
     ]);
   });
 });
