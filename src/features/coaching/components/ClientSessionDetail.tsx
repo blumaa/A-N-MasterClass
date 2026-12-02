@@ -4,9 +4,10 @@ import { BackLink, ButtonLink } from '@/components/ui/links';
 import { Badge, Heading, Inline, Stack, Text } from '@/components/ui/mds';
 import { zonedText } from '@/lib/time/zonedText';
 import type { ClientSession } from '../api/booking';
+import { bookingCalendar } from '../display';
 import { coachingHref, sessionIcsHref } from '../paths';
 import { BookingForm } from './forms';
-import { SlotSelect } from './SlotSelect';
+import { SlotPicker } from './SlotPicker';
 
 type Props = {
   product: { slug: string; title: string };
@@ -34,9 +35,16 @@ function Change({ session: s, viewerZone, coachZone, cutoffHours, reschedule }: 
           The coach&apos;s calendar cannot be checked right now. Try again in a few minutes.
         </Text>
       ) : reschedule.slots.length > 0 ? (
-        <BookingForm fields={{ op: 'reschedule', sessionId: s.id }} submit="Move session">
-          <SlotSelect slots={reschedule.slots} timeZone={viewerZone} coachZone={coachZone} />
-        </BookingForm>
+        <SlotPicker
+          key={s.startsAt.toISOString()}
+          calendar={bookingCalendar(reschedule.slots, viewerZone)}
+          timeZone={viewerZone}
+          coachZone={coachZone}
+          minutes={Math.round((s.endsAt.getTime() - s.startsAt.getTime()) / 60_000)}
+          fields={{ op: 'reschedule', sessionId: s.id }}
+          submit="Move session"
+          done="Session moved"
+        />
       ) : null}
       <BookingForm inline variant="danger" submit="Cancel session" confirm={{ title: 'Cancel this session?', cancelLabel: 'Keep session' }} fields={{ op: 'cancel', sessionId: s.id }} />
     </Stack>

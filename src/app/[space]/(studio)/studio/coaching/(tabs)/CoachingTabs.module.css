@@ -1,0 +1,8 @@
+/* Link tabs: one row, scrolls sideways on narrow phones instead of wrapping. */
+.tabs {
+  display: flex;
+  gap: var(--mds-space-2);
+  padding-block-end: var(--mds-space-3);
+  overflow-x: auto;
+  border-block-end: 1px solid var(--mds-border-subtle);
+}
