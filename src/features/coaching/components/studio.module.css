@@ -1,0 +1,97 @@
+/* Studio > Coaching layouts. */
+.rows {
+  display: grid;
+  gap: var(--mds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding-block-end: var(--mds-space-3);
+  border-block-end: 1px solid var(--mds-border-subtle);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-3);
+  align-items: start;
+}
+
+/* Equal columns that wrap, not one per label width. */
+.fields > * {
+  flex: 1 1 12rem;
+  max-width: 18rem;
+}
+
+/* Weekly hours: day switch + name, then the ranges, then "add". Wraps on phones. */
+.week {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--mds-border-subtle);
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  gap: var(--mds-space-3);
+  align-items: start;
+  padding-block: var(--mds-space-3);
+  border-block-end: 1px solid var(--mds-border-subtle);
+}
+
+.dayName {
+  display: flex;
+  gap: var(--mds-space-2);
+  align-items: center;
+  min-height: var(--mds-control-h-sm);
+  font-weight: 600;
+}
+
+.ranges {
+  display: grid;
+  gap: var(--mds-space-2);
+  align-content: center;
+  min-height: var(--mds-control-h-sm);
+}
+
+/* MDS selects fill their box; fixed tracks keep start – end – remove on one line. */
+.range {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) auto minmax(0, 7rem) auto;
+  gap: var(--mds-space-2);
+  align-items: center;
+  justify-content: start;
+}
+
+@media (max-width: 36rem) {
+  .day {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ranges {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+fieldset.choices {
+  display: grid;
+  gap: var(--mds-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-block-end: var(--mds-space-2);
+  font-weight: 600;
+}

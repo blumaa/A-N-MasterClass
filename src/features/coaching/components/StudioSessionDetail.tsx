@@ -1,10 +1,11 @@
 // Studio > Coaching > one session: when and with whom, private coach notes, move or cancel.
 // The coach is not bound by the client cutoff (G19); overlaps are still refused.
-import { TimeZoneSelect } from '@/components/fields/fields';
+import { BackLink } from '@/components/ui/links';
 import { Badge, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import { formatInZone } from '@/lib/format/date';
 import { utcToZonedInput } from '@/lib/format/zoned';
 import type { StudioSessionDetail as Data } from '../api/studio';
+import { studioCoachingHref } from '../paths';
 import { CoachingForm } from './forms';
 
 export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: string }) {
@@ -13,6 +14,7 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
   return (
     <Stack gap="loose">
       <Stack gap="tight">
+        <BackLink href={studioCoachingHref}>Sessions</BackLink>
         <Heading level={1} variant="title">
           {s.title}
         </Heading>
@@ -44,11 +46,10 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
           <Heading level={2} variant="subtitle">
             Move or cancel
           </Heading>
-          <CoachingForm fields={{ op: 'reschedule', sessionId: s.id }} submit="Move session">
-            <Field label="New start">
-              <Input type="datetime-local" name="startsAt" defaultValue={utcToZonedInput(s.startsAt, timeZone)} required />
+          <CoachingForm fields={{ op: 'reschedule', sessionId: s.id, timeZone }} submit="Move session" done="Session moved">
+            <Field label="New start" hint={`Your time zone: ${timeZone}.`}>
+              <Input type="datetime-local" name="startsAt" step={900} defaultValue={utcToZonedInput(s.startsAt, timeZone)} required />
             </Field>
-            <TimeZoneSelect value={timeZone} />
           </CoachingForm>
           <CoachingForm inline variant="danger" submit="Cancel session" confirm={{ title: 'Cancel this session?', cancelLabel: 'Keep session' }} fields={{ op: 'cancel', sessionId: s.id }} />
         </Stack>

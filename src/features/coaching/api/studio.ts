@@ -16,6 +16,7 @@ import type {
   CoachSettings,
   Product,
 } from '@/lib/data/types';
+import { weekProblem } from '../week';
 import { defaultCoachSettings, outOfSync, syncToCalendar, usesDefaultHours, type CalendarPort } from './schedule';
 
 const MINUTE_MS = 60_000;
@@ -91,13 +92,14 @@ export async function studioSession(repo: Repo, viewer: Viewer, sessionId: strin
   return product && shown ? { session: shown, product, note: note?.body ?? '' } : null;
 }
 
+type WeekRule = Omit<NewAvailabilityRule, 'spaceId'>;
+
 export type CoachingCommand =
   | { op: 'createProgram'; title: string; slug: string }
   | { op: 'updateProduct'; productId: string; patch: Pick<ProductPatch, 'title' | 'subtitle' | 'status'> }
   | ({ op: 'saveProgram' } & CoachingProgram)
   | ({ op: 'saveSettings' } & Omit<CoachSettings, 'spaceId'>)
-  | ({ op: 'addRule' } & Omit<NewAvailabilityRule, 'spaceId'>)
-  | { op: 'deleteRule'; ruleId: string }
+  | { op: 'saveWeek'; rules: readonly WeekRule[] }
   | ({ op: 'addOverride' } & Omit<NewAvailabilityOverride, 'spaceId'>)
   | { op: 'deleteOverride'; overrideId: string }
   | { op: 'createSession'; productId: string; title: string; startsAt: Date; minutes: number; agenda: string }
@@ -125,15 +127,13 @@ async function owns({ repo, spaceId }: Ctx, c: CoachingCommand): Promise<boolean
   switch (c.op) {
     case 'createProgram':
     case 'saveSettings':
-    case 'addRule':
+    case 'saveWeek':
     case 'addOverride':
       return true;
     case 'updateProduct':
     case 'saveProgram':
     case 'createSession':
       return (await coachingOf(repo, spaceId, c.productId)) !== null;
-    case 'deleteRule':
-      return (await repo.availabilityRules(spaceId)).some((r) => r.id === c.ruleId);
     case 'deleteOverride':
       return (await repo.availabilityOverrides(spaceId)).some((o) => o.id === c.overrideId);
     case 'reschedule':
@@ -162,6 +162,22 @@ async function createSession({ repo, calendar, spaceId, now }: Ctx, c: Extract<C
   return session.id;
 }
 
+const ruleKey = (r: WeekRule) => `${r.weekday}:${r.startMinute}:${r.endMinute}`;
+
+/** Replaces the weekly hours: adds new windows first, then drops the ones no longer listed, so a
+ *  failed write never leaves fewer hours than asked for. Saving settings pins an empty week as
+ *  "no hours" instead of the 9 to 5 default. */
+async function saveWeek({ repo, spaceId }: Ctx, rules: readonly WeekRule[]) {
+  const problem = weekProblem(rules);
+  if (problem) throw new ConstraintError(problem);
+  const [current, stored] = await Promise.all([repo.availabilityRules(spaceId), repo.coachSettings(spaceId)]);
+  const have = new Set(current.map(ruleKey));
+  const want = new Set(rules.map(ruleKey));
+  for (const r of rules) if (!have.has(ruleKey(r))) await repo.createAvailabilityRule({ ...r, spaceId });
+  for (const r of current) if (!want.has(ruleKey(r))) await repo.deleteAvailabilityRule(r.id);
+  if (!stored) await repo.saveCoachSettings(defaultCoachSettings(spaceId));
+}
+
 async function run(ctx: Ctx, c: CoachingCommand): Promise<string | undefined> {
   const { repo, calendar, spaceId, now } = ctx;
   switch (c.op) {
@@ -180,12 +196,8 @@ async function run(ctx: Ctx, c: CoachingCommand): Promise<string | undefined> {
       const { op: _op, ...row } = c;
       return void (await repo.saveCoachSettings({ ...row, spaceId }));
     }
-    case 'addRule': {
-      const { op: _op, ...row } = c;
-      return (await repo.createAvailabilityRule({ ...row, spaceId })).id;
-    }
-    case 'deleteRule':
-      return void (await repo.deleteAvailabilityRule(c.ruleId));
+    case 'saveWeek':
+      return void (await saveWeek(ctx, c.rules));
     case 'addOverride': {
       const { op: _op, ...row } = c;
       return (await repo.createAvailabilityOverride({ ...row, spaceId })).id;

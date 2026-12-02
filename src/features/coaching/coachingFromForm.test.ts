@@ -55,12 +55,40 @@ describe('coachingCommandFromForm', () => {
     });
   });
 
-  it('reads a weekly window from time inputs', () => {
-    expect(studio({ op: 'addRule', weekday: '1', start: '09:00', end: '17:30' })).toEqual({
+  it('reads the whole week as repeated weekday/start/end rows in minutes', () => {
+    const week = (rows: [string, string, string][]) => {
+      const f = form({ op: 'saveWeek' });
+      for (const [weekday, start, end] of rows) {
+        f.append('weekday', weekday);
+        f.append('start', start);
+        f.append('end', end);
+      }
+      return coachingCommandFromForm(f);
+    };
+    expect(
+      week([
+        ['1', '540', '720'],
+        ['1', '780', '1440'],
+      ]),
+    ).toEqual({
       ok: true,
-      command: { op: 'addRule', weekday: 1, startMinute: 540, endMinute: 1050 },
+      command: {
+        op: 'saveWeek',
+        rules: [
+          { weekday: 1, startMinute: 540, endMinute: 720 },
+          { weekday: 1, startMinute: 780, endMinute: 1440 },
+        ],
+      },
     });
-    expect(studio({ op: 'addRule', weekday: '7', start: '09:00', end: '17:00' })).toEqual({ ok: false, message: 'Unknown weekday: 7.' });
+    expect(week([])).toEqual({ ok: true, command: { op: 'saveWeek', rules: [] } });
+    expect(week([['7', '540', '720']])).toEqual({ ok: false, message: 'Unknown weekday: 7.' });
+    expect(week([['1', '540', '1500']])).toEqual({ ok: false, message: 'Pick a valid end time.' });
+    expect(
+      week([
+        ['2', '540', '720'],
+        ['2', '700', '800'],
+      ]),
+    ).toEqual({ ok: false, message: 'Tuesday: times overlap.' });
   });
 
   it('reads a date override as hours or a day off', () => {

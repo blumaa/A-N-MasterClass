@@ -17,7 +17,7 @@ import { calendarPortFor } from './api/googleCalendar';
 import { disconnectCalendar, startConnect } from './api/googleConnect';
 import { editCoaching } from './api/studio';
 import { bookingCommandFromForm, coachingCommandFromForm } from './coachingFromForm';
-import { googleConnectPath, studioCoachingHref } from './paths';
+import { googleConnectPath, studioCoachingSettingsHref } from './paths';
 
 export type CoachingState = { message: string } | null;
 
@@ -63,7 +63,7 @@ export async function connectCalendarAction(_prev: CoachingState, _form: FormDat
   if (!viewer) return { message: NO_SETTINGS };
   const h = await headers();
   const origin = headersOrigin(h);
-  const state = startConnect(viewer, config.stateSecret, origin + studioCoachingHref, new Date());
+  const state = startConnect(viewer, config.stateSecret, origin + studioCoachingSettingsHref, new Date());
   if (!state) return { message: NO_SETTINGS };
   const url = new URL(googleConnectPath, platformOrigin(origin, platformHost()));
   url.searchParams.set('state', state);

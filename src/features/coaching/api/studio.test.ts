@@ -85,14 +85,30 @@ describe('editCoaching', () => {
     expect(await run(SEED_IDS.alexanderOwner, { op: 'saveSettings', ...settings, timeZone: 'Mars/Base' })).toMatchObject({ error: 'invalid' });
   });
 
-  it('adds and deletes availability, never another space\'s rows', async () => {
-    const rule = idOf(await run(SEED_IDS.alexanderOwner, { op: 'addRule', weekday: 6, startMinute: 600, endMinute: 720 }));
+  it('saves the week as a whole, keeping unchanged rules', async () => {
+    const monday = (await repo.availabilityRules(SEED_IDS.alexander)).find((r) => r.weekday === 1)!;
+    const rules = [
+      { weekday: 1, startMinute: monday.startMinute, endMinute: monday.endMinute },
+      { weekday: 6, startMinute: 600, endMinute: 720 },
+    ];
+    expect(await run(SEED_IDS.alexanderOwner, { op: 'saveWeek', rules })).toMatchObject({ ok: true });
+    const after = await repo.availabilityRules(SEED_IDS.alexander);
+    expect(after.map(({ weekday, startMinute, endMinute }) => ({ weekday, startMinute, endMinute })).sort((a, b) => a.weekday - b.weekday)).toEqual(rules);
+    expect(after.find((r) => r.weekday === 1)!.id).toBe(monday.id);
+    const bad = { op: 'saveWeek', rules: [{ weekday: 1, startMinute: 700, endMinute: 600 }] } as const;
+    expect(await run(SEED_IDS.alexanderOwner, bad)).toMatchObject({ error: 'invalid' });
+  });
+
+  it('an empty week means no hours, not the 9 to 5 default', async () => {
+    expect(await run(SEED_IDS.natashaOwner, { op: 'saveWeek', rules: [] }, NO_CALENDAR, 'natasha')).toMatchObject({ ok: true });
+    expect((await studioCoaching(repo, await as(SEED_IDS.natashaOwner, 'natasha'), NOW))!.defaultHours).toBe(false);
+  });
+
+  it("adds and deletes date overrides, never another space's rows", async () => {
     const day = idOf(await run(SEED_IDS.alexanderOwner, { op: 'addOverride', date: '2026-12-24', startMinute: null, endMinute: null }));
-    expect(await run(SEED_IDS.natashaOwner, { op: 'deleteRule', ruleId: rule }, NO_CALENDAR, 'natasha')).toEqual({ ok: false, error: 'not_found' });
-    expect(await run(SEED_IDS.alexanderOwner, { op: 'deleteRule', ruleId: rule })).toMatchObject({ ok: true });
+    expect(await run(SEED_IDS.natashaOwner, { op: 'deleteOverride', overrideId: day }, NO_CALENDAR, 'natasha')).toEqual({ ok: false, error: 'not_found' });
     expect(await run(SEED_IDS.alexanderOwner, { op: 'deleteOverride', overrideId: day })).toMatchObject({ ok: true });
     expect(await repo.availabilityOverrides(SEED_IDS.alexander)).toEqual([]);
-    expect(await run(SEED_IDS.alexanderOwner, { op: 'addRule', weekday: 1, startMinute: 700, endMinute: 600 })).toMatchObject({ error: 'invalid' });
   });
 
   it('schedules group sessions only, mirrored to Google', async () => {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bookingCalendar, clockLabel, durationLabel, withCurrent, WEEKDAY_NAMES } from './display';
+import { bookingCalendar, clockLabel, dayLabel, durationLabel, withCurrent, WEEKDAY_NAMES } from './display';
+
+describe('dayLabel', () => {
+  it('names a calendar date without shifting it through a time zone', () => {
+    expect(dayLabel('2026-12-24')).toBe('Thursday, December 24, 2026');
+    expect(dayLabel('2027-01-01')).toBe('Friday, January 1, 2027');
+  });
+});
 
 const slotDays = (slots: Date[], zone: string) =>
   bookingCalendar(slots, zone).days.map((d) => ({ label: d.short, slots: d.slots }));

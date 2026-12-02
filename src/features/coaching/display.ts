@@ -7,6 +7,11 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 /** Minutes after local midnight as HH:MM (1440 = 24:00, end of day). */
 export const clockLabel = (minute: number): string => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
 
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** A YYYY-MM-DD calendar date in words (read as UTC so it never moves a day). */
+export const dayLabel = (date: string): string => DAY.format(new Date(`${date}T00:00:00Z`));
+
 /** Minutes as words in the largest whole unit: 0 = None, 90 = 1 hour 30 minutes, 2880 = 2 days. */
 export function durationLabel(minutes: number): string {
   const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
