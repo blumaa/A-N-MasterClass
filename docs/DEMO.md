@@ -4,15 +4,15 @@ Story: "Build course, build site, sell it, manage people + team." ~20 min. Space
 
 ## Before demo (10 min)
 
-1. `pnpm dev` running. Open `http://fiddle.localhost:3000/studio`.
+1. Production build, not `pnpm dev` (dev compiles each page on first click = slow, no prefetch): `pnpm build && pnpm start`. Stop `pnpm dev` first (same port). Open `http://fiddle.localhost:3000/studio`.
+   Click every demo page once before the call.
 2. Window A: sign in qa-owner@test.dev (admin side).
 3. Window B (private window): sign in qa-member@test.dev (student side). Use to show result of each admin action.
 4. Have a second email ready for "add person", e.g. `client-demo-1@test.dev` (new email = sign-in link shown).
 
 ## 1. Content — Studio > Programs (5 min)
 
-Studio = own admin shell: side nav left, no site header links or footer. "View site" (bottom of side nav) opens the public site.
-
+Studio = own admin shell: side nav left, no site header links or footer. "View site" (top bar, right) opens the public site.
 
 1. Click program "Old-Time Fiddle: First Tunes".
 2. Show cover image + "Save program".
@@ -52,7 +52,13 @@ Also there: Communities, Coaching, Podcasts, Downloads (same pattern: create, ed
 2. Roles: Admin = all except payments. Assistant = content, site, community moderation. Support = People, Customers, comment moderation.
 3. Change role with dropdown + "Save". "Remove" with confirm.
 
-## 6. Community moderation (optional, 2 min)
+## 6. Student side (Window B, 2 min)
+
+1. Top bar: Library link, bell (unread count), account menu: Settings (Profile, Account, Notifications, Billing).
+2. Post: "Reply" opens reply box. "Add reaction": any emoji, search (needs internet).
+3. Checkout for owned course: "You already have access" + "Open your library".
+
+## 7. Community moderation (optional, 2 min)
 
 1. Studio > Communities > "Front Porch": channels, events, reports.
 2. Window B: post. Window A: hide/lock from post menu.
