@@ -12,7 +12,7 @@ const member = {
   unread: 2,
   links: [
     { label: 'Library', href: '/library' },
-    { label: 'Notifications (2)', href: '/notifications' },
+    { label: 'Settings', href: '/settings' },
   ],
 };
 const signOut = <button type="submit">Sign out</button>;
@@ -33,13 +33,13 @@ describe('SpaceHeader', () => {
 
   it('shows the member photo on the account button', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={{ ...member, avatarSrc: '/ada.png' }} signInHref={null} signOut={signOut} />);
-    const button = screen.getByRole('button', { name: 'Account: Ada Lovelace, 2 unread' });
+    const button = screen.getByRole('button', { name: 'Account: Ada Lovelace' });
     expect(button.querySelector('img')).toHaveAttribute('src', '/ada.png');
   });
 
   it('opens the account panel with the member links and sign out', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace, 2 unread' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }));
     const panel = screen.getByRole('dialog', { name: 'Account' });
     expect(within(panel).getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library');
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
@@ -51,6 +51,24 @@ describe('SpaceHeader', () => {
     const sheet = screen.getByRole('dialog', { name: 'Menu' });
     expect(within(sheet).getByRole('link', { name: 'About' })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: 'Library' })).toBeInTheDocument();
+  });
+
+  it('shows a notification bell with the unread count', () => {
+    render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
+    expect(screen.getByRole('link', { name: 'Notifications, 2 unread' })).toHaveAttribute('href', '/notifications');
+  });
+
+  it('names the bell without a count when all is read', () => {
+    render(<SpaceHeader spaceName="Fiddle" site={site} account={{ ...member, unread: 0 }} signInHref={null} signOut={signOut} />);
+    expect(screen.getByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('lists a link once in the phone menu when site and account share it', () => {
+    const withLibrary = [...site, { label: 'Library', href: '/library' }];
+    render(<SpaceHeader spaceName="Fiddle" site={withLibrary} account={member} signInHref={null} signOut={signOut} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const sheet = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(sheet).getAllByRole('link', { name: 'Library' })).toHaveLength(1);
   });
 
   it('shows the logo in place of the name, still linking home', () => {

@@ -3,7 +3,7 @@ import { exportMyData } from '@/features/account/api/memberData';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
-export async function GET(_req: Request, ctx: RouteContext<'/[space]/account/data.json'>) {
+export async function GET(_req: Request, ctx: RouteContext<'/[space]/settings/account/data.json'>) {
   const viewer = await currentViewer((await ctx.params).space);
   const data = viewer ? await exportMyData(getRepo(), viewer) : null;
   if (!viewer || !data) return new Response(null, { status: 404 });

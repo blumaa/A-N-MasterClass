@@ -3,7 +3,7 @@
 // boundary, so NextLink is bound here.
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
-import { Button, Link, ListItem, SideNavItem } from '@mond-design-system/react';
+import { Button, Icon, Link, ListItem, SideNavItem } from '@mond-design-system/react';
 
 type Common = { href: string; children: ReactNode };
 
@@ -51,6 +51,15 @@ export function ButtonLink({
       {...file}
     >
       {children}
+    </Button>
+  );
+}
+
+/** Icon-only button-styled link; `label` is its accessible name. */
+export function IconLink({ href, icon, label }: { href: string; icon: string; label: string }) {
+  return (
+    <Button as={NextLink} href={href} variant="ghost" size="sm" iconOnly aria-label={label}>
+      <Icon name={icon} />
     </Button>
   );
 }

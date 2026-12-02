@@ -1,5 +1,5 @@
-// Studio shell (G0: Kajabi admin has its own layout): top bar with the account menu but no site
-// links, full-height side nav, no site footer. Guard: any studio section (G15). Each action
+// Studio shell (G0: Kajabi admin has its own layout): top bar with View site, bell and account
+// menu but no site links, full-height side nav, no site footer. Guard: any studio section (G15). Each action
 // re-checks; this guard is UX.
 import { notFound } from 'next/navigation';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
@@ -14,7 +14,7 @@ export default async function StudioLayout({ children, params }: LayoutProps<'/[
   if (!viewer || nav.length === 0) notFound();
   return (
     <>
-      <SpaceTopBar viewer={viewer} site={[]} />
+      <SpaceTopBar viewer={viewer} site={[]} studio />
       <SectionLayout edge label="Studio" nav={<StudioNav items={nav.map(({ href, label }) => ({ href, label }))} />}>
         <main>{children}</main>
       </SectionLayout>

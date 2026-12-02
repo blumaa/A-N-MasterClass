@@ -10,8 +10,8 @@ import { pushServer } from '@/app/[space]/pushServer';
 
 const NOTES: Record<Exclude<PushAvailability, 'ready'>, string> = {
   install:
-    'On iPhone and iPad, push notifications work only in the app: tap Share, then Add to Home Screen (iOS 16.4 or later), open it from your Home Screen and turn push on here.',
-  unsupported: 'This browser cannot get push notifications. You still see them here.',
+    'On iPhone and iPad, push notifications work only in the app: tap Share, then Add to Home Screen (iOS 16.4 or later), open it from your Home Screen and turn push on on this page.',
+  unsupported: 'This browser cannot get push notifications. You still see them under the bell.',
   blocked: 'Notifications are blocked for this site. Allow them in your browser settings to turn push on.',
 };
 

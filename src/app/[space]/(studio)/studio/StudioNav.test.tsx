@@ -17,9 +17,4 @@ describe('StudioNav', () => {
     expect(screen.getByRole('link', { name: 'Offers' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Programs' })).not.toHaveAttribute('aria-current');
   });
-
-  it('links back to the public site (admin has its own shell, no site header)', () => {
-    render(<StudioNav items={[{ href: '/studio', label: 'Programs' }]} />);
-    expect(screen.getByRole('link', { name: 'View site' })).toHaveAttribute('href', '/');
-  });
 });

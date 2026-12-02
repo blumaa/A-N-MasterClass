@@ -28,6 +28,12 @@
   object-fit: contain;
 }
 
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-4);
+}
+
 .wide {
   display: flex;
   align-items: center;
@@ -44,6 +50,21 @@
 
 .narrow {
   display: none;
+}
+
+/* Count badge sits on the bell's top-right corner. */
+.bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.count {
+  position: absolute;
+  /* Corner of the button, pushed out: glyph stays visible. */
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  transform: translate(50%, -35%);
+  pointer-events: none;
 }
 
 .panel {
@@ -65,6 +86,10 @@
 
   .wide {
     display: none;
+  }
+
+  .end {
+    gap: var(--mds-space-2);
   }
 
   .narrow {
