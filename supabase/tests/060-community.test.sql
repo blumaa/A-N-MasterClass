@@ -52,7 +52,7 @@ end $$;
 select throws_ok($$ insert into public.channels (community_id, title)
   values ('a0000000-0000-4000-8000-000000000001', 'X') $$, '23514', null, 'channels only on community products');
 select throws_ok($$ insert into public.reactions (target_type, target_id, profile_id, emoji)
-  values ('post', 'f0000000-0000-4000-8000-000000000001', tests.get_supabase_uid('owner'), '💩') $$, '23514', null, 'emoji outside the set refused');
+  values ('post', 'f0000000-0000-4000-8000-000000000001', tests.get_supabase_uid('owner'), repeat('x', 33)) $$, '23514', null, 'emoji over the length cap refused');
 select throws_ok($$ insert into public.comments (space_id, target_type, target_id, parent_id, author_id, body)
   values ('11111111-1111-4111-8111-111111111111', 'step', 'd0000000-0000-4000-8000-000000000001',
           '90000000-0000-4000-8000-000000000001', tests.get_supabase_uid('owner'), 'x') $$,

@@ -244,12 +244,12 @@
 }
 
 .chip {
-  padding: var(--mds-space-2, 0.5rem) var(--mds-space-4, 1rem);
+  padding: var(--mds-space-1, 0.25rem) var(--mds-space-3, 0.75rem);
   border-radius: var(--mds-radius-pill);
   background: var(--mds-accent-soft);
   color: var(--mds-text-primary);
   font-family: var(--mds-font-body);
-  font-size: var(--mds-text-xl);
+  font-size: var(--mds-text-sm);
 }
 
 /* Text-led sections */

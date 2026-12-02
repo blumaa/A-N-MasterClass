@@ -171,8 +171,11 @@ describe('reactions', () => {
     const postId = await studentPost();
     const react = (emoji: string, on: boolean) =>
       run(SEED_IDS.alexanderOwner, { op: 'react', target: { type: 'post', id: postId }, emoji, on });
-    expect(await react('💩', true)).toMatchObject({ error: 'invalid' });
+    expect(await react('hello', true)).toMatchObject({ error: 'invalid' });
+    expect(await react('👍👍', true)).toMatchObject({ error: 'invalid' });
     await react('🔥', true);
+    await react('💩', true);
+    await react('💩', false);
     await react('👍', true);
     await react('👍', false);
     expect(repo.db.reactions.map((r) => r.emoji)).toEqual(['🔥']);

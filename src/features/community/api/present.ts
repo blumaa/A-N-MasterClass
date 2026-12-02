@@ -1,6 +1,5 @@
 // Row -> view shaping shared by feed, post page and step comments. Pure.
 import type { Comment, Message, Reaction, ReactionEmoji } from '@/lib/data/types';
-import { REACTION_EMOJIS } from '@/lib/data/types';
 import { isImageType } from '@/lib/storage/communityFiles';
 import { attachmentHref } from '../paths';
 
@@ -45,12 +44,12 @@ export type Names = ReadonlyMap<string, string>;
 
 export const authorOf = (names: Names, id: string): Author => ({ id, name: names.get(id) ?? UNKNOWN_NAME });
 
-/** Counts per emoji in REACTION_EMOJIS order; emojis nobody used are left out. */
+/** Counts per emoji, in order of first use (rows are oldest first). */
 export function reactionCounts(rows: readonly Reaction[], targetId: string, me: string | null): ReactionCount[] {
   const mine = rows.filter((r) => r.targetId === targetId);
-  return REACTION_EMOJIS.flatMap((emoji) => {
+  return [...new Set(mine.map((r) => r.emoji))].map((emoji) => {
     const hits = mine.filter((r) => r.emoji === emoji);
-    return hits.length === 0 ? [] : [{ emoji, count: hits.length, mine: hits.some((r) => r.profileId === me) }];
+    return { emoji, count: hits.length, mine: hits.some((r) => r.profileId === me) };
   });
 }
 

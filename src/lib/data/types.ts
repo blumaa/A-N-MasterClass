@@ -693,8 +693,8 @@ export type Comment = {
 export const REACTION_TARGETS = ['post', 'comment'] as const;
 export type ReactionTarget = (typeof REACTION_TARGETS)[number];
 
-export const REACTION_EMOJIS = ['👍', '❤️', '😂', '🙏', '🔥', '👏'] as const;
-export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+/** Any single emoji (src/lib/text/emoji.ts); the DB caps length only. */
+export type ReactionEmoji = string;
 
 /** Unique (target, profile, emoji). */
 export type Reaction = {

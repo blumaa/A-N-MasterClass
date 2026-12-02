@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { spaceProvider } from '@/lib/payments/spaceProvider';
-import { checkoutOffer, type CheckoutOffer } from './checkout';
+import { checkoutOffer, ownedProductTitles, type CheckoutOffer } from './checkout';
 
 export type LoadedCheckout = {
   spaceId: string;
@@ -15,6 +15,8 @@ export type LoadedCheckout = {
   clientId: string | null;
   /** Show the coupon box: a one-time offer with an active coupon (G23; none on recurring, G5). */
   couponField: boolean;
+  /** Offer products the signed-in viewer already holds (none for guests). */
+  owned: string[];
 };
 
 export const loadCheckout = cache(async (spaceSlug: string, offerSlug: string): Promise<LoadedCheckout | null> => {
@@ -23,7 +25,9 @@ export const loadCheckout = cache(async (spaceSlug: string, offerSlug: string): 
   const repo = getRepo();
   const offer = await checkoutOffer(repo, viewer.space.id, offerSlug);
   if (!offer) return null;
+  const owned = viewer.profile ? await ownedProductTitles(repo, viewer.space.id, offer, viewer.profile.id, new Date()) : [];
   const base = {
+    owned,
     spaceId: viewer.space.id,
     offer,
     locale: viewer.space.locale,

@@ -3,7 +3,7 @@ import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import type { Offer } from '@/lib/data/types';
 import { createFakeProvider, type FakeProvider } from '@/lib/payments/fake';
-import { checkoutOffer, completeCheckout, couponFromLink, previewCoupon, startCheckout, type CheckoutDeps, type CheckoutInput } from './checkout';
+import { checkoutOffer, ownedProductTitles, completeCheckout, couponFromLink, previewCoupon, startCheckout, type CheckoutDeps, type CheckoutInput } from './checkout';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
@@ -44,6 +44,16 @@ describe('checkoutOffer', () => {
     await repo.updateOffer(offer.id, { status: 'draft' });
     expect(await checkoutOffer(repo, 's1', 'full')).toBeNull();
     expect(await checkoutOffer(repo, 's2', 'full')).toBeNull();
+  });
+});
+
+describe('ownedProductTitles', () => {
+  it('lists offer products with an active grant, none for others', async () => {
+    const o = (await checkoutOffer(repo, 's1', 'full'))!;
+    expect(await ownedProductTitles(repo, 's1', o, 'u1', NOW)).toEqual([]);
+    await repo.createGrant({ productId: o.productIds[0]!, profileId: 'u1', source: 'manual' });
+    expect(await ownedProductTitles(repo, 's1', o, 'u1', NOW)).toEqual(['Shibari 101']);
+    expect(await ownedProductTitles(repo, 's1', o, 'u2', NOW)).toEqual([]);
   });
 });
 

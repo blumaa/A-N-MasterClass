@@ -10,6 +10,9 @@ const PAYPAL = ['*.paypal.com', '*.paypalobjects.com', '*.venmo.com'];
 /** Vimeo player iframe origin (VimeoEmbed src). */
 const VIMEO_PLAYER = 'https://player.vimeo.com';
 
+/** Emoji picker (frimousse) fetches emojibase data from here. */
+const EMOJI_DATA = 'https://cdn.jsdelivr.net';
+
 export type CspOptions = {
   dev: boolean;
   /** Supabase project origin (REST, Realtime, Storage reads and uploads); omitted until wired. */
@@ -27,7 +30,7 @@ export function contentSecurityPolicy({ dev, dataOrigin }: CspOptions): string {
     ['font-src', ["'self'"]],
     // Episode audio: the app route 302s to a signed Storage URL.
     ['media-src', ["'self'", ...data]],
-    ['connect-src', ["'self'", ...data, ...realtime, ...PAYPAL]],
+    ['connect-src', ["'self'", ...data, ...realtime, EMOJI_DATA, ...PAYPAL]],
     ['frame-src', ["'self'", VIMEO_PLAYER, ...PAYPAL]],
     ['child-src', ["'self'", ...PAYPAL]],
     ['object-src', ["'none'"]],

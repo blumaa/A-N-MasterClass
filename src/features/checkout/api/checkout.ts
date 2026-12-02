@@ -19,6 +19,8 @@ export type CheckoutOffer = {
   priceCents: number;
   currency: Currency;
   products: string[];
+  /** Same order as `products`. */
+  productIds: string[];
   /** Price type (G5): one-time, subscription or payment plan, with its billing terms. */
   kind: OfferKind;
   billingInterval: BillingInterval | null;
@@ -59,7 +61,7 @@ export async function checkoutOffer(repo: Repo, spaceId: string, slug: string): 
   const offer = await repo.offerBySlug(spaceId, slug);
   if (!offer || offer.status !== 'published') return null;
   const [items, bump] = await Promise.all([repo.offerItems(offer.id), checkoutBump(repo, offer)]);
-  const products = await Promise.all(items.map((item) => repo.product(item.productId)));
+  const found = (await Promise.all(items.map((item) => repo.product(item.productId)))).flatMap((p) => (p ? [p] : []));
   return {
     id: offer.id,
     slug: offer.slug,
@@ -67,13 +69,20 @@ export async function checkoutOffer(repo: Repo, spaceId: string, slug: string): 
     description: offer.description,
     priceCents: offer.priceCents,
     currency: offer.currency,
-    products: products.flatMap((p) => (p ? [p.title] : [])),
+    products: found.map((p) => p.title),
+    productIds: found.map((p) => p.id),
     kind: offer.kind,
     billingInterval: offer.billingInterval,
     trialDays: offer.trialDays,
     installments: offer.installments,
     bump,
   };
+}
+
+/** Titles of the offer's products the profile already holds an active grant on (checkout page notice). */
+export async function ownedProductTitles(repo: Repo, spaceId: string, offer: CheckoutOffer, profileId: string, now: Date): Promise<string[]> {
+  const held = new Set((await repo.grants(spaceId, profileId, now)).map((g) => g.productId));
+  return offer.products.filter((_, i) => held.has(offer.productIds[i]!));
 }
 
 export async function startCheckout(

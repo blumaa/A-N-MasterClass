@@ -1,4 +1,5 @@
 // Comments on a post or a lesson step: top-level comments, one reply level (Kajabi), composer.
+// Reply boxes stay hidden until Reply is clicked.
 import type { FormAction } from '@/components/ActionForm/ActionForm';
 import { ActionForm } from '@/components/ActionForm/ActionForm';
 import { Badge, Heading, Inline, Stack, Text } from '@/components/ui/mds';
@@ -6,6 +7,7 @@ import { formatDate } from '@/lib/format/date';
 import type { MentionOption } from '@/lib/mentions/markup';
 import type { CommentItem, CommentNode } from '../api/present';
 import { Composer } from './Composer';
+import { ReplyBox } from './ReplyBox';
 import { MentionBody } from './MentionBody';
 import { ReactionBar } from './ReactionBar';
 import { ReportForm } from './ReportForm';
@@ -74,7 +76,7 @@ export function CommentThread(props: Props) {
                 <Comment key={r.id} {...props} comment={r} />
               ))}
               {write ? (
-                <Composer action={action} fields={{ ...fields, parentId: c.id }} members={members} submit="Reply" label={`Reply to ${c.author.name}`} rows={2} />
+                <ReplyBox action={action} fields={{ ...fields, parentId: c.id }} members={members} author={c.author.name} />
               ) : null}
             </Stack>
           </div>
