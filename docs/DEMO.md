@@ -29,7 +29,8 @@ Also there: Communities, Coaching, Podcasts, Downloads (same pattern: create, ed
 2. Open page "About": "Add section", edit text/image, "Hide", "Duplicate", "Move up".
 3. Preview, then "Publish changes". Open public page to show it live.
 4. "Edit navigation": header + footer links.
-5. Branding: colours, fonts, logo, icon. "Save branding". Whole site changes.
+5. Branding: colours, fonts, "Save branding". Whole site changes. Hard-to-read colour: warning + "Use readable colours".
+6. "Header and icon": site title, "Header shows" (Logo / Site title / both), logo, browser icon.
 
 ## 3. Sell — Offers, Coupons, Payments (4 min)
 
