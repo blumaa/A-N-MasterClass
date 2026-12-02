@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--mds-space-4);
-  min-block-size: 4rem;
+  min-block-size: var(--space-header-h, 4rem);
   padding: var(--mds-space-3) var(--mds-space-6);
   background: var(--mds-surface-page);
   border-bottom: 1px solid var(--mds-border-subtle);

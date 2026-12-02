@@ -19,13 +19,13 @@ export default async function StudioPeoplePage({ params }: PageProps<'/[space]/s
       <Heading level={1} variant="title">
         People
       </Heading>
+      <PeopleTable rows={view.people} locale={viewer.space.locale} />
       <Stack gap="base">
         <Heading level={2} variant="subtitle">
           Add a person
         </Heading>
         <AddPersonForm offers={view.offers} />
       </Stack>
-      <PeopleTable rows={view.people} locale={viewer.space.locale} />
     </Stack>
   );
 }

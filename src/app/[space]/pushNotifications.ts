@@ -4,7 +4,7 @@ import { describeNotifications } from '@/features/community/api/notifications';
 import type { NewNotification, Repo } from '@/lib/data/repo';
 import type { Space } from '@/lib/data/types';
 import type { PushMessage } from '@/lib/push/send';
-import { notificationHref } from './(site)/(learn)/notifications/notificationHref';
+import { notificationHref } from '@/app/[space]/(public)/(site)/(learn)/notifications/notificationHref';
 
 /** Same text and target as the in-app notification; title is the space name, icon the space icon. */
 export async function pushMessages(repo: Repo, space: Space, rows: readonly NewNotification[], icon: string | null): Promise<PushMessage[]> {

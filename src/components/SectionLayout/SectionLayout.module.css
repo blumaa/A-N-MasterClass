@@ -31,3 +31,37 @@
     display: none;
   }
 }
+
+/* App shell: page-edge side column, sticky below the space header, content padded beside it. */
+.edge {
+  flex: 1;
+  gap: 0;
+  /* Rows keep their own height; flex: 1 must not stretch them on phones. */
+  align-content: start;
+}
+
+.edge .narrow {
+  padding: var(--mds-space-4) var(--mds-space-4) 0;
+}
+
+.edge .body {
+  padding: var(--mds-space-4);
+}
+
+@media (min-width: 900px) {
+  .edge {
+    grid-template-columns: var(--mds-sidebar-w) 1fr;
+    align-items: stretch;
+  }
+
+  .edge .side {
+    top: var(--space-header-h);
+    block-size: calc(100dvh - var(--space-header-h));
+    background: var(--mds-surface-sunken);
+    border-inline-end: 1px solid var(--mds-border-subtle);
+  }
+
+  .edge .body {
+    padding: var(--mds-space-8) var(--mds-space-10);
+  }
+}

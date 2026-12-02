@@ -12,14 +12,16 @@ type Props = {
   nav: ReactNode;
   /** Wider side column, for a program outline instead of a link list. */
   wide?: boolean;
+  /** App shell (Studio): side column runs the full height at the page edge, below the header. */
+  edge?: boolean;
   children: ReactNode;
 };
 
-export function SectionLayout({ label, nav, wide, children }: Props) {
+export function SectionLayout({ label, nav, wide, edge, children }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
-    <div className={wide ? `${styles.layout} ${styles.wide}` : styles.layout}>
+    <div className={[styles.layout, wide && styles.wide, edge && styles.edge].filter(Boolean).join(' ')}>
       <aside className={styles.side}>{nav}</aside>
       <div className={styles.narrow}>
         <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(true)}>

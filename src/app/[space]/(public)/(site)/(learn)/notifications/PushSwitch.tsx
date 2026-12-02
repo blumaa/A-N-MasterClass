@@ -6,7 +6,7 @@ import { Stack, Switch, Text } from '@/components/ui/mds';
 import type { PushAvailability } from '@/lib/push/availability';
 import { currentAvailability, isSubscribed, subscribe, unsubscribe } from '@/lib/push/browserPush';
 import { reportError } from '@/lib/errors/report';
-import { pushServer } from '../../../pushServer';
+import { pushServer } from '@/app/[space]/pushServer';
 
 const NOTES: Record<Exclude<PushAvailability, 'ready'>, string> = {
   install:

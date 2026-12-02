@@ -36,9 +36,9 @@ New sibling dir `Alexander Ma  + Natasha Umbrella/masterclass/`. Single Next app
 ```
 src/app/                 routes only (App Router)
   (platform)/            platform host: super-admin, space creation
-  [space]/(public)/      sales pages, program landing, checkout return  — SSR/ISR
+  [space]/(public)/      site header + footer: sales pages, checkout, library, account, login
   [space]/(learn)/       student: dashboard, program player, community
-  [space]/(studio)/      instructor admin ("Studio")
+  [space]/(studio)/      instructor admin ("Studio"), own shell: side nav, no site chrome (G0 Kajabi)
   api/                   route handlers: payments webhook, vimeo meta, revalidate
 src/features/<name>/{api,components,index.ts}   programs · player · progress · community ·
                          pages · offers · checkout · students · branding · analytics · auth

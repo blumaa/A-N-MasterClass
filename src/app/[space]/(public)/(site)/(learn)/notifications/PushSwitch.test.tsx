@@ -9,7 +9,7 @@ const browser = vi.hoisted(() => ({
   unsubscribe: vi.fn(),
 }));
 vi.mock('@/lib/push/browserPush', () => browser);
-vi.mock('../../../pushServer', () => ({ pushServer: { name: 'server' } }));
+vi.mock('@/app/[space]/pushServer', () => ({ pushServer: { name: 'server' } }));
 
 const { PushSwitch } = await import('./PushSwitch');
 

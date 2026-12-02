@@ -7,10 +7,12 @@ Story: "Build course, build site, sell it, manage people + team." ~20 min. Space
 1. `pnpm dev` running. Open `http://fiddle.localhost:3000/studio`.
 2. Window A: sign in qa-owner@test.dev (admin side).
 3. Window B (private window): sign in qa-member@test.dev (student side). Use to show result of each admin action.
-4. Optional: QA test data removed (QA products, QA Free Tabs, QA50, qa-page, qa-blog-post, QA posts). Ask Crackbot Hal first.
-5. Have a second email ready for "add person", e.g. `client-demo-1@test.dev` (new email = sign-in link shown).
+4. Have a second email ready for "add person", e.g. `client-demo-1@test.dev` (new email = sign-in link shown).
 
 ## 1. Content — Studio > Programs (5 min)
+
+Studio = own admin shell: side nav left, no site header links or footer. "View site" (bottom of side nav) opens the public site.
+
 
 1. Click program "Old-Time Fiddle: First Tunes".
 2. Show cover image + "Save program".

@@ -1,0 +1,10 @@
+.page {
+  flex: 1;
+  overflow-x: clip;
+}
+
+/* --page-pad: full-width page sections pull their first/last band onto header and footer. */
+.main {
+  --page-pad: var(--mds-space-6, 1.5rem);
+  padding-block: var(--page-pad);
+}

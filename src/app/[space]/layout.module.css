@@ -3,15 +3,6 @@
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
-}
-
-.page {
-  flex: 1;
-  overflow-x: clip;
-}
-
-/* --page-pad: full-width page sections pull their first/last band onto header and footer. */
-.main {
-  --page-pad: var(--mds-space-6, 1.5rem);
-  padding-block: var(--page-pad);
+  /* Space header height: SSOT for the header and anything sticky below it (Studio side nav). */
+  --space-header-h: 4rem;
 }
