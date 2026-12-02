@@ -63,6 +63,14 @@ describe('notificationFeed', () => {
     });
   });
 
+  it('takes a limit (bell popover shows the newest few)', async () => {
+    await studentPostWithOwnerComment();
+    await studentPostWithOwnerComment();
+    const student = await as(SEED_IDS.student);
+    expect(await notificationFeed(repo, student)).toHaveLength(2);
+    expect(await notificationFeed(repo, student, 1)).toHaveLength(1);
+  });
+
   it('is empty for signed-out viewers', async () => {
     const guest = await as(null);
     expect(await notificationFeed(repo, guest)).toEqual([]);

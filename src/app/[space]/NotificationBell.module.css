@@ -1,0 +1,38 @@
+.bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.count {
+  position: absolute;
+  /* Corner of the button, pushed out: glyph stays visible. */
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  transform: translate(50%, -35%);
+  pointer-events: none;
+}
+
+.popover {
+  /* MDS width knob: panel caps at this and at the viewport. */
+  --mds-popover-w: 22rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-3);
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mds-space-3);
+}
+
+/* Newest few; long lists scroll inside the panel. */
+.list {
+  max-block-size: min(24rem, 60vh);
+  overflow-y: auto;
+}

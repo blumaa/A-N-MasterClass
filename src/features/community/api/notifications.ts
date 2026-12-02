@@ -76,9 +76,9 @@ export async function describeNotifications(repo: Repo, spaceId: string, rows: r
   });
 }
 
-export async function notificationFeed(repo: Repo, viewer: Viewer): Promise<NotificationItem[]> {
+export async function notificationFeed(repo: Repo, viewer: Viewer, limit = FEED_LIMIT): Promise<NotificationItem[]> {
   if (!viewer.profile) return [];
-  const rows = await repo.notifications(viewer.space.id, viewer.profile.id, FEED_LIMIT);
+  const rows = await repo.notifications(viewer.space.id, viewer.profile.id, Math.min(limit, FEED_LIMIT));
   const texts = await describeNotifications(repo, viewer.space.id, rows);
   return rows.map((n, i) => ({
     id: n.id,

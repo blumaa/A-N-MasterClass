@@ -43,7 +43,8 @@ test('top bar: Library, bell and Settings @mobile', async ({ page, isMobile }) =
   await page.goto('/');
   const banner = page.getByRole('banner');
   // Bell stays in the bar on phones too.
-  await banner.getByRole('link', { name: /^Notifications/ }).click();
+  await banner.getByRole('button', { name: /^Notifications/ }).click();
+  await page.getByRole('dialog', { name: 'Notifications' }).getByRole('link', { name: 'View all' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
   if (isMobile) await banner.getByRole('button', { name: 'Menu' }).click();
   else {

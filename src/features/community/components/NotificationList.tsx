@@ -4,7 +4,7 @@ import { LinkRow } from '@/components/ui/links';
 import { formatDate } from '@/lib/format/date';
 import type { NotificationItem } from '../api/notifications';
 
-export type LinkedNotification = NotificationItem & { href: string | null };
+export type LinkedNotification = Pick<NotificationItem, 'id' | 'text' | 'createdAt' | 'unread'> & { href: string | null };
 
 export function NotificationList({ items }: { items: readonly LinkedNotification[] }) {
   if (items.length === 0) return <EmptyState title="Nothing new" description="Replies, mentions and reactions show up here." />;

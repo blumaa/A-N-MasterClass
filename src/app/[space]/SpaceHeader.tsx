@@ -5,10 +5,10 @@
 // The layout decides which links a viewer gets; this only arranges them.
 import Image from 'next/image';
 import { useRef, useState, type ReactNode } from 'react';
-import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
-import { notificationsHref } from '@/features/community/paths';
-import { Avatar, Badge, Button, Popover, PopoverBody, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
+import { AppLink, ButtonLink } from '@/components/ui/links';
+import { Avatar, Button, Popover, PopoverBody, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { HeaderDisplay, NavItem } from '@/lib/data/types';
+import { NotificationBell } from './NotificationBell';
 import styles from './SpaceHeader.module.css';
 
 export type HeaderAccount = { displayName: string; avatarSrc: string | null; unread: number; links: NavItem[] };
@@ -47,20 +47,6 @@ function BrandMark({ spaceName, logoSrc, headerDisplay = 'logo' }: Pick<Props, '
     <span className={styles.mark}>
       <Image src={logoSrc} alt="" width={160} height={40} className={styles.logo} />
       {spaceName}
-    </span>
-  );
-}
-
-/** Bell to the notifications page; the count badge is visual, the name carries it. */
-function Bell({ unread }: { unread: number }) {
-  return (
-    <span className={styles.bell}>
-      <IconLink href={notificationsHref} icon="bell" label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} />
-      {unread > 0 ? (
-        <span className={styles.count} aria-hidden="true">
-          <Badge tone="danger">{unread > 99 ? '99+' : unread}</Badge>
-        </span>
-      ) : null}
     </span>
   );
 }
@@ -137,7 +123,7 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
         <nav aria-label="Main" className={styles.wide}>
           <Links items={site} className={styles.item} />
         </nav>
-        {account ? <Bell unread={account.unread} /> : null}
+        {account ? <NotificationBell unread={account.unread} /> : null}
         <div className={styles.wide}>
           {account ? (
             <AccountPopover account={account} signOut={signOut} />

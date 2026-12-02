@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SpaceHeader } from './SpaceHeader';
+
+vi.mock('@/features/community/actions', () => ({ markAllReadAction: vi.fn(async () => null) }));
 
 const site = [
   { label: 'Course', href: '/checkout/first' },
@@ -55,12 +57,12 @@ describe('SpaceHeader', () => {
 
   it('shows a notification bell with the unread count', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
-    expect(screen.getByRole('link', { name: 'Notifications, 2 unread' })).toHaveAttribute('href', '/notifications');
+    expect(screen.getByRole('button', { name: 'Notifications, 2 unread' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('names the bell without a count when all is read', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={{ ...member, unread: 0 }} signInHref={null} signOut={signOut} />);
-    expect(screen.getByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
   });
 
   it('lists a link once in the phone menu when site and account share it', () => {
