@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/lib/data/types';
 import type { ClientCoaching as Data, ClientSession } from '../api/booking';
@@ -41,21 +41,45 @@ const data = (over: Partial<Data> = {}): Data => ({
 });
 
 describe('ClientCoaching', () => {
-  it('offers open slots in the coach zone with the balance', () => {
+  it('offers a calendar of open days, then times, then a confirm step with the agenda', () => {
     render(<ClientCoaching data={data()} viewerZone="Europe/Berlin" />);
     expect(screen.getByText(/3 of 3 sessions left/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Time (Europe/Berlin)')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /09:00/ })).toHaveValue(WED_9.toISOString());
-    expect(screen.getByRole('button', { name: 'Book' })).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: 'November 2026' })).toBeInTheDocument();
+    // The first open day is chosen; days without times are not bookable.
+    expect(screen.getByRole('button', { name: 'Wednesday, November 11, 1 open time' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Thursday, November 12, no open times' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: 'Book' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '09:00' }));
+    expect(screen.getByText('Wednesday, November 11 · 09:00 – 10:00')).toBeInTheDocument();
+    expect(screen.getByLabelText('What would you like to work on? (optional)')).toBeInTheDocument();
+    const form = screen.getByRole('button', { name: 'Book' }).closest('form')!;
+    expect(new FormData(form).get('slot')).toBe(WED_9.toISOString());
+    fireEvent.click(screen.getByRole('button', { name: 'Change time' }));
+    expect(screen.getByRole('button', { name: '09:00' })).toBeInTheDocument();
     expect(screen.queryByText(/coach works in/)).toBeNull();
+  });
+
+  it('moves between days with the arrow keys', () => {
+    const next = new Date(WED_9.getTime() + 86_400_000);
+    render(<ClientCoaching data={data({ slots: [WED_9, next] })} viewerZone="Europe/Berlin" />);
+    const wed = screen.getByRole('button', { name: /^Wednesday, November 11/ });
+    wed.focus();
+    fireEvent.keyDown(wed, { key: 'ArrowRight' });
+    const thu = screen.getByRole('button', { name: /^Thursday, November 12/ });
+    expect(thu).toHaveFocus();
+    fireEvent.keyDown(thu, { key: 'Enter' });
+    fireEvent.click(thu);
+    expect(thu).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Thursday, November 12' })).toBeInTheDocument();
   });
 
   it("shows slots and sessions in the client's zone, the coach's zone as secondary", () => {
     render(<ClientCoaching data={data({ upcoming: [session()] })} viewerZone="Asia/Tokyo" />);
     // 09:00 Berlin = 17:00 Tokyo; the posted value stays the UTC instant.
-    expect(screen.getByLabelText('Time (Asia/Tokyo)')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Wed, Nov 11, 17:00' })).toHaveValue(WED_9.toISOString());
-    expect(screen.getByText('Shown in your time zone. The coach works in Europe/Berlin.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '17:00' }));
+    const form = screen.getByRole('button', { name: 'Book' }).closest('form')!;
+    expect(new FormData(form).get('slot')).toBe(WED_9.toISOString());
+    expect(screen.getByText('Times in your time zone (Asia/Tokyo). The coach works in Europe/Berlin.')).toBeInTheDocument();
     expect(screen.getByText('Nov 11, 2026, 5:00 PM GMT+9 · Coach: Nov 11, 2026, 9:00 AM GMT+1')).toBeInTheDocument();
   });
 
@@ -76,6 +100,7 @@ describe('ClientSessionDetail', () => {
     render(<ClientSessionDetail {...props} session={session()} />);
     expect(screen.getByRole('link', { name: 'Join session' })).toHaveAttribute('href', 'https://meet.example.test/a');
     expect(screen.getByRole('link', { name: 'Add to calendar' })).toHaveAttribute('href', '/coaching/private-coaching/sessions/s1/session.ics');
+    fireEvent.click(screen.getByRole('button', { name: '09:00' }));
     expect(screen.getByRole('button', { name: 'Move session' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel session' })).toBeInTheDocument();
   });
@@ -84,7 +109,7 @@ describe('ClientSessionDetail', () => {
     render(<ClientSessionDetail {...props} viewerZone="Asia/Tokyo" session={session()} />);
     expect(screen.getByText('Nov 11, 2026, 5:00 PM GMT+9 – Nov 11, 2026, 6:00 PM GMT+9')).toBeInTheDocument();
     expect(screen.getByText("Coach's time: Nov 11, 2026, 9:00 AM GMT+1 – Nov 11, 2026, 10:00 AM GMT+1")).toBeInTheDocument();
-    expect(screen.getByLabelText('Time (Asia/Tokyo)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '17:00' })).toBeInTheDocument();
   });
 
   it('explains the cutoff once the session can no longer change', () => {

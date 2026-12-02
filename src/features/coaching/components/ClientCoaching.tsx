@@ -5,9 +5,9 @@ import { LinkRow } from '@/components/ui/links';
 import { Badge, EmptyState, Field, Heading, ListGroup, Stack, Text, Textarea } from '@/components/ui/mds';
 import { zonedText } from '@/lib/time/zonedText';
 import type { ClientCoaching as Data, ClientSession } from '../api/booking';
+import { bookingCalendar } from '../display';
 import { sessionHref } from '../paths';
-import { BookingForm } from './forms';
-import { SlotSelect } from './SlotSelect';
+import { SlotPicker } from './SlotPicker';
 
 type Zones = { viewerZone: string; coachZone: string };
 
@@ -55,12 +55,21 @@ function Booking({ data, viewerZone }: { data: Data; viewerZone: string }) {
       ) : slots.length === 0 ? (
         <EmptyState title="No open times" description="The coach has no free times in the booking window. Check back later." />
       ) : (
-        <BookingForm fields={{ op: 'book', productId: product.id }} submit="Book">
-          <SlotSelect slots={slots} timeZone={viewerZone} coachZone={settings.timeZone} />
+        // Keyed by the balance: a booking remounts the picker at step one.
+        <SlotPicker
+          key={remaining}
+          calendar={bookingCalendar(slots, viewerZone)}
+          timeZone={viewerZone}
+          coachZone={settings.timeZone}
+          minutes={program.sessionMinutes}
+          fields={{ op: 'book', productId: product.id }}
+          submit="Book"
+          done="Session booked"
+        >
           <Field label="What would you like to work on? (optional)">
             <Textarea name="agenda" rows={3} />
           </Field>
-        </BookingForm>
+        </SlotPicker>
       )}
       <Text tone="muted">{`You can move or cancel a session until ${settings.cancelCutoffHours} hours before it starts.`}</Text>
     </Stack>

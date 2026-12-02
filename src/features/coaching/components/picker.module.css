@@ -1,0 +1,97 @@
+/* Booking picker: calendar beside the day's times on wide screens, stacked on phones. */
+.picker {
+  display: grid;
+  gap: var(--mds-space-6);
+  align-items: start;
+}
+
+@media (min-width: 48rem) {
+  .picker {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  }
+}
+
+.calendar {
+  display: grid;
+  gap: var(--mds-space-2);
+  padding: var(--mds-space-4);
+  border: 1px solid var(--mds-border-subtle);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface-card);
+}
+
+.monthBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month {
+  font-weight: 600;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.weekday {
+  padding-block-end: var(--mds-space-2);
+  color: var(--mds-text-muted);
+  font-size: var(--mds-text-sm);
+  font-weight: 400;
+  text-align: center;
+}
+
+.cell {
+  padding: 2px;
+  text-align: center;
+}
+
+/* A day: muted when closed, accent tint when open, solid accent when chosen. */
+.day {
+  width: 100%;
+  max-width: var(--mds-control-h-lg);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--mds-radius-pill);
+  background: transparent;
+  color: var(--mds-text-muted);
+  font: inherit;
+  cursor: default;
+}
+
+.day[data-open] {
+  background: var(--mds-accent-soft);
+  color: var(--mds-text-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day[data-open]:hover {
+  outline: 1px solid var(--mds-accent);
+}
+
+.day[aria-pressed='true'] {
+  background: var(--mds-accent);
+  color: var(--mds-accent-contrast);
+}
+
+.day:focus-visible {
+  outline: var(--mds-focus-width) solid var(--mds-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--mds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.confirm:focus {
+  outline: none;
+}
