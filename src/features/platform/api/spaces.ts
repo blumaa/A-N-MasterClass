@@ -1,35 +1,14 @@
 // Platform admin DAL (G1): spaces, their owners and domains. The caller checks the platform admin
 // flag; RLS (is_platform_admin) checks it again.
 import { newClaimToken } from '@/lib/auth/claimToken';
-import type { CommandFailure } from '@/lib/data/commandResult';
-import { ConstraintError, HOST_TAKEN, ONE_PRIMARY_DOMAIN, SLUG_RESERVED } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import type { Space, SpaceDomain } from '@/lib/data/types';
-import type { NewSpaceInput, PlatformCommand } from '../forms';
-
-/** slug: the space the command touched. claimToken: a fresh owner claim link token (create, ownerClaim). */
-export type PlatformResult = { ok: true; slug?: string; claimToken?: string } | CommandFailure;
+import type { NewSpaceInput, SpacesCommand } from '../forms';
+import { guarded, type PlatformResult } from './result';
 
 export type PlatformSpaceDetail = { space: Space; domains: SpaceDomain[]; owners: { email: string; displayName: string }[] };
 
-const MESSAGES: Record<string, string> = {
-  'slug taken': 'That address is already taken.',
-  [SLUG_RESERVED]: 'That address is reserved.',
-  [HOST_TAKEN]: 'That domain is already attached to a space.',
-  [ONE_PRIMARY_DOMAIN]: 'This space already has a primary domain. Remove it first.',
-};
-
 const NOT_FOUND: PlatformResult = { ok: false, error: 'not_found' };
-
-/** Constraint errors become a user-facing invalid result; anything else propagates. */
-async function guarded(run: () => Promise<PlatformResult>): Promise<PlatformResult> {
-  try {
-    return await run();
-  } catch (err) {
-    if (err instanceof ConstraintError) return { ok: false, error: 'invalid', message: MESSAGES[err.message] ?? err.message };
-    throw err;
-  }
-}
 
 async function ownerClaim(repo: Repo, spaceId: string, profileId: string, now: Date): Promise<string> {
   const claim = newClaimToken(now);
@@ -59,7 +38,7 @@ async function removeDomain(repo: Repo, space: Space, host: string): Promise<Pla
   return { ok: true, slug: space.slug };
 }
 
-type SpaceCommand = Exclude<PlatformCommand, { op: 'create' }>;
+type SpaceCommand = Exclude<SpacesCommand, { op: 'create' }>;
 
 async function runOnSpace(repo: Repo, space: Space, command: SpaceCommand, now: Date): Promise<PlatformResult> {
   switch (command.op) {
@@ -76,7 +55,7 @@ async function runOnSpace(repo: Repo, space: Space, command: SpaceCommand, now: 
   }
 }
 
-export function runPlatformCommand(repo: Repo, command: PlatformCommand, now: Date): Promise<PlatformResult> {
+export function runPlatformCommand(repo: Repo, command: SpacesCommand, now: Date): Promise<PlatformResult> {
   return guarded(async () => {
     if (command.op === 'create') return createSpaceWithOwner(repo, command, now);
     const space = await repo.spaceBySlug(command.slug);

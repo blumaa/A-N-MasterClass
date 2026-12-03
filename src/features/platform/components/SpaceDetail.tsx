@@ -57,9 +57,9 @@ export function SpaceDetail({ detail, spaceUrl }: { detail: PlatformSpaceDetail;
         <Text variant="note" tone="secondary">
           Add the domain in Vercel and the DNS first; this only tells the app which space it belongs to.
         </Text>
-        <ul className={styles.domains}>
+        <ul className={styles.list}>
           {domains.map((d) => (
-            <li key={d.host} className={styles.domain}>
+            <li key={d.host} className={styles.listItem}>
               <span>{d.host}</span>
               {d.isPrimary ? <Badge>Primary</Badge> : null}
               <ActionForm

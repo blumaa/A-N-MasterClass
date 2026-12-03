@@ -8,7 +8,9 @@ import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo } from '@/lib/data/getRepo';
 import { claimPath } from '@/lib/routes';
 import { headersOrigin, spaceOrigin } from '@/lib/tenancy/origin';
-import { runPlatformCommand, type PlatformResult } from './api/spaces';
+import { runAdminCommand } from './api/admins';
+import type { PlatformResult } from './api/result';
+import { runPlatformCommand } from './api/spaces';
 import { parsePlatformCommand } from './forms';
 
 export type PlatformFormState = { message: string } | null;
@@ -20,14 +22,17 @@ const FORBIDDEN = 'Only platform admins can do this.';
 async function run(form: FormData): Promise<PlatformResult | { ok: false; message: string }> {
   const parsed = parsePlatformCommand(form);
   if (!parsed.ok) return { ok: false, message: parsed.message };
-  if (!(await currentPlatformAdmin())) return { ok: false, message: FORBIDDEN };
-  return runPlatformCommand(getRepo(), parsed.command, new Date());
+  const admin = await currentPlatformAdmin();
+  if (!admin) return { ok: false, message: FORBIDDEN };
+  const command = parsed.command;
+  if (command.op === 'addAdmin' || command.op === 'removeAdmin') return runAdminCommand(getRepo(), command, admin.id);
+  return runPlatformCommand(getRepo(), command, new Date());
 }
 
 const message = (result: Exclude<Awaited<ReturnType<typeof run>>, { ok: true }>) =>
   'error' in result ? failureMessage(result, FORBIDDEN) : result.message;
 
-/** Status and domain changes. */
+/** Status, domain and platform admin changes. */
 export async function platformAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
   const result = await run(form);
   if (!result.ok) return { message: message(result) };

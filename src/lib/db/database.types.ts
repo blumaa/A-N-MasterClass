@@ -3693,6 +3693,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_platform_admin: {
+        Args: { admin_email: string; make_admin: boolean }
+        Returns: string | null
+      }
       set_session_event: {
         Args: { event_id: string; target_session: string }
         Returns: undefined

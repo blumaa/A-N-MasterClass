@@ -63,4 +63,16 @@ describe('parsePlatformCommand', () => {
       command: { op: 'ownerClaim', slug: 'fiddle' },
     });
   });
+
+  it('reads adding and removing a platform admin by normalized email', () => {
+    expect(parsePlatformCommand(form({ op: 'addAdmin', email: ' Bo@Example.COM ' }))).toEqual({
+      ok: true,
+      command: { op: 'addAdmin', email: 'bo@example.com' },
+    });
+    expect(parsePlatformCommand(form({ op: 'removeAdmin', email: 'bo@example.com' }))).toEqual({
+      ok: true,
+      command: { op: 'removeAdmin', email: 'bo@example.com' },
+    });
+    expect(parsePlatformCommand(form({ op: 'addAdmin', email: 'nope' }))).toEqual({ ok: false, message: 'Enter their email.' });
+  });
 });

@@ -26,6 +26,7 @@ import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
 import { createFakePeopleRepo } from './fakePeopleRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
+import { createFakePlatformAdminRepo } from './fakePlatformAdminRepo';
 
 export type FakeRepo = Repo & { db: Db };
 
@@ -103,6 +104,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCertificateRepo(db, id),
     ...createFakeMemberData(db),
     ...createFakeTeamRepo(db),
+    ...createFakePlatformAdminRepo(db),
     ...createFakePeopleRepo(db),
 
     spaceBySlug: async (slug) => db.spaces.find((s) => s.slug === slug) ?? null,

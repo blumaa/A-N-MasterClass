@@ -241,6 +241,14 @@ export interface Repo {
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
+  /** Platform admins ordered by email. Empty unless the caller is one (RLS). */
+  platformAdmins(): Promise<Profile[]>;
+  /**
+   * Turns the platform admin flag on/off for the account with this email (SQL set_platform_admin).
+   * Null = no account. ConstraintError(SELF_ADMIN) when actorId removes itself. Live DB uses
+   * auth.uid(), not actorId.
+   */
+  setPlatformAdmin(input: { email: string; on: boolean; actorId: string }): Promise<string | null>;
 
   // studio team (G15, staff.manage)
   /** Staff with name + email (SQL space_staff). Empty without staff.manage. */
