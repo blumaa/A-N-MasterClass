@@ -1,31 +1,32 @@
 'use client';
-// Platform > spaces list. Client: DataTable takes cell functions.
+// Platform > spaces list. Client: DataTable takes cell functions. Needs domain = no address yet.
 import { AppLink } from '@/components/ui/links';
 import { Badge, DataTable, Inline } from '@/components/ui/mds';
-import type { Space } from '@/lib/data/types';
+import type { SpaceLink } from '../api/addresses';
 import { platformSpaceHref } from '@/lib/platformPaths';
 import { SPACE_STATUS_LABELS } from '../spaceStatus';
 
-export function SpacesTable({ spaces }: { spaces: Space[] }) {
+export function SpacesTable({ spaces }: { spaces: SpaceLink[] }) {
   return (
-    <DataTable<Space>
+    <DataTable<SpaceLink>
       label="Spaces"
       rows={spaces}
-      rowKey={(s) => s.id}
+      rowKey={({ space }) => space.id}
       empty="No spaces yet."
       columns={[
-        { key: 'name', header: 'Name', cell: (s) => <AppLink href={platformSpaceHref(s.slug)}>{s.name}</AppLink>, sortValue: (s) => s.name },
-        { key: 'slug', header: 'Address', cell: (s) => s.slug, sortValue: (s) => s.slug },
+        { key: 'name', header: 'Name', cell: ({ space }) => <AppLink href={platformSpaceHref(space.slug)}>{space.name}</AppLink>, sortValue: ({ space }) => space.name },
+        { key: 'slug', header: 'Address', cell: ({ space }) => space.slug, sortValue: ({ space }) => space.slug },
         {
           key: 'status',
           header: 'Status',
-          cell: (s) => (
+          cell: ({ space, address }) => (
             <Inline gap="tight">
-              <span>{SPACE_STATUS_LABELS[s.status]}</span>
-              {s.isTest ? <Badge tone="warning">Test</Badge> : null}
+              <span>{SPACE_STATUS_LABELS[space.status]}</span>
+              {space.isTest ? <Badge tone="warning">Test</Badge> : null}
+              {address ? null : <Badge tone="danger">Needs domain</Badge>}
             </Inline>
           ),
-          sortValue: (s) => s.status,
+          sortValue: ({ space }) => space.status,
         },
       ]}
     />

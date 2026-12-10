@@ -107,6 +107,7 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       const extra = `extra.${host}`;
       await repo.addSpaceDomain({ host: extra.toUpperCase(), spaceId, isPrimary: true });
       expect(await repo.spaceDomains(spaceId)).toContainEqual({ host: extra, spaceId, isPrimary: true });
+      expect(await repo.primaryDomains()).toContainEqual({ host: extra, spaceId, isPrimary: true });
       await expect(repo.addSpaceDomain({ host: extra, spaceId, isPrimary: false })).rejects.toThrow('host taken');
       await expect(repo.addSpaceDomain({ host: `two.${host}`, spaceId, isPrimary: true })).rejects.toThrow(
         'space already has a primary domain',

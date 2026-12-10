@@ -268,6 +268,8 @@ export interface Repo {
   /** Profile id of the account with the email, given a space profile (name kept when it has one); null = no account. */
   addPerson(row: NewPerson): Promise<string | null>;
   spaceDomains(spaceId: string): Promise<SpaceDomain[]>;
+  /** Primary domain of every space that has one (space_domains is public). */
+  primaryDomains(): Promise<SpaceDomain[]>;
   /** Host stored lowercased; ConstraintError when taken or a second primary. */
   addSpaceDomain(row: SpaceDomain): Promise<void>;
   removeSpaceDomain(host: string): Promise<void>;

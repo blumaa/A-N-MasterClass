@@ -154,6 +154,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       db.members.push({ ...row });
     },
     spaceDomains: async (spaceId) => db.spaceDomains.filter((d) => d.spaceId === spaceId),
+    primaryDomains: async () => db.spaceDomains.filter((d) => d.isPrimary).map((d) => ({ ...d })),
     async addSpaceDomain(row) {
       const host = row.host.toLowerCase();
       if (db.spaceDomains.some((d) => d.host === host)) throw new ConstraintError(HOST_TAKEN);

@@ -1,6 +1,8 @@
 // Host-relative browser paths that more than one feature links to (the proxy adds the space
 // segment). Feature-only paths stay in that feature's paths.ts.
 export const libraryHref = '/library';
+/** Studio home (G1): space admin. Studio's own sub-paths stay in features/studio/paths.ts. */
+export const studioHref = '/studio';
 export const signInHref = '/login';
 export const devSignInHref = '/dev/login';
 /** Member settings (G0 Kajabi: avatar menu > Settings). Lands on the first tab. */

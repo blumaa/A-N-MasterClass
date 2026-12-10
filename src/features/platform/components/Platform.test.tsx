@@ -13,11 +13,24 @@ const SPACE = { id: 's1', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draf
 
 describe('platform admin UI', () => {
   it('lists spaces with status, test flag and a link to each', () => {
-    render(<SpacesTable spaces={[SPACE]} />);
+    render(<SpacesTable spaces={[{ space: SPACE, address: 'https://fiddle.vercel.app' }]} />);
     const row = screen.getByRole('row', { name: /Old-Time Fiddle/ });
     expect(within(row).getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/spaces/fiddle');
     expect(within(row).getByText('Draft')).toBeInTheDocument();
     expect(within(row).getByText('Test')).toBeInTheDocument();
+    expect(within(row).queryByText('Needs domain')).toBeNull();
+  });
+
+  it('flags a space with no address yet', () => {
+    render(<SpacesTable spaces={[{ space: SPACE, address: null }]} />);
+    expect(within(screen.getByRole('row', { name: /Old-Time Fiddle/ })).getByText('Needs domain')).toBeInTheDocument();
+  });
+
+  it('explains a claim link that cannot be made without an address', () => {
+    render(<ClaimLink slug="fiddle" claimUrl={null} />);
+    expect(screen.queryByLabelText('Owner sign-in link')).toBeNull();
+    expect(screen.getByText(/no address yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Manage fiddle/ })).toHaveAttribute('href', '/spaces/fiddle');
   });
 
   it('shows a claim link to copy and where to manage the space', () => {
@@ -40,6 +53,12 @@ describe('platform admin UI', () => {
     expect(screen.getByRole('option', { name: 'Live' })).toHaveValue('live');
     expect(screen.getByLabelText('Domain')).toBeRequired();
     expect(screen.getByRole('link', { name: 'http://fiddle.localhost:3000' })).toHaveAttribute('href', 'http://fiddle.localhost:3000');
+  });
+
+  it('tells the admin to attach a domain when the space has no address', () => {
+    const detail: PlatformSpaceDetail = { space: SPACE, domains: [], owners: [] };
+    render(<SpaceDetail detail={detail} spaceUrl={null} />);
+    expect(screen.getByText(/No address yet/)).toBeInTheDocument();
   });
 
   it('lists platform people with role, change and remove (not for yourself), and the add form', () => {
@@ -65,10 +84,17 @@ describe('platform admin UI', () => {
 
 describe('creator UI', () => {
   it('lists own spaces with status and an Open Studio link', () => {
-    render(<CreatorSpaces spaces={[{ space: SPACE, studioUrl: 'http://fiddle.localhost:3000/studio' }]} />);
+    render(<CreatorSpaces spaces={[{ space: SPACE, address: 'http://fiddle.localhost:3000' }]} />);
     const item = screen.getByRole('listitem', { name: 'Old-Time Fiddle' });
     expect(within(item).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
     expect(within(item).getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'http://fiddle.localhost:3000/studio');
+  });
+
+  it('says the address is being set up instead of a dead Studio link', () => {
+    render(<CreatorSpaces spaces={[{ space: SPACE, address: null }]} />);
+    const item = screen.getByRole('listitem', { name: 'Old-Time Fiddle' });
+    expect(within(item).queryByRole('link', { name: 'Open Studio' })).toBeNull();
+    expect(within(item).getByText('Address being set up')).toBeInTheDocument();
   });
 
   it('says when there are no spaces yet', () => {

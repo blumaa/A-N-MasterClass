@@ -30,3 +30,16 @@ export function spaceOrigin(platformOrigin: string, slug: string): string {
   url.hostname = `${slug}.${url.hostname}`;
   return url.origin;
 }
+
+/** vercel.app hosts cannot carry a wildcard, so `<slug>.<platform host>` only resolves on an own domain. */
+const servesSubdomains = (host: string): boolean => !host.endsWith('.vercel.app');
+
+/**
+ * Public address of a space (G17): its primary domain, else `<slug>.<platform host>` when the
+ * platform host serves subdomains, else null (no address yet: a super admin attaches a domain).
+ */
+export function spaceAddress(platformOrigin: string, slug: string, primaryHost: string | null): string | null {
+  const url = new URL(platformOrigin);
+  if (primaryHost) return `${url.protocol}//${primaryHost}`;
+  return servesSubdomains(url.hostname) ? spaceOrigin(platformOrigin, slug) : null;
+}

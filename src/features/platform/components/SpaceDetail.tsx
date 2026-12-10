@@ -22,7 +22,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function SpaceDetail({ detail, spaceUrl }: { detail: PlatformSpaceDetail; spaceUrl: string }) {
+/** spaceUrl null: no address yet (vercel.app platform host and no primary domain). */
+export function SpaceDetail({ detail, spaceUrl }: { detail: PlatformSpaceDetail; spaceUrl: string | null }) {
   const { space, domains, owners } = detail;
   const slug = { slug: space.slug };
   return (
@@ -31,7 +32,11 @@ export function SpaceDetail({ detail, spaceUrl }: { detail: PlatformSpaceDetail;
         <Heading level={1} variant="title">
           {space.name}
         </Heading>
-        <AppLink href={spaceUrl}>{spaceUrl}</AppLink>
+        {spaceUrl ? (
+          <AppLink href={spaceUrl}>{spaceUrl}</AppLink>
+        ) : (
+          <Text tone="warning">No address yet. Add a domain in Vercel, then attach it below as primary.</Text>
+        )}
       </Stack>
 
       <Section title="Owner">

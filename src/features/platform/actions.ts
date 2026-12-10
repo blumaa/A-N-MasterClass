@@ -10,7 +10,8 @@ import { startSession } from '@/lib/auth/session';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
 import { claimPath } from '@/lib/routes';
-import { headersOrigin, spaceOrigin } from '@/lib/tenancy/origin';
+import { headersOrigin } from '@/lib/tenancy/origin';
+import { spaceLinkBySlug } from './api/addresses';
 import { runCreatorCommand } from './api/creator';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
@@ -19,8 +20,8 @@ import { parsePlatformCommand, type CreatorCommand, type PeopleCommand, type Pla
 import { platformClaimPath, platformPasswordHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
-/** claimUrl: one-time owner sign-in link to copy (no email yet). */
-export type ClaimFormState = { message: string } | { slug: string; claimUrl: string } | null;
+/** claimUrl: one-time owner sign-in link to copy (no email yet); null when the space has no address. */
+export type ClaimFormState = { message: string } | { slug: string; claimUrl: string | null } | null;
 /** claimUrl: one-time platform sign-in link for a new account; absent for an existing account. */
 export type PersonFormState = { message: string } | { added: true; claimUrl?: string } | null;
 
@@ -57,10 +58,10 @@ export async function platformClaimAction(_prev: ClaimFormState, form: FormData)
   const result = await run(form);
   if (!result.ok) return { message: message(result) };
   if (!result.slug || !result.claimToken) return { message: 'No claim link was made.' };
-  const h = await headers();
-  const origin = spaceOrigin(headersOrigin(h), result.slug);
+  const link = await spaceLinkBySlug(getRepo(), headersOrigin(await headers()), result.slug);
   refresh();
-  return { slug: result.slug, claimUrl: origin + claimPath(result.claimToken) };
+  const address = link?.address ?? null;
+  return { slug: result.slug, claimUrl: address ? address + claimPath(result.claimToken) : null };
 }
 
 /** Add a person with a platform role: a new account answers with its platform sign-in link. */

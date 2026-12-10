@@ -37,6 +37,7 @@ export type CoreRepo = Pick<
   | 'updateSpace'
   | 'addMember'
   | 'spaceDomains'
+  | 'primaryDomains'
   | 'addSpaceDomain'
   | 'removeSpaceDomain'
   | 'branding'
@@ -195,6 +196,9 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return unwrap(await (await db()).from('space_domains').select('*').eq('space_id', spaceId).order('host')).map(
         toSpaceDomain,
       );
+    },
+    async primaryDomains() {
+      return unwrap(await (await db()).from('space_domains').select('*').eq('is_primary', true)).map(toSpaceDomain);
     },
     async addSpaceDomain(row) {
       check(

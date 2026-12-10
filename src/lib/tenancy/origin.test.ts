@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headersOrigin, platformOrigin, requestOrigin, spaceOrigin } from './origin';
+import { headersOrigin, platformOrigin, requestOrigin, spaceAddress, spaceOrigin } from './origin';
 
 describe('requestOrigin', () => {
   it('uses the forwarded protocol when present', () => {
@@ -32,5 +32,21 @@ describe('spaceOrigin', () => {
   it('puts the slug in front of the platform host, keeping protocol and port', () => {
     expect(spaceOrigin('http://localhost:3000', 'fiddle')).toBe('http://fiddle.localhost:3000');
     expect(spaceOrigin('https://masterclass.example', 'fiddle')).toBe('https://fiddle.masterclass.example');
+  });
+});
+
+describe('spaceAddress', () => {
+  it('uses the primary domain first', () => {
+    expect(spaceAddress('https://masterclass.vercel.app', 'fiddle', 'fiddle.vercel.app')).toBe('https://fiddle.vercel.app');
+    expect(spaceAddress('https://masterclass.example', 'fiddle', 'courses.fiddle.com')).toBe('https://courses.fiddle.com');
+  });
+
+  it('falls back to <slug>.<platform host> when that host can serve subdomains', () => {
+    expect(spaceAddress('https://masterclass.example', 'fiddle', null)).toBe('https://fiddle.masterclass.example');
+    expect(spaceAddress('http://localhost:3000', 'fiddle', null)).toBe('http://fiddle.localhost:3000');
+  });
+
+  it('has no address on a vercel.app platform host without a domain (no wildcard there)', () => {
+    expect(spaceAddress('https://masterclass.vercel.app', 'fiddle', null)).toBeNull();
   });
 });
