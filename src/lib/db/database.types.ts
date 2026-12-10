@@ -3567,6 +3567,14 @@ export type Database = {
         Args: { target_env: string; target_space: string }
         Returns: string
       }
+      platform_account_states: {
+        Args: { ids: string[]; target_space: string | null }
+        Returns: {
+          last_sign_in_at: string | null
+          link_expires_at: string | null
+          profile_id: string
+        }[]
+      }
       podcast_feed: {
         Args: { target_token: string }
         Returns: {
@@ -3721,6 +3729,7 @@ export type Database = {
         Args: { new_role: string | null; person_email: string }
         Returns: string | null
       }
+      set_primary_domain: { Args: { target_host: string }; Returns: boolean }
       set_session_event: {
         Args: { event_id: string; target_session: string }
         Returns: undefined

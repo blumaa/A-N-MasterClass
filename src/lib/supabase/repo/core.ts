@@ -40,6 +40,7 @@ export type CoreRepo = Pick<
   | 'primaryDomains'
   | 'addSpaceDomain'
   | 'removeSpaceDomain'
+  | 'setPrimaryDomain'
   | 'branding'
   | 'saveBranding'
   | 'products'
@@ -209,6 +210,9 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
     },
     async removeSpaceDomain(host) {
       check(await (await db()).from('space_domains').delete().eq('host', host.toLowerCase()));
+    },
+    async setPrimaryDomain(host) {
+      return unwrap(await (await db()).rpc('set_primary_domain', { target_host: host }));
     },
 
     // branding

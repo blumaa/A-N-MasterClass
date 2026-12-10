@@ -1,0 +1,7 @@
+/* Shell fills the viewport; header height is the SSOT for the sticky side nav (SectionLayout edge). */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  --space-header-h: 4rem;
+}

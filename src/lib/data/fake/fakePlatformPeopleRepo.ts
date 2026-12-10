@@ -6,7 +6,10 @@ import type { Db } from './db';
 import { ensureNamed } from './fakePeopleRepo';
 import { insertSpace } from './fakeSpaces';
 
-type PlatformPeopleRepo = Pick<Repo, 'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'ownedSpaces'>;
+type PlatformPeopleRepo = Pick<
+  Repo,
+  'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
+>;
 
 export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => string): PlatformPeopleRepo {
   const profile = (profileId: string) => db.profiles.find((p) => p.id === profileId);
@@ -39,5 +42,18 @@ export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => str
         .map((s) => ({ ...s }))
         .sort((a, b) => a.name.localeCompare(b.name));
     },
+    // Fake data has no sign-in history: lastSignInAt stays null.
+    accountStates: async (profileIds, spaceId) =>
+      profileIds
+        .filter((pid) => profile(pid))
+        .map((pid) => {
+          const open = db.claimTokens.filter((t) => t.profileId === pid && t.spaceId === spaceId && t.usedAt === null);
+          const newest = open.reduce<Date | null>((max, t) => (max && max >= t.expiresAt ? max : t.expiresAt), null);
+          return { profileId: pid, lastSignInAt: null, linkExpiresAt: newest };
+        }),
+    spaceOwners: async () =>
+      db.members
+        .filter((m) => m.role === 'owner')
+        .map((m) => ({ spaceId: m.spaceId, profileId: m.profileId, email: profile(m.profileId)?.email ?? '' })),
   };
 }

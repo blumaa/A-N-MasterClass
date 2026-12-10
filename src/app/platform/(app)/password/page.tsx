@@ -6,12 +6,12 @@ import { AuthPanel } from '@/features/auth/components/AuthPanel';
 import { SetPasswordForm } from '@/features/auth/components/SetPasswordForm';
 import { requirePlatformUser } from '../guard';
 
-export const metadata: Metadata = { title: 'Set your password', robots: { index: false } };
+export const metadata: Metadata = { title: 'Set a new password', robots: { index: false } };
 
 export default async function PlatformPasswordPage() {
   const { profile } = await requirePlatformUser();
   return (
-    <AuthPanel title="Set your password" intro={`You will use it with ${profile.email} to sign in next time.`}>
+    <AuthPanel title="Set a new password" intro={`You will use it with ${profile.email} to sign in next time.`}>
       <SetPasswordForm action={platformSetPasswordAction} />
     </AuthPanel>
   );

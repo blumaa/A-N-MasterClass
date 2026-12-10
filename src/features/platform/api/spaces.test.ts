@@ -6,6 +6,7 @@ import type { NewSpaceInput } from '../forms';
 import { platformSpace, platformSpaces, runPlatformCommand } from './spaces';
 
 const NOW = new Date('2026-11-11T12:00:00Z');
+const ORIGIN = 'https://platform.example.com';
 const INPUT: NewSpaceInput = { name: 'Old-Time Fiddle', slug: 'fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true };
 
 let repo: FakeRepo;
@@ -72,16 +73,34 @@ describe('space commands', () => {
     expect(await repo.spaceDomains(space.id)).toEqual([]);
   });
 
-  it('issues a fresh owner claim link; none when the space has no owner', async () => {
+  it('makes another domain of the space primary; a host of another space is not found', async () => {
     await created();
     const space = (await repo.spaceBySlug('fiddle'))!;
+    await repo.addSpaceDomain({ host: 'a.example.com', spaceId: space.id, isPrimary: true });
+    await repo.addSpaceDomain({ host: 'b.example.com', spaceId: space.id, isPrimary: false });
+    expect(await runPlatformCommand(repo, { op: 'makePrimary', slug: 'fiddle', host: 'b.example.com' }, NOW)).toMatchObject({ ok: true });
+    expect((await repo.spaceDomains(space.id)).filter((d) => d.isPrimary).map((d) => d.host)).toEqual(['b.example.com']);
+    await repo.createSpace({ slug: 'other', name: 'Other', isTest: true });
+    expect(await runPlatformCommand(repo, { op: 'makePrimary', slug: 'other', host: 'a.example.com' }, NOW)).toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
+  it('copies a fresh owner sign-in link: the older one stops working; only for an owner of that space', async () => {
+    const first = await created();
+    const space = (await repo.spaceBySlug('fiddle'))!;
     const owner = (await repo.profileByEmail('ana@example.com'))!;
-    const result = await runPlatformCommand(repo, { op: 'ownerClaim', slug: 'fiddle' }, NOW);
+    const result = await runPlatformCommand(repo, { op: 'ownerLink', slug: 'fiddle', profileId: owner.id }, NOW);
     expect(result).toMatchObject({ ok: true, slug: 'fiddle' });
+    expect(await repo.consumeClaimToken(space.id, hashClaimToken(first.claimToken!), NOW)).toBeNull();
     expect(result.ok && (await repo.consumeClaimToken(space.id, hashClaimToken(result.claimToken!), NOW))?.profileId).toBe(owner.id);
 
-    await repo.createSpace({ slug: 'empty', name: 'Empty', isTest: true });
-    expect(await runPlatformCommand(repo, { op: 'ownerClaim', slug: 'empty' }, NOW)).toEqual({ ok: false, error: 'not_found' });
+    const stranger = await repo.createProfile('x@example.com');
+    expect(await runPlatformCommand(repo, { op: 'ownerLink', slug: 'fiddle', profileId: stranger.id }, NOW)).toEqual({
+      ok: false,
+      error: 'not_found',
+    });
   });
 });
 
@@ -90,12 +109,16 @@ describe('queries', () => {
     await created();
     const space = (await repo.spaceBySlug('fiddle'))!;
     await repo.addSpaceDomain({ host: 'fiddle.example.com', spaceId: space.id, isPrimary: true });
-    expect((await platformSpaces(repo)).map((s) => s.slug)).toEqual(['fiddle']);
-    expect(await platformSpace(repo, 'fiddle')).toEqual({
+    const owner = (await repo.profileByEmail('ana@example.com'))!;
+    expect(await platformSpaces(repo, ORIGIN)).toEqual([
+      { space, address: 'https://fiddle.example.com', owners: ['ana@example.com'] },
+    ]);
+    expect(await platformSpace(repo, ORIGIN, 'fiddle', NOW)).toEqual({
       space,
+      address: 'https://fiddle.example.com',
       domains: [{ host: 'fiddle.example.com', spaceId: space.id, isPrimary: true }],
-      owners: [{ email: 'ana@example.com', displayName: 'Ana' }],
+      owners: [{ profileId: owner.id, email: 'ana@example.com', displayName: 'Ana', status: { kind: 'invited', linkExpiresAt: expect.any(Date) } }],
     });
-    expect(await platformSpace(repo, 'nope')).toBeNull();
+    expect(await platformSpace(repo, ORIGIN, 'nope', NOW)).toBeNull();
   });
 });

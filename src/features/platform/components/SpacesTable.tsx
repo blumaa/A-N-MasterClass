@@ -1,31 +1,46 @@
 'use client';
-// Platform > spaces list. Client: DataTable takes cell functions. Needs domain = no address yet.
+// Platform > Spaces list (G1). Client: DataTable takes cell functions. Needs domain = no address yet.
 import { AppLink } from '@/components/ui/links';
-import { Badge, DataTable, Inline } from '@/components/ui/mds';
-import type { SpaceLink } from '../api/addresses';
+import { Badge, DataTable, Inline, Text } from '@/components/ui/mds';
 import { platformSpaceHref } from '@/lib/platformPaths';
-import { SPACE_STATUS_LABELS } from '../spaceStatus';
+import type { PlatformSpaceRow } from '../api/spaces';
+import { SPACE_STATUS_LABELS, SPACE_STATUS_TONES } from '../spaceStatus';
 
-export function SpacesTable({ spaces }: { spaces: SpaceLink[] }) {
+export function SpacesTable({ spaces }: { spaces: PlatformSpaceRow[] }) {
   return (
-    <DataTable<SpaceLink>
+    <DataTable<PlatformSpaceRow>
       label="Spaces"
       rows={spaces}
       rowKey={({ space }) => space.id}
       empty="No spaces yet."
       columns={[
-        { key: 'name', header: 'Name', cell: ({ space }) => <AppLink href={platformSpaceHref(space.slug)}>{space.name}</AppLink>, sortValue: ({ space }) => space.name },
-        { key: 'slug', header: 'Address', cell: ({ space }) => space.slug, sortValue: ({ space }) => space.slug },
+        {
+          key: 'name',
+          header: 'Name',
+          cell: ({ space }) => (
+            <Inline gap="tight">
+              <AppLink href={platformSpaceHref(space.slug)}>{space.name}</AppLink>
+              {space.isTest ? <Badge tone="neutral">Test</Badge> : null}
+            </Inline>
+          ),
+          sortValue: ({ space }) => space.name,
+        },
+        { key: 'owners', header: 'Owner', cell: ({ owners }) => owners.join(', ') || '—', sortValue: ({ owners }) => owners[0] },
+        {
+          key: 'address',
+          header: 'Address',
+          cell: ({ address }) =>
+            address ? (
+              <Text variant="note">{address.replace(/^https?:\/\//, '')}</Text>
+            ) : (
+              <Badge tone="danger">Needs domain</Badge>
+            ),
+          sortValue: ({ address }) => address,
+        },
         {
           key: 'status',
           header: 'Status',
-          cell: ({ space, address }) => (
-            <Inline gap="tight">
-              <span>{SPACE_STATUS_LABELS[space.status]}</span>
-              {space.isTest ? <Badge tone="warning">Test</Badge> : null}
-              {address ? null : <Badge tone="danger">Needs domain</Badge>}
-            </Inline>
-          ),
+          cell: ({ space }) => <Badge tone={SPACE_STATUS_TONES[space.status]}>{SPACE_STATUS_LABELS[space.status]}</Badge>,
           sortValue: ({ space }) => space.status,
         },
       ]}

@@ -1,5 +1,6 @@
 // Platform forms (G1). Super admin: create a space with its owner, change status, attach/detach a
-// domain, issue a fresh owner claim link, add people with a platform role. Creator: create an own space,
+// domain, make a domain primary, copy a fresh sign-in link for an owner or a platform person, add
+// people with a platform role. Creator: create an own space,
 // change its status. Commands on an existing space name it by slug.
 import { PLATFORM_ROLES, SPACE_STATUSES, type PlatformRole, type SpaceStatus } from '@/lib/data/types';
 import { flag, parser } from '@/lib/forms/commands';
@@ -13,7 +14,8 @@ export type NewSpaceInput = { name: string; slug: string; ownerEmail: string; ow
 /** role null = no platform role (removes the person from the list). */
 export type PeopleCommand =
   | { op: 'addPerson'; email: string; role: PlatformRole }
-  | { op: 'setRole'; email: string; role: PlatformRole | null };
+  | { op: 'setRole'; email: string; role: PlatformRole | null }
+  | { op: 'personLink'; profileId: string };
 
 export type CreatorCommand =
   | { op: 'createOwn'; name: string; slug: string; ownerName: string }
@@ -24,7 +26,8 @@ export type SpacesCommand =
   | { op: 'setStatus'; slug: string; status: SpaceStatus }
   | { op: 'addDomain'; slug: string; host: string; isPrimary: boolean }
   | { op: 'removeDomain'; slug: string; host: string }
-  | { op: 'ownerClaim'; slug: string };
+  | { op: 'makePrimary'; slug: string; host: string }
+  | { op: 'ownerLink'; slug: string; profileId: string };
 
 export type PlatformCommand = SpacesCommand | PeopleCommand | CreatorCommand;
 
@@ -65,9 +68,11 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   setStatus: (r) => ({ op: 'setStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
   addDomain: (r) => ({ op: 'addDomain', slug: r.required('slug'), host: readHost(r), isPrimary: flag(r, 'isPrimary') }),
   removeDomain: (r) => ({ op: 'removeDomain', slug: r.required('slug'), host: readHost(r) }),
-  ownerClaim: (r) => ({ op: 'ownerClaim', slug: r.required('slug') }),
+  makePrimary: (r) => ({ op: 'makePrimary', slug: r.required('slug'), host: readHost(r) }),
+  ownerLink: (r) => ({ op: 'ownerLink', slug: r.required('slug'), profileId: r.required('profileId') }),
   addPerson: (r) => ({ op: 'addPerson', email: readEmail(r), role: r.oneOf('role', PLATFORM_ROLES) }),
   setRole: (r) => ({ op: 'setRole', email: readEmail(r), role: r.raw('role') ? r.oneOf('role', PLATFORM_ROLES) : null }),
+  personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),
   createOwn: (r) => ({ op: 'createOwn', ...nameAndSlug(r), ownerName: r.required('ownerName') }),
   setOwnStatus: (r) => ({ op: 'setOwnStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
 });

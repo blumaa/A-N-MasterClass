@@ -4,6 +4,7 @@
 export {
   Avatar,
   Badge,
+  Breadcrumb,
   Button,
   Card,
   CardBody,
@@ -25,6 +26,12 @@ export {
   Input,
   ListGroup,
   ListItem,
+  Menu,
+  MenuItem,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
   ProgressBar,
   Radio,
   Sheet,
@@ -39,6 +46,7 @@ export {
   Textarea,
   ToastProvider,
   UploadProgress,
+  VisuallyHidden,
   useToast,
   useFieldContext,
 } from '@mond-design-system/react';

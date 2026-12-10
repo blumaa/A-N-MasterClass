@@ -1,7 +1,7 @@
 // Studio People DAL (customers.manage): contacts, a person's access, add a person with an offer,
 // grant an offer, revoke one access. A new account gets a one-time sign-in link to hand over (no
 // email provider yet); an existing account never does (the link would sign in as them). RLS checks again.
-import { newClaimToken } from '@/lib/auth/claimToken';
+import { issueClaimLink } from '@/lib/auth/claimLinks';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandFailure } from '@/lib/data/commandResult';
 import type { Repo } from '@/lib/data/repo';
@@ -71,9 +71,7 @@ async function add(repo: Repo, viewer: Viewer, c: Extract<PeopleCommand, { op: '
   if (!id) {
     const profile = await repo.createProfile(c.email);
     id = (await repo.addPerson(row)) ?? profile.id;
-    const claim = newClaimToken(now);
-    await repo.createClaimToken({ tokenHash: claim.hash, spaceId, profileId: id, expiresAt: claim.expiresAt, usedAt: null });
-    claimToken = claim.token;
+    claimToken = await issueClaimLink(repo, { spaceId, profileId: id }, now);
   }
   await giveGrants(repo, id, [c.offerId], 'manual', now);
   await repo.upsertContact({ spaceId, email: c.email, profileId: id, consent: null });

@@ -166,6 +166,14 @@ export function createFakeRepo(db: Db): FakeRepo {
     async removeSpaceDomain(host) {
       db.spaceDomains = db.spaceDomains.filter((d) => d.host !== host.toLowerCase());
     },
+    async setPrimaryDomain(host) {
+      const target = db.spaceDomains.find((d) => d.host === host.toLowerCase());
+      if (!target) return false;
+      db.spaceDomains = db.spaceDomains.map((d) =>
+        d.spaceId === target.spaceId ? { ...d, isPrimary: d.host === target.host } : d,
+      );
+      return true;
+    },
 
     branding: async (spaceId) => db.branding.find((b) => b.spaceId === spaceId) ?? null,
     async saveBranding(row) {

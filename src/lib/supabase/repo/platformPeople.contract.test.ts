@@ -46,5 +46,24 @@ describe.skipIf(!contractEnabled)('platform people repo (Supabase contract)', ()
     const id = await asMaker.createOwnSpace({ slug, name: 'Own', ownerName: 'Maker', actorId: maker });
     const owned = await asMaker.ownedSpaces(maker);
     expect(owned.map((s) => [s.id, s.slug, s.status])).toEqual([[id, slug, 'draft']]);
+    expect(await asBoss.spaceOwners()).toContainEqual({ spaceId: id, profileId: maker, email: fx.email('maker') });
+  });
+
+  it('reads sign-in state and newest open link per scope', async () => {
+    const expiresAt = new Date(Date.now() + 86_400_000);
+    const ins = await fx.admin.from('claim_tokens').insert({
+      token_hash: 'ab'.repeat(32).slice(0, 52) + Date.now().toString(16).padStart(12, '0'),
+      space_id: null,
+      profile_id: maker,
+      expires_at: expiresAt.toISOString(),
+    });
+    if (ins.error) throw ins.error;
+    const [state] = await asBoss.accountStates([maker], null);
+    expect(state.profileId).toBe(maker);
+    expect(state.lastSignInAt).toBeInstanceOf(Date);
+    expect(state.linkExpiresAt?.getTime()).toBe(expiresAt.getTime());
+    expect((await asBoss.accountStates([maker], fx.spaceId))[0].linkExpiresAt).toBeNull();
+    expect(await asBoss.accountStates([], null)).toEqual([]);
+    await expect(asMaker.accountStates([maker], null)).rejects.toThrow();
   });
 });

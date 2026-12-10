@@ -1,14 +1,19 @@
 'use client';
 // Email + password sign-in. Errors come back from the Server Action; success redirects.
 import { useActionState } from 'react';
+import { AppLink } from '@/components/ui/links';
 import { Button, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { signInAction, type AuthFormState } from '../actions';
 import styles from './AuthForm.module.css';
 
-type Props = { action?: (prev: AuthFormState, form: FormData) => Promise<AuthFormState> };
+type Props = {
+  action?: (prev: AuthFormState, form: FormData) => Promise<AuthFormState>;
+  /** Where "Forgot password?" goes; no link when absent. */
+  forgotHref?: string;
+};
 
 /** action: the sign-in Server Action; defaults to the space sign-in (lands on the library). */
-export function SignInForm({ action: signIn = signInAction }: Props) {
+export function SignInForm({ action: signIn = signInAction, forgotHref }: Props) {
   const [state, action, pending] = useActionState(signIn, null);
   return (
     <form action={action} className={styles.form}>
@@ -24,10 +29,11 @@ export function SignInForm({ action: signIn = signInAction }: Props) {
             {state.message}
           </Text>
         ) : null}
-        <div>
+        <div className={styles.actions}>
           <Button type="submit" loading={pending}>
             Sign in
           </Button>
+          {forgotHref ? <AppLink href={forgotHref}>Forgot password?</AppLink> : null}
         </div>
       </Stack>
     </form>

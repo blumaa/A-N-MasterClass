@@ -43,6 +43,7 @@ export type CommerceRepo = Pick<
   | "contacts"
   | "upsertContact"
   | "createClaimToken"
+  | "revokeClaimTokens"
   | "consumeClaimToken"
 >;
 
@@ -418,6 +419,10 @@ export function createCommerceRepo({ db, admin }: RepoCtx): CommerceRepo {
             used_at: isoOrNull(row.usedAt),
           }),
       );
+    },
+    async revokeClaimTokens(profileId, spaceId) {
+      const q = admin().from("claim_tokens").delete().eq("profile_id", profileId).is("used_at", null);
+      check(await (spaceId === null ? q.is("space_id", null) : q.eq("space_id", spaceId)));
     },
     // consume_claim_token is one atomic UPDATE ... RETURNING. It judges expiry by the DB clock (now()),
     // so the `now` argument is not used here.

@@ -631,5 +631,22 @@ describe.skipIf(!contractEnabled)("commerce repo (Supabase contract)", () => {
         await repo.consumeClaimToken(spaceId, t.tokenHash, new Date()),
       ).not.toBeNull();
     });
+
+    it("revokes only unused tokens of one person in one scope", async () => {
+      const t = await token(4);
+      const other = { ...t, tokenHash: hash(5 + Date.now()), spaceId: null };
+      await repo.createClaimToken(t);
+      await repo.createClaimToken(other);
+      await repo.revokeClaimTokens(t.profileId, spaceId);
+      expect(
+        await repo.consumeClaimToken(spaceId, t.tokenHash, new Date()),
+      ).toBeNull();
+      await repo.revokeClaimTokens(t.profileId, null);
+      const { data } = await fx.admin
+        .from("claim_tokens")
+        .select("token_hash")
+        .eq("profile_id", t.profileId);
+      expect(data).toEqual([]);
+    });
   });
 });

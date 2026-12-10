@@ -4,9 +4,10 @@
 // opens a sheet with everything else.
 // The layout decides which links a viewer gets; this only arranges them.
 import Image from 'next/image';
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppLink, ButtonLink } from '@/components/ui/links';
-import { Avatar, Button, Popover, PopoverBody, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
+import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
+import { Button, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { HeaderDisplay, NavItem } from '@/lib/data/types';
 import { NotificationBell } from './NotificationBell';
 import styles from './SpaceHeader.module.css';
@@ -53,31 +54,6 @@ function BrandMark({ spaceName, logoSrc, headerDisplay = 'logo' }: Pick<Props, '
 
 /** Site links, then account links not already listed (phone sheet). */
 const merged = (site: NavItem[], account: NavItem[]): NavItem[] => [...site, ...account.filter((a) => !site.some((l) => l.href === a.href))];
-
-function AccountPopover({ account, signOut }: { account: HeaderAccount; signOut: ReactNode }) {
-  const anchor = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  return (
-    <>
-      <Button ref={anchor} variant="ghost" size="sm" aria-expanded={open} aria-label={`Account: ${account.displayName}`} onClick={() => setOpen((v) => !v)}>
-        <Avatar name={account.displayName} src={account.avatarSrc ?? undefined} size="sm" decorative />
-      </Button>
-      <Popover open={open} onClose={close} anchorRef={anchor} label="Account" placement="bottom-end">
-        <PopoverBody>
-          {/* A click on any link inside navigates; close so the panel does not linger. */}
-          <div className={styles.panel} onClick={close}>
-            <Text variant="note" tone="muted">
-              {account.displayName}
-            </Text>
-            <Links items={account.links} className={styles.row} />
-            {signOut}
-          </div>
-        </PopoverBody>
-      </Popover>
-    </>
-  );
-}
 
 function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: NavItem[] }) {
   const [open, setOpen] = useState(false);
@@ -126,7 +102,9 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
         {account ? <NotificationBell unread={account.unread} /> : null}
         <div className={styles.wide}>
           {account ? (
-            <AccountPopover account={account} signOut={signOut} />
+            <AccountMenu name={account.displayName} avatarSrc={account.avatarSrc} signOut={signOut}>
+              <Links items={account.links} className={styles.row} />
+            </AccountMenu>
           ) : signInHref ? (
             <ButtonLink href={signInHref} variant="secondary">
               Sign in

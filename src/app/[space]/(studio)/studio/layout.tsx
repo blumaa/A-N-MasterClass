@@ -2,11 +2,11 @@
 // menu but no site links, full-height side nav, no site footer. Guard: any studio section (G15). Each action
 // re-checks; this guard is UX.
 import { notFound } from 'next/navigation';
+import { AppNav } from '@/components/AppNav/AppNav';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { SpaceTopBar } from '../../SpaceTopBar';
 import { studioNav } from './nav';
-import { StudioNav } from './StudioNav';
 
 export default async function StudioLayout({ children, params }: LayoutProps<'/[space]/studio'>) {
   const viewer = await currentViewer((await params).space);
@@ -15,7 +15,7 @@ export default async function StudioLayout({ children, params }: LayoutProps<'/[
   return (
     <>
       <SpaceTopBar viewer={viewer} site={[]} studio />
-      <SectionLayout edge label="Studio" nav={<StudioNav items={nav.map(({ href, label }) => ({ href, label }))} />}>
+      <SectionLayout edge label="Studio" nav={<AppNav label="Studio" items={nav.map(({ href, label }) => ({ href, label }))} />}>
         <main>{children}</main>
       </SectionLayout>
     </>

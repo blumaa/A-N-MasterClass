@@ -45,6 +45,7 @@ type CommerceRepo = Pick<
   | 'contacts'
   | 'upsertContact'
   | 'createClaimToken'
+  | 'revokeClaimTokens'
   | 'consumeClaimToken'
 >;
 
@@ -210,6 +211,9 @@ export function createFakeCommerceRepo(db: Db, id: (prefix: string) => string): 
     async createClaimToken(row) {
       if (db.claimTokens.some((t) => t.tokenHash === row.tokenHash)) throw new ConstraintError('claim token exists');
       db.claimTokens.push({ ...row });
+    },
+    async revokeClaimTokens(profileId, spaceId) {
+      db.claimTokens = db.claimTokens.filter((t) => !(t.profileId === profileId && t.spaceId === spaceId && t.usedAt === null));
     },
     async consumeClaimToken(spaceId, tokenHash, now) {
       const row = db.claimTokens.find((t) => t.tokenHash === tokenHash && t.spaceId === spaceId);

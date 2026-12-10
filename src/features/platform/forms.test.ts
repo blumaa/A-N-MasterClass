@@ -53,14 +53,22 @@ describe('parsePlatformCommand', () => {
     }
   });
 
-  it('reads domain removal and a new owner claim link', () => {
+  it('reads domain removal, make primary, and new sign-in links for an owner or a person', () => {
     expect(parsePlatformCommand(form({ op: 'removeDomain', slug: 'fiddle', host: 'A.com' }))).toEqual({
       ok: true,
       command: { op: 'removeDomain', slug: 'fiddle', host: 'a.com' },
     });
-    expect(parsePlatformCommand(form({ op: 'ownerClaim', slug: 'fiddle' }))).toEqual({
+    expect(parsePlatformCommand(form({ op: 'makePrimary', slug: 'fiddle', host: 'B.com' }))).toEqual({
       ok: true,
-      command: { op: 'ownerClaim', slug: 'fiddle' },
+      command: { op: 'makePrimary', slug: 'fiddle', host: 'b.com' },
+    });
+    expect(parsePlatformCommand(form({ op: 'ownerLink', slug: 'fiddle', profileId: 'p1' }))).toEqual({
+      ok: true,
+      command: { op: 'ownerLink', slug: 'fiddle', profileId: 'p1' },
+    });
+    expect(parsePlatformCommand(form({ op: 'personLink', profileId: 'p1' }))).toEqual({
+      ok: true,
+      command: { op: 'personLink', profileId: 'p1' },
     });
   });
 

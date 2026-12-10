@@ -3,6 +3,8 @@
 import type { StaffRole } from '@/lib/auth/capabilities';
 import type {
   RosterEntry,
+  AccountState,
+  SpaceOwner,
   AccessGroup,
   AvailabilityOverride,
   AvailabilityRule,
@@ -253,6 +255,13 @@ export interface Repo {
   createOwnSpace(input: { slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
   /** Spaces the profile owns, ordered by name. */
   ownedSpaces(profileId: string): Promise<Space[]>;
+  /**
+   * Sign-in state per account (SQL platform_account_states, super admins only). spaceId null = platform
+   * links, else that space's. Unknown ids are left out.
+   */
+  accountStates(profileIds: string[], spaceId: string | null): Promise<AccountState[]>;
+  /** Owners of every space. Empty unless the caller is a super admin (RLS). */
+  spaceOwners(): Promise<SpaceOwner[]>;
 
   // studio team (G15, staff.manage)
   /** Staff with name + email (SQL space_staff). Empty without staff.manage. */
@@ -273,6 +282,8 @@ export interface Repo {
   /** Host stored lowercased; ConstraintError when taken or a second primary. */
   addSpaceDomain(row: SpaceDomain): Promise<void>;
   removeSpaceDomain(host: string): Promise<void>;
+  /** Makes host its space's only primary domain. False when the host is unknown. */
+  setPrimaryDomain(host: string): Promise<boolean>;
 
   // branding (one row per space; none = defaults)
   branding(spaceId: string): Promise<SpaceBranding | null>;
@@ -446,6 +457,8 @@ export interface Repo {
   contacts(spaceId: string): Promise<Contact[]>;
   upsertContact(input: ContactUpsert): Promise<Contact>;
   createClaimToken(row: ClaimToken): Promise<void>;
+  /** Deletes the unused claim links of a person in one scope (spaceId null = platform links). */
+  revokeClaimTokens(profileId: string, spaceId: string | null): Promise<void>;
   /** Marks a valid (unused, unexpired, same space; null = platform link) token used and returns it; else null. Atomic in SQL. */
   consumeClaimToken(spaceId: string | null, tokenHash: string, now: Date): Promise<ClaimToken | null>;
 

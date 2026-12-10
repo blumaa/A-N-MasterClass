@@ -413,6 +413,12 @@ export type Contact = {
 
 /** Single-use account claim link, 10 days (G4). Only the sha256 of the token is stored. */
 /** spaceId null: platform claim link (sign-in on the platform host). */
+/** Platform admin view of an account (G1). linkExpiresAt: newest unused sign-in link in the asked scope; may be past. */
+export type AccountState = { profileId: string; lastSignInAt: Date | null; linkExpiresAt: Date | null };
+
+/** A space owner, for the platform spaces list. */
+export type SpaceOwner = { spaceId: string; profileId: string; email: string };
+
 export type ClaimToken = {
   tokenHash: string;
   spaceId: string | null;

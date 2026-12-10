@@ -2,7 +2,7 @@
 import type { CommandFailure } from '@/lib/data/commandResult';
 import { ConstraintError, HOST_TAKEN, ONE_PRIMARY_DOMAIN, SELF_ROLE, SLUG_RESERVED } from '@/lib/data/errors';
 
-/** slug: the space the command touched. claimToken: a fresh owner claim link token (create, ownerClaim). */
+/** slug: the space the command touched. claimToken: a fresh one-time sign-in link token (new space, owner or person link). */
 export type PlatformResult = { ok: true; slug?: string; claimToken?: string } | CommandFailure;
 
 const MESSAGES: Record<string, string> = {

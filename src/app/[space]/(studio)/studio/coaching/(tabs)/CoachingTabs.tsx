@@ -9,7 +9,7 @@ import {
   studioCoachingProductsHref,
   studioCoachingSettingsHref,
 } from '@/features/coaching/paths';
-import { activeNavHref } from '../../nav';
+import { activeNavHref } from '@/lib/nav/activeNav';
 import styles from './CoachingTabs.module.css';
 
 const TABS = [

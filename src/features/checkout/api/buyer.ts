@@ -1,6 +1,6 @@
 // Buyer onboarding shared by order fulfilment and subscription activation (G4, G5):
 // account, space profile, contact and the claim link for a new account. Grants: @/lib/data/giveGrants.
-import { newClaimToken } from '@/lib/auth/claimToken';
+import { issueClaimLink } from '@/lib/auth/claimLinks';
 import type { Repo } from '@/lib/data/repo';
 
 export type BuyerInput = { spaceId: string; email: string; marketingConsent: boolean; createdAt: Date };
@@ -32,13 +32,5 @@ export async function finishBuyer(
     consent: buyer.marketingConsent ? { source: 'checkout', at: buyer.createdAt } : null,
   });
   if (!isNew) return null;
-  const claim = newClaimToken(now);
-  await repo.createClaimToken({
-    tokenHash: claim.hash,
-    spaceId: buyer.spaceId,
-    profileId,
-    expiresAt: claim.expiresAt,
-    usedAt: null,
-  });
-  return claim.token;
+  return issueClaimLink(repo, { spaceId: buyer.spaceId, profileId }, now);
 }

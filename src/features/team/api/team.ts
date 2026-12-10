@@ -1,7 +1,7 @@
 // Studio Team DAL (G15, staff.manage). Invite by email: a new account gets a one-time sign-in link to
 // hand over (no email provider yet); an existing account is only added (a link would sign in as
 // someone else's account). The owner and yourself are never changed here. RLS checks again.
-import { newClaimToken } from '@/lib/auth/claimToken';
+import { issueClaimLink } from '@/lib/auth/claimLinks';
 import { ROLES } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandFailure } from '@/lib/data/commandResult';
@@ -33,9 +33,7 @@ async function invite(repo: Repo, viewer: Viewer, c: Extract<TeamCommand, { op: 
     if (await repo.addStaff(row)) return { ok: true };
     const profile = await repo.createProfile(c.email);
     await repo.addStaff(row);
-    const claim = newClaimToken(now);
-    await repo.createClaimToken({ tokenHash: claim.hash, spaceId: viewer.space.id, profileId: profile.id, expiresAt: claim.expiresAt, usedAt: null });
-    return { ok: true, claimToken: claim.token };
+    return { ok: true, claimToken: await issueClaimLink(repo, { spaceId: viewer.space.id, profileId: profile.id }, now) };
   } catch (err) {
     if (err instanceof ConstraintError && err.message === ALREADY_MEMBER) return invalid('That person is already on the team.');
     throw err;

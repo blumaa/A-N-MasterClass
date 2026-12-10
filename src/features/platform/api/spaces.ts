@@ -1,57 +1,60 @@
 // Platform admin DAL (G1): spaces, their owners and domains. The caller checks the platform admin
-// flag; RLS (is_platform_admin) checks it again.
-import { newClaimToken } from '@/lib/auth/claimToken';
+// flag; RLS (is_platform_admin) checks it again. Owner sign-in links: each new one cancels that
+// owner's older unused links for the space.
+import { replaceClaimLink } from '@/lib/auth/claimLinks';
 import type { Repo } from '@/lib/data/repo';
 import type { Space, SpaceDomain } from '@/lib/data/types';
+import { accountStatus, type AccountStatus } from '../accountStatus';
 import type { NewSpaceInput, SpacesCommand } from '../forms';
+import { spaceLinks, type SpaceLink } from './addresses';
 import { guarded, type PlatformResult } from './result';
 
-export type PlatformSpaceDetail = { space: Space; domains: SpaceDomain[]; owners: { email: string; displayName: string }[] };
+export type PlatformSpaceRow = SpaceLink & { owners: string[] };
+export type SpaceOwnerDetail = { profileId: string; email: string; displayName: string; status: AccountStatus };
+export type PlatformSpaceDetail = SpaceLink & { domains: SpaceDomain[]; owners: SpaceOwnerDetail[] };
 
 const NOT_FOUND: PlatformResult = { ok: false, error: 'not_found' };
 
-async function ownerClaim(repo: Repo, spaceId: string, profileId: string, now: Date): Promise<string> {
-  const claim = newClaimToken(now);
-  await repo.createClaimToken({ tokenHash: claim.hash, spaceId, profileId, expiresAt: claim.expiresAt, usedAt: null });
-  return claim.token;
-}
+const ownerLink = (repo: Repo, spaceId: string, profileId: string, now: Date) => replaceClaimLink(repo, { spaceId, profileId }, now);
 
-/** New draft space with its owner (existing account reused) and a claim link for the owner. */
+/** New draft space with its owner (existing account reused) and a sign-in link for the owner. */
 async function createSpaceWithOwner(repo: Repo, input: NewSpaceInput, now: Date): Promise<PlatformResult> {
   const space = await repo.createSpace({ slug: input.slug, name: input.name, isTest: input.isTest });
   const owner = (await repo.profileByEmail(input.ownerEmail)) ?? (await repo.createProfile(input.ownerEmail));
   await repo.addMember({ spaceId: space.id, profileId: owner.id, role: 'owner' });
   await repo.ensureSpaceProfile({ spaceId: space.id, profileId: owner.id, displayName: input.ownerName });
-  return { ok: true, slug: space.slug, claimToken: await ownerClaim(repo, space.id, owner.id, now) };
+  return { ok: true, slug: space.slug, claimToken: await ownerLink(repo, space.id, owner.id, now) };
 }
 
-async function firstOwnerClaim(repo: Repo, space: Space, now: Date): Promise<PlatformResult> {
-  const owner = (await repo.members(space.id)).find((m) => m.role === 'owner');
-  if (!owner) return NOT_FOUND;
-  return { ok: true, slug: space.slug, claimToken: await ownerClaim(repo, space.id, owner.profileId, now) };
+async function ownerLinkFor(repo: Repo, space: Space, profileId: string, now: Date): Promise<PlatformResult> {
+  const member = await repo.member(space.id, profileId);
+  if (member?.role !== 'owner') return NOT_FOUND;
+  return { ok: true, slug: space.slug, claimToken: await ownerLink(repo, space.id, profileId, now) };
 }
 
-async function removeDomain(repo: Repo, space: Space, host: string): Promise<PlatformResult> {
-  const own = (await repo.spaceDomains(space.id)).some((d) => d.host === host);
-  if (!own) return NOT_FOUND;
-  await repo.removeSpaceDomain(host);
-  return { ok: true, slug: space.slug };
-}
+const ownsDomain = async (repo: Repo, space: Space, host: string) => (await repo.spaceDomains(space.id)).some((d) => d.host === host);
 
 type SpaceCommand = Exclude<SpacesCommand, { op: 'create' }>;
 
 async function runOnSpace(repo: Repo, space: Space, command: SpaceCommand, now: Date): Promise<PlatformResult> {
+  const done: PlatformResult = { ok: true, slug: space.slug };
   switch (command.op) {
     case 'setStatus':
       await repo.updateSpace(space.id, { status: command.status });
-      return { ok: true, slug: space.slug };
+      return done;
     case 'addDomain':
       await repo.addSpaceDomain({ host: command.host, spaceId: space.id, isPrimary: command.isPrimary });
-      return { ok: true, slug: space.slug };
+      return done;
     case 'removeDomain':
-      return removeDomain(repo, space, command.host);
-    case 'ownerClaim':
-      return firstOwnerClaim(repo, space, now);
+      if (!(await ownsDomain(repo, space, command.host))) return NOT_FOUND;
+      await repo.removeSpaceDomain(command.host);
+      return done;
+    case 'makePrimary':
+      if (!(await ownsDomain(repo, space, command.host))) return NOT_FOUND;
+      await repo.setPrimaryDomain(command.host);
+      return done;
+    case 'ownerLink':
+      return ownerLinkFor(repo, space, command.profileId, now);
   }
 }
 
@@ -63,17 +66,38 @@ export function runPlatformCommand(repo: Repo, command: SpacesCommand, now: Date
   });
 }
 
-export const platformSpaces = (repo: Repo): Promise<Space[]> => repo.spaces();
+/** Every space with its address and owner emails. */
+export async function platformSpaces(repo: Repo, platformOrigin: string): Promise<PlatformSpaceRow[]> {
+  const [spaces, owners] = await Promise.all([repo.spaces(), repo.spaceOwners()]);
+  const links = await spaceLinks(repo, platformOrigin, spaces);
+  return links.map((link) => ({
+    ...link,
+    owners: owners.filter((o) => o.spaceId === link.space.id).map((o) => o.email),
+  }));
+}
 
-export async function platformSpace(repo: Repo, slug: string): Promise<PlatformSpaceDetail | null> {
+export async function platformSpace(repo: Repo, platformOrigin: string, slug: string, now: Date): Promise<PlatformSpaceDetail | null> {
   const space = await repo.spaceBySlug(slug);
   if (!space) return null;
-  const [domains, members, profiles] = await Promise.all([repo.spaceDomains(space.id), repo.members(space.id), repo.spaceProfiles(space.id)]);
+  const [links, domains, members, profiles] = await Promise.all([
+    spaceLinks(repo, platformOrigin, [space]),
+    repo.spaceDomains(space.id),
+    repo.members(space.id),
+    repo.spaceProfiles(space.id),
+  ]);
+  const ownerIds = members.filter((m) => m.role === 'owner').map((m) => m.profileId);
+  const [states, emails] = await Promise.all([
+    repo.accountStates(ownerIds, space.id),
+    Promise.all(ownerIds.map(async (id) => (await repo.profile(id))?.email ?? '')),
+  ]);
   const names = new Map(profiles.map((p) => [p.profileId, p.displayName]));
-  const owners = await Promise.all(
-    members
-      .filter((m) => m.role === 'owner')
-      .map(async (m) => ({ email: (await repo.profile(m.profileId))?.email ?? '', displayName: names.get(m.profileId) ?? '' })),
-  );
-  return { space, domains, owners };
+  const stateOf = new Map(states.map((s) => [s.profileId, s]));
+  const owners = ownerIds.map((profileId, i) => ({
+    profileId,
+    email: emails[i] ?? '',
+    displayName: names.get(profileId) ?? '',
+    status: accountStatus(stateOf.get(profileId), now),
+  }));
+  const link = links[0];
+  return link ? { ...link, domains, owners } : null;
 }

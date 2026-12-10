@@ -286,4 +286,15 @@ describe('platform tenancy', () => {
     await repo.removeSpaceDomain('FIDDLE.example');
     expect(await repo.spaceDomains('s1')).toEqual([]);
   });
+
+  it('swaps the primary domain within the space', async () => {
+    await repo.addSpaceDomain({ host: 'a.example', spaceId: 's1', isPrimary: true });
+    await repo.addSpaceDomain({ host: 'b.example', spaceId: 's1', isPrimary: false });
+    expect(await repo.setPrimaryDomain('B.example')).toBe(true);
+    expect((await repo.spaceDomains('s1')).map((d) => [d.host, d.isPrimary])).toEqual([
+      ['a.example', false],
+      ['b.example', true],
+    ]);
+    expect(await repo.setPrimaryDomain('nope.example')).toBe(false);
+  });
 });

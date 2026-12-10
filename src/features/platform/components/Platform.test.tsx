@@ -1,108 +1,199 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Profile } from '@/lib/data/types';
+import type { PlatformPerson, PlatformPersonRow } from '../api/people';
 import type { PlatformSpaceDetail } from '../api/spaces';
-import { ClaimLink } from './ClaimLink';
+import { AddPersonDialog } from './AddPersonDialog';
 import { CreatorSpaces, NewOwnSpaceForm } from './CreatorSpaces';
-import { PlatformPeople } from './PlatformPeople';
+import { NewSpaceForm } from './NewSpaceForm';
+import { PeopleTable } from './PeopleTable';
+import { PersonDetail } from './PersonDetail';
+import { LinkResult } from './SignInLink';
 import { SpaceDetail } from './SpaceDetail';
 import { SpacesTable } from './SpacesTable';
 
-vi.mock('../actions', () => ({ platformAction: vi.fn(), platformClaimAction: vi.fn(), platformPersonAction: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  platformAction: vi.fn(),
+  platformLinkAction: vi.fn(),
+  platformCreateOwnAction: vi.fn(),
+}));
+vi.mock('../actions', () => actions);
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const SPACE = { id: 's1', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true } as const;
+const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: false, isCreator: true });
+const NEEDS_LINK = { kind: 'needs_link' } as const;
 
-describe('platform admin UI', () => {
-  it('lists spaces with status, test flag and a link to each', () => {
-    render(<SpacesTable spaces={[{ space: SPACE, address: 'https://fiddle.vercel.app' }]} />);
+describe('spaces list', () => {
+  it('shows each space with owner, address, status and test flag, linked to its page', () => {
+    render(<SpacesTable spaces={[{ space: SPACE, address: 'https://fiddle.vercel.app', owners: ['ana@example.com'] }]} />);
     const row = screen.getByRole('row', { name: /Old-Time Fiddle/ });
     expect(within(row).getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/spaces/fiddle');
+    expect(within(row).getByText('ana@example.com')).toBeInTheDocument();
+    expect(within(row).getByText('fiddle.vercel.app')).toBeInTheDocument();
     expect(within(row).getByText('Draft')).toBeInTheDocument();
     expect(within(row).getByText('Test')).toBeInTheDocument();
-    expect(within(row).queryByText('Needs domain')).toBeNull();
   });
 
-  it('flags a space with no address yet', () => {
-    render(<SpacesTable spaces={[{ space: SPACE, address: null }]} />);
+  it('flags a space with no web address', () => {
+    render(<SpacesTable spaces={[{ space: SPACE, address: null, owners: [] }]} />);
     expect(within(screen.getByRole('row', { name: /Old-Time Fiddle/ })).getByText('Needs domain')).toBeInTheDocument();
   });
+});
 
-  it('explains a claim link that cannot be made without an address', () => {
-    render(<ClaimLink slug="fiddle" claimUrl={null} />);
-    expect(screen.queryByLabelText('Owner sign-in link')).toBeNull();
-    expect(screen.getByText(/no address yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Manage fiddle/ })).toHaveAttribute('href', '/spaces/fiddle');
+describe('sign-in link result', () => {
+  it('shows the link to copy', () => {
+    render(<LinkResult state={{ url: 'https://x.test/claim/abc' }} />);
+    expect(screen.getByLabelText('Sign-in link')).toHaveValue('https://x.test/claim/abc');
+    expect(screen.getByText(/Older sign-in links for them stop working/)).toBeInTheDocument();
   });
 
-  it('shows a claim link to copy and where to manage the space', () => {
-    render(<ClaimLink slug="fiddle" claimUrl="http://fiddle.localhost:3000/claim/abc" />);
-    expect(screen.getByLabelText('Owner sign-in link')).toHaveValue('http://fiddle.localhost:3000/claim/abc');
-    expect(screen.getByRole('link', { name: /Manage fiddle/ })).toHaveAttribute('href', '/spaces/fiddle');
+  it('explains why there is no link without a web address', () => {
+    render(<LinkResult state={{ slug: 'fiddle', url: null }} />);
+    expect(screen.queryByLabelText('Sign-in link')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(/no web address yet/);
+  });
+});
+
+describe('space page', () => {
+  const detail: PlatformSpaceDetail = {
+    space: SPACE,
+    address: 'https://fiddle.example.com',
+    domains: [
+      { host: 'fiddle.example.com', spaceId: 's1', isPrimary: true },
+      { host: 'old.example.com', spaceId: 's1', isPrimary: false },
+    ],
+    owners: [{ profileId: 'u1', email: 'ana@example.com', displayName: 'Ana', status: NEEDS_LINK }],
+  };
+
+  it('shows owners with sign-in status and a copy-link button', () => {
+    render(<SpaceDetail detail={detail} />);
+    const owner = screen.getByRole('listitem', { name: 'ana@example.com' });
+    expect(within(owner).getByText('Not signed in yet')).toBeInTheDocument();
+    expect(within(owner).getByRole('button', { name: 'Copy sign-in link' })).toBeInTheDocument();
   });
 
-  it('shows owners, domains with remove, status and the add-domain form', () => {
-    const detail: PlatformSpaceDetail = {
-      space: SPACE,
-      domains: [{ host: 'fiddle.example.com', spaceId: 's1', isPrimary: true }],
-      owners: [{ email: 'ana@example.com', displayName: 'Ana' }],
-    };
-    render(<SpaceDetail detail={detail} spaceUrl="http://fiddle.localhost:3000" />);
-    expect(screen.getByText(/ana@example.com/)).toBeInTheDocument();
-    expect(screen.getByText('fiddle.example.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(screen.getByRole('option', { name: 'Live' })).toHaveValue('live');
+  it('copies a fresh owner link in a dialog', async () => {
+    actions.platformLinkAction.mockResolvedValue({ slug: 'fiddle', url: 'https://fiddle.example.com/claim/t1' });
+    render(<SpaceDetail detail={detail} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy sign-in link' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sign-in link for ana@example.com' });
+    expect(within(dialog).getByLabelText('Sign-in link')).toHaveValue('https://fiddle.example.com/claim/t1');
+    const form = actions.platformLinkAction.mock.calls[0]?.[1] as FormData;
+    expect(Object.fromEntries(form)).toEqual({ op: 'ownerLink', slug: 'fiddle', profileId: 'u1' });
+  });
+
+  it('lets the admin make a domain primary or remove it, and add one', () => {
+    render(<SpaceDetail detail={detail} />);
+    const primary = screen.getByRole('listitem', { name: 'fiddle.example.com' });
+    expect(within(primary).getByText('Primary')).toBeInTheDocument();
+    expect(within(primary).queryByRole('button', { name: 'Make primary' })).toBeNull();
+    const extra = screen.getByRole('listitem', { name: 'old.example.com' });
+    expect(within(extra).getByRole('button', { name: 'Make primary' })).toBeInTheDocument();
+    expect(within(extra).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
     expect(screen.getByLabelText('Domain')).toBeRequired();
-    expect(screen.getByRole('link', { name: 'http://fiddle.localhost:3000' })).toHaveAttribute('href', 'http://fiddle.localhost:3000');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
+    expect(screen.getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'https://fiddle.example.com/studio');
   });
 
-  it('tells the admin to attach a domain when the space has no address', () => {
-    const detail: PlatformSpaceDetail = { space: SPACE, domains: [], owners: [] };
-    render(<SpaceDetail detail={detail} spaceUrl={null} />);
-    expect(screen.getByText(/No address yet/)).toBeInTheDocument();
+  it('without a web address: says so and offers no owner link', () => {
+    render(<SpaceDetail detail={{ ...detail, address: null, domains: [] }} />);
+    expect(screen.getByText(/No web address yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Use as' })).toHaveValue('true');
   });
+});
 
-  it('lists platform people with role, change and remove (not for yourself), and the add form', () => {
-    const people = [
-      { id: 'u1', email: 'me@example.com', isPlatformAdmin: true, isCreator: false },
-      { id: 'u2', email: 'bo@example.com', isPlatformAdmin: false, isCreator: true },
-    ];
-    render(<PlatformPeople people={people} viewerId="u1" />);
-    const mine = screen.getByRole('listitem', { name: 'me@example.com' });
+describe('new space (super admin)', () => {
+  it('ends with next steps and the owner link', async () => {
+    actions.platformLinkAction.mockResolvedValue({ slug: 'banjo', url: null });
+    render(<NewSpaceForm />);
+    fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
+    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
+    fireEvent.change(screen.getByLabelText('Owner name'), { target: { value: 'Bo' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
+    expect(await screen.findByRole('heading', { name: 'Space created' })).toBeInTheDocument();
+    expect(screen.getByText(/Connect a domain on the space page/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open space page' })).toHaveAttribute('href', '/spaces/banjo');
+    fireEvent.click(screen.getByRole('button', { name: 'Create another space' }));
+    expect(screen.getByLabelText('Space name')).toHaveValue('');
+  });
+});
+
+describe('people list', () => {
+  const people: PlatformPersonRow[] = [
+    { profile: { ...profile('u1', 'me@example.com'), isPlatformAdmin: true, isCreator: false }, role: 'admin', status: NEEDS_LINK, spaces: [] },
+    { profile: profile('u2', 'bo@example.com'), role: 'creator', status: NEEDS_LINK, spaces: [SPACE] },
+  ];
+
+  it('shows role, sign-in status, spaces owned and marks you', () => {
+    render(<PeopleTable people={people} viewerId="u1" />);
+    const mine = screen.getByRole('row', { name: /me@example.com/ });
     expect(within(mine).getByText('You')).toBeInTheDocument();
-    expect(within(mine).getByText('Super admin')).toBeInTheDocument();
-    expect(within(mine).queryByRole('button')).toBeNull();
-    const other = screen.getByRole('listitem', { name: 'bo@example.com' });
-    expect(within(other).getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
-    expect(within(other).getByRole('button', { name: 'Save role' })).toBeInTheDocument();
-    expect(within(other).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
-    const add = screen.getByRole('form', { name: 'Add person' });
-    expect(within(add).getByLabelText('Email')).toBeRequired();
-    expect(within(add).getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
-    expect(within(add).getByRole('button', { name: 'Add person' })).toBeInTheDocument();
+    const other = screen.getByRole('row', { name: /bo@example.com/ });
+    expect(within(other).getByRole('link', { name: 'bo@example.com' })).toHaveAttribute('href', '/people/u2');
+    expect(within(other).getByText('Creator')).toBeInTheDocument();
+    expect(within(other).getByText('Not signed in yet')).toBeInTheDocument();
+    expect(within(other).getByRole('button', { name: 'Actions for bo@example.com' })).toBeInTheDocument();
+  });
+});
+
+describe('add person', () => {
+  it('always ends with a sign-in link', async () => {
+    actions.platformLinkAction.mockResolvedValue({ url: 'https://p.test/claim/t2' });
+    render(<AddPersonDialog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add person' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add person' });
+    fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'new@example.com' } });
+    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
+    fireEvent.submit(within(dialog).getByRole('form', { name: 'Add person' }));
+    await waitFor(() => expect(within(dialog).getByLabelText('Sign-in link')).toHaveValue('https://p.test/claim/t2'));
+    expect(within(dialog).getByText(/new@example.com is added/)).toBeInTheDocument();
+  });
+});
+
+describe('person page', () => {
+  const person: PlatformPerson = { profile: profile('u2', 'bo@example.com'), role: 'creator', status: NEEDS_LINK, spaces: [SPACE] };
+
+  it('shows status with a copy-link button, role, owned spaces and remove', () => {
+    render(<PersonDetail person={person} isYou={false} />);
+    expect(screen.getByText(/has no working link/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy sign-in link' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
+    expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/spaces/fiddle');
+    expect(screen.getByRole('button', { name: 'Remove from platform' })).toBeInTheDocument();
+  });
+
+  it('your own page: no role change, link or remove', () => {
+    render(<PersonDetail person={person} isYou />);
+    expect(screen.getByText('You cannot change your own role.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove from platform' })).toBeNull();
+  });
+
+  it('no platform role: offers to add them back', () => {
+    render(<PersonDetail person={{ ...person, role: null }} isYou={false} />);
+    expect(screen.getByText('Has an account but no platform role.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
   });
 });
 
 describe('creator UI', () => {
   it('lists own spaces with status and an Open Studio link', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: 'http://fiddle.localhost:3000' }]} />);
-    const item = screen.getByRole('listitem', { name: 'Old-Time Fiddle' });
-    expect(within(item).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(within(item).getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'http://fiddle.localhost:3000/studio');
+    const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
+    expect(within(card).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
+    expect(within(card).getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'http://fiddle.localhost:3000/studio');
   });
 
   it('says the address is being set up instead of a dead Studio link', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: null }]} />);
-    const item = screen.getByRole('listitem', { name: 'Old-Time Fiddle' });
-    expect(within(item).queryByRole('link', { name: 'Open Studio' })).toBeNull();
-    expect(within(item).getByText('Address being set up')).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
+    expect(within(card).queryByRole('link', { name: 'Open Studio' })).toBeNull();
+    expect(within(card).getByText(/being set up/)).toBeInTheDocument();
   });
 
-  it('says when there are no spaces yet', () => {
-    render(<CreatorSpaces spaces={[]} />);
-    expect(screen.getByText('No spaces yet. Create your first one below.')).toBeInTheDocument();
-  });
-
-  it('asks for name, address and your name for a new space', () => {
+  it('asks for name, slug and your name for a new space', () => {
     render(<NewOwnSpaceForm />);
     expect(screen.getByLabelText('Space name')).toBeRequired();
     expect(screen.getByLabelText('Your name')).toBeRequired();
