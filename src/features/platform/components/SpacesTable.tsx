@@ -3,7 +3,7 @@
 import { AppLink } from '@/components/ui/links';
 import { Badge, DataTable, Inline } from '@/components/ui/mds';
 import type { Space } from '@/lib/data/types';
-import { platformSpaceHref } from '../paths';
+import { platformSpaceHref } from '@/lib/platformPaths';
 import { SPACE_STATUS_LABELS } from '../spaceStatus';
 
 export function SpacesTable({ spaces }: { spaces: Space[] }) {

@@ -1,6 +1,6 @@
 // Platform command result (G1): constraint errors become a user-facing invalid result.
 import type { CommandFailure } from '@/lib/data/commandResult';
-import { ConstraintError, HOST_TAKEN, ONE_PRIMARY_DOMAIN, SELF_ADMIN, SLUG_RESERVED } from '@/lib/data/errors';
+import { ConstraintError, HOST_TAKEN, ONE_PRIMARY_DOMAIN, SELF_ROLE, SLUG_RESERVED } from '@/lib/data/errors';
 
 /** slug: the space the command touched. claimToken: a fresh owner claim link token (create, ownerClaim). */
 export type PlatformResult = { ok: true; slug?: string; claimToken?: string } | CommandFailure;
@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
   [SLUG_RESERVED]: 'That address is reserved.',
   [HOST_TAKEN]: 'That domain is already attached to a space.',
   [ONE_PRIMARY_DOMAIN]: 'This space already has a primary domain. Remove it first.',
-  [SELF_ADMIN]: 'You cannot remove yourself.',
+  [SELF_ROLE]: 'You cannot change your own role.',
 };
 
 /** Constraint errors become a user-facing invalid result; anything else propagates. */

@@ -421,11 +421,12 @@ export function createCommerceRepo({ db, admin }: RepoCtx): CommerceRepo {
     },
     // consume_claim_token is one atomic UPDATE ... RETURNING. It judges expiry by the DB clock (now()),
     // so the `now` argument is not used here.
+    // spaceId null = platform link: consume_platform_claim_token takes only tokens with no space.
     async consumeClaimToken(spaceId, tokenHash) {
-      const { data, error } = await admin().rpc("consume_claim_token", {
-        target_space: spaceId,
-        hash: tokenHash,
-      });
+      const { data, error } =
+        spaceId === null
+          ? await admin().rpc("consume_platform_claim_token", { hash: tokenHash })
+          : await admin().rpc("consume_claim_token", { target_space: spaceId, hash: tokenHash });
       if (error) throw new Error(`[${error.code}] ${error.message}`);
       const row = data[0];
       return row ? toClaimToken(row) : null;

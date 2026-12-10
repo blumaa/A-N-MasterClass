@@ -469,21 +469,21 @@ export type Database = {
         Row: {
           expires_at: string
           profile_id: string
-          space_id: string
+          space_id: string | null
           token_hash: string
           used_at: string | null
         }
         Insert: {
           expires_at: string
           profile_id: string
-          space_id: string
+          space_id?: string | null
           token_hash: string
           used_at?: string | null
         }
         Update: {
           expires_at?: string
           profile_id?: string
-          space_id?: string
+          space_id?: string | null
           token_hash?: string
           used_at?: string | null
         }
@@ -2231,18 +2231,21 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          is_creator: boolean
           is_platform_admin: boolean
         }
         Insert: {
           created_at?: string
           email: string
           id: string
+          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Update: {
           created_at?: string
           email?: string
           id?: string
+          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Relationships: []
@@ -3405,7 +3408,7 @@ export type Database = {
         Returns: {
           expires_at: string
           profile_id: string
-          space_id: string
+          space_id: string | null
           token_hash: string
           used_at: string | null
         }[]
@@ -3415,6 +3418,26 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      consume_platform_claim_token: {
+        Args: { hash: string }
+        Returns: {
+          expires_at: string
+          profile_id: string
+          space_id: string | null
+          token_hash: string
+          used_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "claim_tokens"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      create_own_space: {
+        Args: { owner_name: string; space_name: string; space_slug: string }
+        Returns: string
       }
       default_group: { Args: { target_community: string }; Returns: string }
       erase_member_space: {
@@ -3479,6 +3502,7 @@ export type Database = {
       }
       is_dm_participant: { Args: { target_thread: string }; Returns: boolean }
       is_nav_items: { Args: { n: Json }; Returns: boolean }
+      is_creator: { Args: never; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       is_point_values: { Args: { v: Json }; Returns: boolean }
       is_site_sections: { Args: { s: Json }; Returns: boolean }
@@ -3693,8 +3717,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      set_platform_admin: {
-        Args: { admin_email: string; make_admin: boolean }
+      set_platform_role: {
+        Args: { new_role: string | null; person_email: string }
         Returns: string | null
       }
       set_session_event: {

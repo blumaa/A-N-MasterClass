@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newClaimToken } from '@/lib/auth/claimToken';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
-import { claimAccount } from './claim';
+import { claimAccount } from './claimAccount';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;

@@ -2,7 +2,7 @@
 // One-time owner sign-in link (G4) to copy and send by hand until transactional email exists.
 import { AppLink } from '@/components/ui/links';
 import { Field, Input, Stack, Text } from '@/components/ui/mds';
-import { platformSpaceHref } from '../paths';
+import { platformSpaceHref } from '@/lib/platformPaths';
 
 export function ClaimLink({ slug, claimUrl }: { slug: string; claimUrl: string }) {
   return (

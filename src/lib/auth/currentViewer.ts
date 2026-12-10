@@ -1,9 +1,8 @@
-// Viewer (and platform admin) for this request. Server only, deduped per request.
+// Viewer (and platform user) for this request. Server only, deduped per request.
 import 'server-only';
 import { cache } from 'react';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import type { Profile } from '@/lib/data/types';
-import { asPlatformAdmin } from './platformAdmin';
+import { asPlatformUser, type PlatformUser } from './platformUser';
 import { sessionProfileId } from './session';
 import { resolveViewer, type Viewer } from './viewer';
 
@@ -16,5 +15,5 @@ export const currentViewer = cache(
   async (spaceSlug: string): Promise<Viewer | null> => resolveViewer(getServiceRepo(), spaceSlug, await sessionProfileId()),
 );
 
-/** Signed-in platform admin on the platform host, else null. */
-export const currentPlatformAdmin = cache(async (): Promise<Profile | null> => asPlatformAdmin(getRepo(), await sessionProfileId()));
+/** Signed-in super admin or creator on the platform host, else null. */
+export const currentPlatformUser = cache(async (): Promise<PlatformUser | null> => asPlatformUser(getRepo(), await sessionProfileId()));

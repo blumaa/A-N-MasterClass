@@ -57,6 +57,7 @@ import type {
   Post,
   PostPhoto,
   Product,
+  PlatformRole,
   Profile,
   PushMute,
   PushSubscription,
@@ -241,14 +242,17 @@ export interface Repo {
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
-  /** Platform admins ordered by email. Empty unless the caller is one (RLS). */
-  platformAdmins(): Promise<Profile[]>;
+  /** Super admins and creators ordered by email. Empty unless the caller is a super admin (RLS). */
+  platformPeople(): Promise<Profile[]>;
   /**
-   * Turns the platform admin flag on/off for the account with this email (SQL set_platform_admin).
-   * Null = no account. ConstraintError(SELF_ADMIN) when actorId removes itself. Live DB uses
-   * auth.uid(), not actorId.
+   * Sets the platform role (null = none) of the account with this email (SQL set_platform_role).
+   * Null = no account. ConstraintError(SELF_ROLE) when actorId is that account. Live DB uses auth.uid(), not actorId.
    */
-  setPlatformAdmin(input: { email: string; on: boolean; actorId: string }): Promise<string | null>;
+  setPlatformRole(input: { email: string; role: PlatformRole | null; actorId: string }): Promise<string | null>;
+  /** Creator or super admin makes a draft space owned by actorId (SQL create_own_space). Returns the space id. */
+  createOwnSpace(input: { slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
+  /** Spaces the profile owns, ordered by name. */
+  ownedSpaces(profileId: string): Promise<Space[]>;
 
   // studio team (G15, staff.manage)
   /** Staff with name + email (SQL space_staff). Empty without staff.manage. */
@@ -440,8 +444,8 @@ export interface Repo {
   contacts(spaceId: string): Promise<Contact[]>;
   upsertContact(input: ContactUpsert): Promise<Contact>;
   createClaimToken(row: ClaimToken): Promise<void>;
-  /** Marks a valid (unused, unexpired, same space) token used and returns it; else null. Atomic in SQL. */
-  consumeClaimToken(spaceId: string, tokenHash: string, now: Date): Promise<ClaimToken | null>;
+  /** Marks a valid (unused, unexpired, same space; null = platform link) token used and returns it; else null. Atomic in SQL. */
+  consumeClaimToken(spaceId: string | null, tokenHash: string, now: Date): Promise<ClaimToken | null>;
 
   // community (G12): access groups, default first then by title
   accessGroups(communityId: string): Promise<AccessGroup[]>;

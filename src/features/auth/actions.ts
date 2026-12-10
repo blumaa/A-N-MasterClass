@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
 import { libraryHref, signInHref } from '@/lib/routes';
+import { platformHomeHref, platformSignInHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
 
 export type AuthFormState = { message: string } | null;
@@ -23,9 +24,9 @@ export async function signInAction(_prev: AuthFormState, form: FormData): Promis
   return signIn(form, libraryHref);
 }
 
-/** Platform host sign-in (platform admin, G1): lands on the space list. */
+/** Platform host sign-in (super admin or creator, G1): lands on the platform home. */
 export async function platformSignInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, '/');
+  return signIn(form, platformHomeHref);
 }
 
 export async function signOutAction(): Promise<void> {
@@ -33,11 +34,20 @@ export async function signOutAction(): Promise<void> {
   redirect('/');
 }
 
-export async function setPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  if (!(await sessionProfileId())) redirect(signInHref);
+async function savePassword(form: FormData, next: string, signIn: string): Promise<AuthFormState> {
+  if (!(await sessionProfileId())) redirect(signIn);
   const input = parseNewPassword(form);
   if (!input.ok) return { message: input.message };
   const result = await setPassword(input.password);
   if (!result.ok) return { message: result.message };
-  redirect(libraryHref);
+  redirect(next);
+}
+
+export async function setPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  return savePassword(form, libraryHref, signInHref);
+}
+
+/** Platform host (G1): after the platform sign-in link, lands on the platform home. */
+export async function platformSetPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  return savePassword(form, platformHomeHref, platformSignInHref);
 }

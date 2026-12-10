@@ -64,15 +64,31 @@ describe('parsePlatformCommand', () => {
     });
   });
 
-  it('reads adding and removing a platform admin by normalized email', () => {
-    expect(parsePlatformCommand(form({ op: 'addAdmin', email: ' Bo@Example.COM ' }))).toEqual({
+  it('reads adding a person with a role, changing and removing a role, by normalized email', () => {
+    expect(parsePlatformCommand(form({ op: 'addPerson', email: ' Bo@Example.COM ', role: 'creator' }))).toEqual({
       ok: true,
-      command: { op: 'addAdmin', email: 'bo@example.com' },
+      command: { op: 'addPerson', email: 'bo@example.com', role: 'creator' },
     });
-    expect(parsePlatformCommand(form({ op: 'removeAdmin', email: 'bo@example.com' }))).toEqual({
+    expect(parsePlatformCommand(form({ op: 'setRole', email: 'bo@example.com', role: 'admin' }))).toEqual({
       ok: true,
-      command: { op: 'removeAdmin', email: 'bo@example.com' },
+      command: { op: 'setRole', email: 'bo@example.com', role: 'admin' },
     });
-    expect(parsePlatformCommand(form({ op: 'addAdmin', email: 'nope' }))).toEqual({ ok: false, message: 'Enter their email.' });
+    expect(parsePlatformCommand(form({ op: 'setRole', email: 'bo@example.com', role: '' }))).toEqual({
+      ok: true,
+      command: { op: 'setRole', email: 'bo@example.com', role: null },
+    });
+    expect(parsePlatformCommand(form({ op: 'addPerson', email: 'nope', role: 'admin' }))).toEqual({ ok: false, message: 'Enter their email.' });
+    expect(parsePlatformCommand(form({ op: 'addPerson', email: 'bo@example.com', role: '' })).ok).toBe(false);
+  });
+
+  it('reads a creator space and its status', () => {
+    expect(parsePlatformCommand(form({ op: 'createOwn', name: 'Banjo Club', slug: '', ownerName: 'Bo' }))).toEqual({
+      ok: true,
+      command: { op: 'createOwn', name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Bo' },
+    });
+    expect(parsePlatformCommand(form({ op: 'setOwnStatus', slug: 'banjo-club', status: 'live' }))).toEqual({
+      ok: true,
+      command: { op: 'setOwnStatus', slug: 'banjo-club', status: 'live' },
+    });
   });
 });

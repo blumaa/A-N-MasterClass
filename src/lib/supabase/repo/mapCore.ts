@@ -37,6 +37,7 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
   id: r.id,
   email: r.email,
   isPlatformAdmin: r.is_platform_admin,
+  isCreator: r.is_creator,
 });
 
 export const toSpaceProfile = (r: Row<'space_profiles'>): SpaceProfile => ({

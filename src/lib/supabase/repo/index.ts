@@ -20,7 +20,7 @@ import { createSiteRepo } from './site';
 import { createSubscriptionRepo } from './subscription';
 import { createPeopleRepo } from './people';
 import { createTeamRepo } from './team';
-import { createPlatformAdminRepo } from './platformAdmins';
+import { createPlatformPeopleRepo } from './platformPeople';
 
 export type { RepoCtx };
 
@@ -43,7 +43,7 @@ export function createSupabaseRepo(ctx: RepoCtx): Repo {
     ...createCertificateRepo(ctx),
     ...createMemberDataRepo(ctx),
     ...createTeamRepo(ctx),
-    ...createPlatformAdminRepo(ctx),
+    ...createPlatformPeopleRepo(ctx),
     ...createPeopleRepo(ctx),
   };
 }

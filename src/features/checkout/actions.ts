@@ -13,7 +13,7 @@ import { PaymentProviderError } from '@/lib/payments/provider';
 import { spaceProvider } from '@/lib/payments/spaceProvider';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { completeCheckout, previewCoupon, startCheckout, type CouponPreview } from './api/checkout';
-import { claimAccount } from './api/claim';
+import { claimAccount } from '@/lib/auth/claimAccount';
 import type { FulfilResult } from './api/fulfil';
 import { activateSubscription, cancelOwnSubscription, type ActivateResult, type CancelOutcome } from './api/subscriptions';
 import { thanksPath } from './paths';

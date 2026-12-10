@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { platformSignInAction } from '@/features/auth/actions';
 import { AuthPanel } from '@/features/auth/components/AuthPanel';
 import { SignInForm } from '@/features/auth/components/SignInForm';
-import { platformHomeHref } from '@/features/platform/paths';
+import { platformHomeHref } from '@/lib/platformPaths';
 import { sessionProfileId } from '@/lib/auth/session';
 
 export const metadata: Metadata = { title: 'Sign in' };

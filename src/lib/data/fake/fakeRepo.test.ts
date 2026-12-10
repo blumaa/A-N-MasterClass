@@ -13,7 +13,7 @@ beforeEach(() => {
     { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
     { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
   );
-  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false });
+  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false, isCreator: false });
 });
 
 async function program(spaceId = 's1', slug = 'shibari-101') {

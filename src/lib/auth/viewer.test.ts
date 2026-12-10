@@ -67,7 +67,7 @@ describe('resolveViewer', () => {
 
 describe('canSeeSpace', () => {
   const space = { id: 's', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false } as const;
-  const student = { id: 'p', email: 'p@example.com', isPlatformAdmin: false };
+  const student = { id: 'p', email: 'p@example.com', isPlatformAdmin: false, isCreator: false };
   type Over = { space?: Viewer['space']; profile?: typeof student; role?: Role };
   const viewer = ({ space: sp = space, profile, role }: Over = {}): Viewer =>
     profile ? { space: sp, profile, role: role ?? null, displayName: 'P', avatarPath: null } : { space: sp, profile: null, role: null, displayName: null, avatarPath: null };
@@ -84,6 +84,6 @@ describe('canSeeSpace', () => {
 
   it('draft space: staff and platform admins get in', () => {
     expect(canSeeSpace(viewer({ profile: student, role: 'support' }))).toBe(true);
-    expect(canSeeSpace(viewer({ profile: { ...student, isPlatformAdmin: true } }))).toBe(true);
+    expect(canSeeSpace(viewer({ profile: { ...student, isPlatformAdmin: true, isCreator: false } }))).toBe(true);
   });
 });

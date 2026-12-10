@@ -18,3 +18,12 @@
   align-items: center;
   gap: var(--mds-space-3, 0.75rem);
 }
+
+.name {
+  min-width: 10rem;
+  font-weight: 600;
+}
+
+.actions {
+  margin-top: var(--mds-space-3, 0.75rem);
+}

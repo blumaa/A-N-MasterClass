@@ -26,7 +26,11 @@ export type Space = {
 /** A host attached to a space (G17). Host stored lowercase. */
 export type SpaceDomain = { host: string; spaceId: string; isPrimary: boolean };
 
-export type Profile = { id: string; email: string; isPlatformAdmin: boolean };
+/** isPlatformAdmin: super admin. isCreator: makes and runs own spaces. At most one is true (G1). */
+export type Profile = { id: string; email: string; isPlatformAdmin: boolean; isCreator: boolean };
+
+export const PLATFORM_ROLES = ['admin', 'creator'] as const;
+export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
 /** Per-space member profile (G2). avatarPath: object in the public `site` bucket (<space>/avatars/<profile>/<name>). */
 export type SpaceProfile = {
@@ -408,9 +412,10 @@ export type Contact = {
 };
 
 /** Single-use account claim link, 10 days (G4). Only the sha256 of the token is stored. */
+/** spaceId null: platform claim link (sign-in on the platform host). */
 export type ClaimToken = {
   tokenHash: string;
-  spaceId: string;
+  spaceId: string | null;
   profileId: string;
   expiresAt: Date;
   usedAt: Date | null;

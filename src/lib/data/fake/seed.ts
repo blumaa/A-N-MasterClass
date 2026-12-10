@@ -35,12 +35,12 @@ export function seedDb(now: Date = new Date()): Db {
     { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
   );
   db.profiles.push(
-    { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false },
-    { id: ids.natashaOwner, email: 'natasha@example.test', isPlatformAdmin: false },
-    { id: ids.assistant, email: 'assistant@example.test', isPlatformAdmin: false },
-    { id: ids.student, email: 'student@example.test', isPlatformAdmin: false },
+    { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
+    { id: ids.natashaOwner, email: 'natasha@example.test', isPlatformAdmin: false, isCreator: false },
+    { id: ids.assistant, email: 'assistant@example.test', isPlatformAdmin: false, isCreator: false },
+    { id: ids.student, email: 'student@example.test', isPlatformAdmin: false, isCreator: false },
     // Platform admin owns no space; signs in on the platform host only.
-    { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true },
+    { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true, isCreator: false },
   );
   db.spaceProfiles.push(
     { spaceId: ids.alexander, profileId: ids.alexanderOwner, displayName: 'Alexander', avatarPath: null, bio: null },

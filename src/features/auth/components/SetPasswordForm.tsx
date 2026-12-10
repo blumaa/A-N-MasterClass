@@ -2,12 +2,15 @@
 // Set or change the password of the signed-in account (after checkout or a claim link, G4).
 import { useActionState } from 'react';
 import { Button, Field, Input, Stack, Text } from '@/components/ui/mds';
-import { setPasswordAction } from '../actions';
+import type { AuthFormState } from '../actions';
 import { MIN_PASSWORD_LENGTH } from '../forms';
 import styles from './AuthForm.module.css';
 
-export function SetPasswordForm() {
-  const [state, action, pending] = useActionState(setPasswordAction, null);
+type SetPasswordAction = (prev: AuthFormState, form: FormData) => Promise<AuthFormState>;
+
+/** action: setPasswordAction on a space, platformSetPasswordAction on the platform host. */
+export function SetPasswordForm({ action: save }: { action: SetPasswordAction }) {
+  const [state, action, pending] = useActionState(save, null);
   return (
     <form action={action} className={styles.form}>
       <Stack gap="base">

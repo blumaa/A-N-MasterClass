@@ -1,0 +1,43 @@
+// Platform people part of the fake repo. Same rules as supabase/migrations/*_platform_people.sql
+// (set_platform_role, create_own_space). actorId stands in for auth.uid().
+import { ConstraintError, SELF_ROLE } from '../errors';
+import type { Repo } from '../repo';
+import type { Db } from './db';
+import { ensureNamed } from './fakePeopleRepo';
+import { insertSpace } from './fakeSpaces';
+
+type PlatformPeopleRepo = Pick<Repo, 'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'ownedSpaces'>;
+
+export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => string): PlatformPeopleRepo {
+  const profile = (profileId: string) => db.profiles.find((p) => p.id === profileId);
+  return {
+    platformPeople: async () =>
+      db.profiles
+        .filter((p) => p.isPlatformAdmin || p.isCreator)
+        .map((p) => ({ ...p }))
+        .sort((a, b) => a.email.localeCompare(b.email)),
+    async setPlatformRole({ email, role, actorId }) {
+      const row = db.profiles.find((p) => p.email === email.toLowerCase());
+      if (!row) return null;
+      if (row.id === actorId) throw new ConstraintError(SELF_ROLE);
+      row.isPlatformAdmin = role === 'admin';
+      row.isCreator = role === 'creator';
+      return row.id;
+    },
+    async createOwnSpace({ slug, name, ownerName, actorId }) {
+      const me = profile(actorId);
+      if (!me?.isCreator && !me?.isPlatformAdmin) throw new Error('creator required');
+      const space = insertSpace(db, id, { slug, name, isTest: false });
+      db.members.push({ spaceId: space.id, profileId: actorId, role: 'owner' });
+      ensureNamed(db, space.id, actorId, ownerName);
+      return space.id;
+    },
+    ownedSpaces: async (profileId) => {
+      const owned = new Set(db.members.filter((m) => m.profileId === profileId && m.role === 'owner').map((m) => m.spaceId));
+      return db.spaces
+        .filter((s) => owned.has(s.id))
+        .map((s) => ({ ...s }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+  };
+}

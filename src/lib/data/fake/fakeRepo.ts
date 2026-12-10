@@ -1,11 +1,10 @@
 // Repo over in-memory tables. Enforces the same constraints as the SQL schema
 // (unique slug, one active grant, vimeo id digits, cascades) so fakes fail like Postgres.
 import { isAvatarPath, isSiteImagePath } from '@/lib/storage/siteImages';
-import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/tenancy/slug';
-import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT, SLUG_RESERVED } from '../errors';
+import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
 import { grantIsActive } from '../grants';
 import type { Direction, Reorderable, Repo } from '../repo';
-import type { Grant, Module, Part, Product, Profile, Space, Step } from '../types';
+import type { Grant, Module, Part, Product, Profile, Step } from '../types';
 import { HEADER_DISPLAYS } from '../types';
 import type { Db } from './db';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
@@ -26,7 +25,8 @@ import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
 import { createFakePeopleRepo } from './fakePeopleRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
-import { createFakePlatformAdminRepo } from './fakePlatformAdminRepo';
+import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
+import { checkSlug, insertSpace } from './fakeSpaces';
 
 export type FakeRepo = Repo & { db: Db };
 
@@ -39,10 +39,6 @@ const VIMEO_ID = /^[0-9]+$/;
 function must<T>(row: T | undefined, what: string): T {
   if (!row) throw new Error(`${what} not found`);
   return row;
-}
-
-function checkSlug(slug: string): void {
-  if (!SLUG_PATTERN.test(slug)) throw new ConstraintError(`invalid slug: ${JSON.stringify(slug)}`);
 }
 
 
@@ -104,7 +100,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCertificateRepo(db, id),
     ...createFakeMemberData(db),
     ...createFakeTeamRepo(db),
-    ...createFakePlatformAdminRepo(db),
+    ...createFakePlatformPeopleRepo(db, id),
     ...createFakePeopleRepo(db),
 
     spaceBySlug: async (slug) => db.spaces.find((s) => s.slug === slug) ?? null,
@@ -123,7 +119,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     async createProfile(email) {
       const key = email.toLowerCase();
       if (db.profiles.some((p) => p.email === key)) throw new ConstraintError('email taken');
-      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false };
+      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false, isCreator: false };
       db.profiles.push(row);
       return row;
     },
@@ -144,12 +140,7 @@ export function createFakeRepo(db: Db): FakeRepo {
 
     spaces: async () => db.spaces.toSorted((a, b) => a.name.localeCompare(b.name)),
     async createSpace(input) {
-      checkSlug(input.slug);
-      if (RESERVED_SLUGS.includes(input.slug)) throw new ConstraintError(SLUG_RESERVED);
-      if (db.spaces.some((s) => s.slug === input.slug)) throw new ConstraintError('slug taken');
-      const row: Space = { id: id('space'), ...input, status: 'draft', locale: 'en' };
-      db.spaces.push(row);
-      return row;
+      return insertSpace(db, id, input);
     },
     async updateSpace(spaceId, patch) {
       const row = must(db.spaces.find((s) => s.id === spaceId), 'space');

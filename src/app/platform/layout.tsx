@@ -4,7 +4,7 @@ import { AppLink } from '@/components/ui/links';
 import { SubmitButton } from '@/components/SubmitButton/SubmitButton';
 import { Container } from '@/components/ui/mds';
 import { signOutAction } from '@/features/auth/actions';
-import { platformHomeHref } from '@/features/platform/paths';
+import { platformHomeHref } from '@/lib/platformPaths';
 import { sessionProfileId } from '@/lib/auth/session';
 import styles from './layout.module.css';
 
