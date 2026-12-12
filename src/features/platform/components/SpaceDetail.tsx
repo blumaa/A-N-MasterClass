@@ -117,7 +117,7 @@ export function SpaceDetail({ detail }: { detail: PlatformSpaceDetail }) {
         actions={address ? <OpenStudio slug={space.slug} /> : null}
         description={
           address ? (
-            <AppLink href={address}>{address.replace(/^https?:\/\//, '')}</AppLink>
+            <AppLink href={address} newTab>{address.replace(/^https?:\/\//, '')}</AppLink>
           ) : (
             'No web address yet. Connect a domain below.'
           )

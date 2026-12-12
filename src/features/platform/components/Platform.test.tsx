@@ -16,7 +16,6 @@ const actions = vi.hoisted(() => ({
   platformAction: vi.fn(),
   platformLinkAction: vi.fn(),
   platformCreateOwnAction: vi.fn(),
-  openStudioAction: vi.fn(),
 }));
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -94,14 +93,17 @@ describe('space page', () => {
     expect(within(extra).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
     expect(screen.getByLabelText('Domain')).toBeRequired();
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(screen.getByRole('button', { name: 'Open Studio' })).toBeInTheDocument();
+    const studio = screen.getByRole('link', { name: /^Open Studio/ });
+    expect(studio).toHaveAttribute('href', '/open-studio/fiddle');
+    expect(studio).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /^fiddle\.example\.com/ })).toHaveAttribute('target', '_blank');
   });
 
   it('without a web address: says so and offers no owner link', () => {
     render(<SpaceDetail detail={{ ...detail, address: null, domains: [] }} />);
     expect(screen.getByText(/No web address yet/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open Studio' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Open Studio/ })).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Use as' })).toHaveValue('true');
   });
 });
@@ -202,13 +204,15 @@ describe('creator UI', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: 'http://fiddle.localhost:3000' }]} />);
     const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
     expect(within(card).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(within(card).getByRole('button', { name: 'Open Studio' })).toBeInTheDocument();
+    const studio = within(card).getByRole('link', { name: /^Open Studio/ });
+    expect(studio).toHaveAttribute('href', '/open-studio/fiddle');
+    expect(studio).toHaveAttribute('target', '_blank');
   });
 
   it('says the address is being set up instead of a dead Studio link', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: null }]} />);
     const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
-    expect(within(card).queryByRole('button', { name: 'Open Studio' })).toBeNull();
+    expect(within(card).queryByRole('link', { name: /^Open Studio/ })).toBeNull();
     expect(within(card).getByText(/being set up/)).toBeInTheDocument();
   });
 

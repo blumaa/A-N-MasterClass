@@ -5,6 +5,8 @@ export const platformSpacesHref = '/spaces';
 export const platformSpaceHref = (slug: string): string => `/spaces/${encodeURIComponent(slug)}`;
 /** Outside /spaces so no space slug can shadow it. */
 export const platformNewSpaceHref = '/new-space';
+/** Studio of a space, signed in there (hand-off). A GET route, so it opens in a new tab. */
+export const platformOpenStudioHref = (slug: string): string => `/open-studio/${encodeURIComponent(slug)}`;
 export const platformPeopleHref = '/people';
 export const platformPersonHref = (id: string): string => `/people/${encodeURIComponent(id)}`;
 export const platformSignInHref = '/login';

@@ -3,18 +3,29 @@
 // boundary, so NextLink is bound here.
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
-import { Button, Icon, Link, ListItem, SideNavItem } from '@mond-design-system/react';
+import { Button, Icon, Link, ListItem, SideNavItem, VisuallyHidden } from '@mond-design-system/react';
 
 type Common = { href: string; children: ReactNode };
+
+/** Read after a new-tab link's text: a new tab is a context change a reader cannot see coming. */
+const NEW_TAB_LABEL = 'opens in new tab';
 
 export function AppLink({
   href,
   children,
   variant,
   current,
-}: Common & { variant?: 'inline' | 'standalone' | 'plain'; current?: boolean }) {
+  newTab,
+}: Common & { variant?: 'inline' | 'standalone' | 'plain'; current?: boolean; newTab?: boolean }) {
   return (
-    <Link as={NextLink} href={href} variant={variant} aria-current={current ? 'page' : undefined}>
+    <Link
+      as={NextLink}
+      href={href}
+      variant={variant}
+      aria-current={current ? 'page' : undefined}
+      external={newTab}
+      externalLabel={newTab ? NEW_TAB_LABEL : undefined}
+    >
       {children}
     </Link>
   );
@@ -30,6 +41,7 @@ export function ButtonLink({
   onMedia,
   download,
   current,
+  newTab,
 }: Common & {
   variant?: 'primary' | 'secondary' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
@@ -37,20 +49,25 @@ export function ButtonLink({
   download?: boolean;
   /** Marks the current page (tabs). */
   current?: boolean;
+  /** Opens in a new tab (plain <a>, like MDS Link `external`). */
+  newTab?: boolean;
 }) {
   // MDS types Button as a <button>; with `href` it renders an <a> and forwards the rest.
   const file = download ? { download: true } : {};
+  const tab = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
     <Button
-      as={download ? undefined : NextLink}
+      as={download || newTab ? undefined : NextLink}
       href={href}
       variant={variant}
       size={size}
       onMedia={onMedia}
       aria-current={current ? 'page' : undefined}
       {...file}
+      {...tab}
     >
       {children}
+      {newTab ? <VisuallyHidden> {NEW_TAB_LABEL}</VisuallyHidden> : null}
     </Button>
   );
 }

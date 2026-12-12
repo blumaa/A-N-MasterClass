@@ -12,13 +12,12 @@ import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
 import { claimPath } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
-import { studioHandoffUrl } from './api/handoff';
 import { runCreatorCommand } from './api/creator';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
 import { runPlatformCommand } from './api/spaces';
 import { parsePlatformCommand, type CreatorCommand, type PeopleCommand, type PlatformCommand } from './forms';
-import { platformClaimPath, platformPasswordHref, platformSignInHref, platformSpacesHref } from '@/lib/platformPaths';
+import { platformClaimPath, platformPasswordHref, platformSpacesHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
 /** A one-time sign-in link to copy (no email provider yet). slug: the space it signs into (none =
@@ -81,14 +80,4 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
   if (!profileId) redirect(`${platformClaimPath(token)}?error=1`);
   await startSession(profileId);
   redirect(platformPasswordHref);
-}
-
-/** Open Studio on a space, already signed in there (hand-off). Form post, not a link: only a click
- *  makes a token (no prefetch). The platform session decides who; the token signs in only them. */
-export async function openStudioAction(form: FormData): Promise<void> {
-  const user = await currentPlatformUser();
-  if (!user) redirect(platformSignInHref);
-  const origin = headersOrigin(await headers());
-  const url = await studioHandoffUrl(getRepo(), origin, String(form.get('slug') ?? ''), user.profile.id, new Date());
-  redirect(url ?? platformSpacesHref);
 }

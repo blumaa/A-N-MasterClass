@@ -1,12 +1,11 @@
-// Open Studio on a space, signed in there (hand-off): a form post to the platform, which redirects.
-import { SubmitButton } from '@/components/SubmitButton/SubmitButton';
-import { openStudioAction } from '../actions';
+// Open Studio on a space in a new tab, signed in there: the platform route hands the session over.
+import { ButtonLink } from '@/components/ui/links';
+import { platformOpenStudioHref } from '@/lib/platformPaths';
 
-export function OpenStudio({ slug, variant = 'primary' }: { slug: string; variant?: 'primary' | 'secondary' }) {
+export function OpenStudio({ slug }: { slug: string }) {
   return (
-    <form action={openStudioAction}>
-      <input type="hidden" name="slug" value={slug} />
-      <SubmitButton variant={variant}>Open Studio</SubmitButton>
-    </form>
+    <ButtonLink href={platformOpenStudioHref(slug)} newTab>
+      Open Studio
+    </ButtonLink>
   );
 }
