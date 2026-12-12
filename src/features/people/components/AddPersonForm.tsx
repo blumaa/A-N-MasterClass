@@ -1,6 +1,6 @@
 'use client';
 // Add a person with an offer. A new account gets a one-time sign-in link to send by hand (no email yet).
-import { useActionState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
 import { ClaimLinkResult } from '@/components/ClaimLink/ClaimLink';
 import { Button, Field, Input, Stack } from '@/components/ui/mds';
 import type { Offer } from '@/lib/data/types';
@@ -9,10 +9,10 @@ import { OfferSelect } from './OfferSelect';
 import styles from './People.module.css';
 
 export function AddPersonForm({ offers }: { offers: readonly Offer[] }) {
-  const [state, action, pending] = useActionState(addPersonAction, null);
+  const { state, pending, form } = useFormAction(addPersonAction, null, { resetWhen: (s) => s?.ok === true });
   return (
     <Stack gap="base">
-      <form action={action}>
+      <form {...form}>
         <Stack gap="base">
           <input type="hidden" name="op" value="add" />
           <div className={styles.row}>

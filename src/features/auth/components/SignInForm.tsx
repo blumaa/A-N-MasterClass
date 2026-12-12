@@ -1,6 +1,6 @@
 'use client';
 // Email + password sign-in. Errors come back from the Server Action; success redirects.
-import { useActionState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
 import { AppLink } from '@/components/ui/links';
 import { Button, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { signInAction, type AuthFormState } from '../actions';
@@ -14,9 +14,9 @@ type Props = {
 
 /** action: the sign-in Server Action; defaults to the space sign-in (lands on the library). */
 export function SignInForm({ action: signIn = signInAction, forgotHref }: Props) {
-  const [state, action, pending] = useActionState(signIn, null);
+  const { state, pending, form } = useFormAction(signIn, null);
   return (
-    <form action={action} className={styles.form}>
+    <form {...form} className={styles.form}>
       <Stack gap="base">
         <Field label="Email">
           <Input type="email" name="email" autoComplete="email" required />

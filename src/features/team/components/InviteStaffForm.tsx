@@ -1,6 +1,6 @@
 'use client';
 // Invite staff by email. A new account gets a one-time sign-in link to send by hand (no email yet).
-import { useActionState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
 import { ClaimLinkResult } from '@/components/ClaimLink/ClaimLink';
 import { Button, Field, Input, Select, Stack } from '@/components/ui/mds';
 import { inviteStaffAction } from '../actions';
@@ -9,10 +9,10 @@ import { ROLE_LABELS } from '../roleLabels';
 import styles from './Team.module.css';
 
 export function InviteStaffForm() {
-  const [state, action, pending] = useActionState(inviteStaffAction, null);
+  const { state, pending, form } = useFormAction(inviteStaffAction, null, { resetWhen: (s) => s?.ok === true });
   return (
     <Stack gap="base">
-      <form action={action}>
+      <form {...form}>
         <Stack gap="base">
           <input type="hidden" name="op" value="invite" />
           <div className={styles.row}>

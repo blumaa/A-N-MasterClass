@@ -22,12 +22,39 @@ describe('parsePlatformCommand', () => {
     expect(parsed.ok && parsed.command).toMatchObject({ slug: 'fiddle' });
   });
 
-  it('refuses a bad slug, a bad email or a missing owner name', () => {
-    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'Not ok' }))).toEqual({
+  it('tidies a typed slug: case, spaces and stray symbols', () => {
+    const parsed = parsePlatformCommand(form({ ...NEW_SPACE, slug: '  Old Time  Fiddle! ' }));
+    expect(parsed.ok && parsed.command).toMatchObject({ slug: 'old-time-fiddle' });
+  });
+
+  it('refuses a web address as slug, naming what to do instead', () => {
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'alexander-master-class.vercel.app' }))).toEqual({
       ok: false,
-      message: 'Use lowercase letters, digits and hyphens for the address (not www, staging, platform or api).',
+      message:
+        'Short name “alexander-master-class.vercel.app” is a web address. Use a short name like “alexander-master-class”; connect the domain on the space page after creating it.',
     });
-    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'platform' })).ok).toBe(false);
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'https://alexander.com/' })).ok).toBe(false);
+  });
+
+  it('refuses a reserved slug, naming it', () => {
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'platform' }))).toEqual({
+      ok: false,
+      message: 'Short name “platform” is reserved. Pick another.',
+    });
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: '', name: 'API' }))).toEqual({
+      ok: false,
+      message: 'Short name “api” is reserved. Pick another.',
+    });
+  });
+
+  it('refuses a missing slug when the name has no letters or digits', () => {
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: '', name: '!!!' }))).toEqual({
+      ok: false,
+      message: 'Add a short name: lowercase letters, digits and hyphens, like “old-time-fiddle”.',
+    });
+  });
+
+  it('refuses a bad email or a missing owner name', () => {
     expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerEmail: 'nope' }))).toEqual({ ok: false, message: 'Enter the owner’s email.' });
     expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerName: '' })).ok).toBe(false);
   });

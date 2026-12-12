@@ -2,7 +2,8 @@
 // Post / comment / chat box with @mentions. Posts the markup as `body`; clears once the server accepts.
 // With `files`, photos (posts) or one attachment (chat) ride along as hidden fields; a chat line
 // may be a file alone, a post still needs text.
-import { useActionState, useState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
+import { useState } from 'react';
 import { Button, Text } from '@mond-design-system/react';
 import type { ActionState, FormAction } from '@/components/ActionForm/ActionForm';
 import { MentionTextarea } from '@/components/mentions/MentionTextarea';
@@ -34,7 +35,7 @@ export function Composer({ action, fields, members, submit, label, placeholder, 
   const [value, setValue] = useState('');
   const [round, setRound] = useState(0);
   const [attached, setAttached] = useState(NO_FILES);
-  const [state, formAction, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+  const { state, pending, form } = useFormAction(async (prev: ActionState, form: FormData) => {
     onStop?.();
     const result = await action(prev, form);
     if (result === null) {
@@ -43,7 +44,7 @@ export function Composer({ action, fields, members, submit, label, placeholder, 
       onSent?.();
     }
     return result;
-  }, null);
+  }, null, { resetWhen: (s) => s === null });
   const fileOnly = files?.kind === 'attachment' && attached.ready > 0;
   const empty = value.trim() === '' && !fileOnly;
   const edit = (next: string) => {
@@ -52,7 +53,7 @@ export function Composer({ action, fields, members, submit, label, placeholder, 
     else onType?.();
   };
   return (
-    <form action={formAction} className={styles.stacked}>
+    <form {...form} className={styles.stacked}>
       {Object.entries(fields).map(([name, v]) => (
         <input key={name} type="hidden" name={name} value={v} />
       ))}

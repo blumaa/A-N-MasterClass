@@ -1,7 +1,8 @@
 'use client';
 // Brand colours (+ fonts for a space) with a live preview and the contrast proof.
 // The same check runs again in the DAL on save; here it only gives instant feedback.
-import { useActionState, useState, type CSSProperties } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
+import { useState, type CSSProperties } from 'react';
 import { Button, Card, CardBody, Field, Heading, Input, Select, Stack, Text, useToast } from '@/components/ui/mds';
 import { FONT_IDS, fontLabel, fontStack, type FontId } from '@/lib/fonts/catalog';
 import { BRAND_INPUTS, type BrandInput } from '@/tokens/brandInputs';
@@ -46,7 +47,7 @@ export function BrandingEditor(props: Props) {
 
 function Editor({ action, colors: initial, fonts: initialFonts, productId }: Props) {
   const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(async (prev: BrandingState, form: FormData) => {
+  const { state, pending, form } = useFormAction(async (prev: BrandingState, form: FormData) => {
     const next = await action(prev, form);
     if (next?.saved) toast({ title: next.message, tone: 'success' });
     return next;
@@ -65,7 +66,7 @@ function Editor({ action, colors: initial, fonts: initialFonts, productId }: Pro
 
   return (
     <div className={styles.layout}>
-      <form action={formAction} className={styles.form}>
+      <form {...form} className={styles.form}>
         {productId ? <input type="hidden" name="productId" value={productId} /> : null}
         <div className={styles.colors}>
           {BRAND_INPUTS.map((input) => (

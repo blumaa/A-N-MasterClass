@@ -120,6 +120,23 @@ describe('new space (super admin)', () => {
   });
 });
 
+describe('new space errors', () => {
+  it('keeps everything typed and shows the reason', async () => {
+    actions.platformLinkAction.mockResolvedValue({ message: 'Short name “x.vercel.app” is a web address.' });
+    render(<NewSpaceForm />);
+    fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
+    fireEvent.change(screen.getByLabelText('Short name (slug)'), { target: { value: 'x.vercel.app' } });
+    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
+    fireEvent.change(screen.getByLabelText('Owner name'), { target: { value: 'Bo' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/is a web address/);
+    expect(screen.getByLabelText('Space name')).toHaveValue('Banjo');
+    expect(screen.getByLabelText('Short name (slug)')).toHaveValue('x.vercel.app');
+    expect(screen.getByLabelText('Owner email')).toHaveValue('bo@example.com');
+    expect(screen.getByLabelText('Owner name')).toHaveValue('Bo');
+  });
+});
+
 describe('people list', () => {
   const people: PlatformPersonRow[] = [
     { profile: { ...profile('u1', 'me@example.com'), isPlatformAdmin: true, isCreator: false }, role: 'admin', status: NEEDS_LINK, spaces: [] },

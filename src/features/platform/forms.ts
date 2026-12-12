@@ -46,13 +46,20 @@ function readEmail(r: FormReader): string {
   return email;
 }
 
-/** Name plus address; a blank address comes from the name. */
+/** Name plus short name (slug). A blank slug comes from the name; a typed one is tidied
+ *  (case, spaces, symbols). A web address or reserved word is refused with what to do instead. */
 function nameAndSlug(r: FormReader): { name: string; slug: string } {
   const name = r.required('name');
-  const slug = r.raw('slug') || slugify(name);
-  if (!isValidSlug(slug)) {
-    throw new FormError('Use lowercase letters, digits and hyphens for the address (not www, staging, platform or api).');
+  const typed = (r.raw('slug') ?? '').trim();
+  if (/[./:]/.test(typed)) {
+    const suggestion = slugify(typed.replace(/^[a-z]+:\/\//i, '').split(/[./]/)[0] ?? '');
+    throw new FormError(
+      `Short name “${typed}” is a web address. Use a short name like “${suggestion || 'my-space'}”; connect the domain on the space page after creating it.`,
+    );
   }
+  const slug = slugify(typed || name);
+  if (!slug) throw new FormError('Add a short name: lowercase letters, digits and hyphens, like “old-time-fiddle”.');
+  if (!isValidSlug(slug)) throw new FormError(`Short name “${slug}” is reserved. Pick another.`);
   return { name, slug };
 }
 

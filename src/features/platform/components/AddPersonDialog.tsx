@@ -1,7 +1,8 @@
 'use client';
 // Add a platform person (G1): email + role. Always ends with a sign-in link to send (a new account
 // sets its password from it; an existing account can use it or its password).
-import { useActionState, useState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
+import { useState } from 'react';
 import { ChoiceSelect } from '@/components/fields/fields';
 import { Button, Field, Icon, Input, Modal, ModalBody, ModalFooter, ModalHeader, Stack, Text } from '@/components/ui/mds';
 import { PLATFORM_ROLES } from '@/lib/data/types';
@@ -12,7 +13,7 @@ import { LinkResult } from './SignInLink';
 type AddState = { email: string; result: LinkFormState };
 
 function AddPersonSteps({ onClose, onAnother }: { onClose: () => void; onAnother: () => void }) {
-  const [state, action, pending] = useActionState(
+  const { state, pending, form } = useFormAction(
     async (_prev: AddState | null, form: FormData): Promise<AddState> => ({
       email: String(form.get('email') ?? ''),
       result: await platformLinkAction(null, form),
@@ -38,7 +39,7 @@ function AddPersonSteps({ onClose, onAnother }: { onClose: () => void; onAnother
       </>
     );
   return (
-    <form action={action} aria-label="Add person">
+    <form {...form} aria-label="Add person">
       <input type="hidden" name="op" value="addPerson" />
       <ModalBody>
         <Stack gap="base">

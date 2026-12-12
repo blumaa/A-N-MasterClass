@@ -4,7 +4,9 @@
 // Errors show inline beside the inputs; success shows as a toast (returned message, else `done`).
 // `confirm` asks first in the MDS ConfirmDialog (never window.confirm): it stays busy until the action
 // settles and shows a failure inside the dialog.
-import { useActionState, useRef, useState, type FormEvent, type ReactNode } from 'react';
+// Typed input stays when the action fails; it clears after a success.
+import { useRef, useState, type ReactNode } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
 import { Button, ConfirmDialog, Icon, Text, useToast } from '@/components/ui/mds';
 import styles from './ActionForm.module.css';
 
@@ -35,16 +37,16 @@ export type ActionFormProps = {
 
 export function ActionForm({ action, fields, submit, children, confirm, variant, inline = false, icon, done }: ActionFormProps) {
   const { toast } = useToast();
-  const formRef = useRef<HTMLFormElement>(null);
   const [asking, setAsking] = useState(false);
   // Set while a confirmed submit runs: lets that submit through and tells the dialog how it ended.
   const settle = useRef<Settle | null>(null);
-  const [state, formAction, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+  const succeeded = (next: ActionState) => next === null || next.ok === true;
+  const { state, pending, form } = useFormAction(async (prev: ActionState, data: FormData) => {
     const pendingSettle = settle.current;
     settle.current = null;
     let next: ActionState;
     try {
-      next = await action(prev, form);
+      next = await action(prev, data);
     } catch (error) {
       // Redirects throw too; the dialog closes and the throw goes on to Next.
       pendingSettle?.resolve();
@@ -55,19 +57,21 @@ export function ActionForm({ action, fields, submit, children, confirm, variant,
     if (next && !next.ok) pendingSettle?.reject(new Error(next.message));
     else pendingSettle?.resolve();
     return next;
-  }, null);
-  const onSubmit = (event: FormEvent) => {
-    if (!confirm || settle.current) return;
-    event.preventDefault();
-    setAsking(true);
-  };
+  }, null, {
+    resetWhen: succeeded,
+    beforeSubmit: () => {
+      if (!confirm || settle.current) return true;
+      setAsking(true);
+      return false;
+    },
+  });
   const runConfirmed = () =>
     new Promise<void>((resolve, reject) => {
       settle.current = { resolve, reject };
-      formRef.current?.requestSubmit();
+      form.ref.current?.requestSubmit();
     });
   return (
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} className={inline ? styles.inline : styles.stacked}>
+    <form {...form} className={inline ? styles.inline : styles.stacked}>
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

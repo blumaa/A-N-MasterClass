@@ -12,6 +12,23 @@ describe('ActionForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('got p1');
   });
 
+  it('keeps typed input when the action fails, clears it on success', async () => {
+    const action = vi.fn(async (_prev: unknown, form: FormData) => (form.get('title') === 'bad' ? { message: 'Bad title' } : null));
+    render(
+      <ActionForm action={action} fields={{}} submit="Add">
+        <input name="title" aria-label="Title" />
+      </ActionForm>,
+    );
+    const title = screen.getByLabelText('Title');
+    fireEvent.change(title, { target: { value: 'bad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bad title');
+    expect(title).toHaveValue('bad');
+    fireEvent.change(title, { target: { value: 'good' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await vi.waitFor(() => expect(title).toHaveValue(''));
+  });
+
   it('shows a returned success message as a toast', async () => {
     const action = vi.fn(async () => ({ message: 'Thanks', ok: true as const }));
     render(<ActionForm action={action} fields={{}} submit="Send" />);

@@ -1,6 +1,7 @@
 'use client';
 // Post page: the author adds photos to a post (up to the post's 10). Starts over once saved.
-import { useActionState, useState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
+import { useState } from 'react';
 import type { ActionState, FormAction } from '@/components/ActionForm/ActionForm';
 import { Button, Text } from '@/components/ui/mds';
 import styles from '@/components/ActionForm/ActionForm.module.css';
@@ -11,13 +12,13 @@ type Props = { action: FormAction; postId: string; channelId: string; room: numb
 export function PhotoAdder({ action, postId, channelId, room }: Props) {
   const [round, setRound] = useState(0);
   const [files, setFiles] = useState<FilesState>({ ready: 0, busy: false });
-  const [state, formAction, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+  const { state, pending, form } = useFormAction(async (prev: ActionState, form: FormData) => {
     const result = await action(prev, form);
     if (result === null) setRound((n) => n + 1);
     return result;
-  }, null);
+  }, null, { resetWhen: (s) => s === null });
   return (
-    <form action={formAction} className={styles.stacked}>
+    <form {...form} className={styles.stacked}>
       <input type="hidden" name="op" value="addPostPhotos" />
       <input type="hidden" name="postId" value={postId} />
       <CommunityFiles key={round} kind="photo" target="channel" id={channelId} max={room} onChange={setFiles} />

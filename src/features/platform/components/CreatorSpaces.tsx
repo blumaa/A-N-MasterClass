@@ -48,7 +48,7 @@ export function NewOwnSpaceForm() {
           <Field label="Space name">
             <Input name="name" required />
           </Field>
-          <Field label="Short name (slug)" hint="Used in its web address. Blank = made from the name.">
+          <Field label="Short name (slug)" hint="Like “alexander”: lowercase letters, digits, hyphens. Not a domain (add that on the space page). Blank = made from the name.">
             <Input name="slug" />
           </Field>
           <Field label="Your name" hint="Shown to your members">

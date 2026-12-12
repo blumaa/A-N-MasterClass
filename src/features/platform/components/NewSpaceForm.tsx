@@ -1,7 +1,8 @@
 'use client';
 // Super admin: new space with its owner (G1). Ends on what to do next: send the owner their sign-in
 // link, connect a domain if the space has no web address, set it Live when ready.
-import { useActionState, useState } from 'react';
+import { useFormAction } from '@/components/forms/useFormAction';
+import { useState } from 'react';
 import { ButtonLink } from '@/components/ui/links';
 import { Button, Field, Heading, Input, Select, Stack } from '@/components/ui/mds';
 import { platformSpaceHref } from '@/lib/platformPaths';
@@ -38,10 +39,10 @@ function NextSteps({ created, onAnother }: { created: Created; onAnother: () => 
 }
 
 function Form({ onAnother }: { onAnother: () => void }) {
-  const [state, action, pending] = useActionState(platformLinkAction, null);
+  const { state, pending, form } = useFormAction(platformLinkAction, null);
   if (state && !('message' in state)) return <NextSteps created={state} onAnother={onAnother} />;
   return (
-    <form action={action} aria-label="New space">
+    <form {...form} aria-label="New space">
       <input type="hidden" name="op" value="create" />
       <Stack gap="loose">
         <Section title="Space">
@@ -49,7 +50,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
             <Field label="Space name">
               <Input name="name" required />
             </Field>
-            <Field label="Short name (slug)" hint="Used in its web address. Blank = made from the name.">
+            <Field label="Short name (slug)" hint="Like “alexander”: lowercase letters, digits, hyphens. Not a domain (add that on the space page). Blank = made from the name.">
               <Input name="slug" />
             </Field>
           </div>
