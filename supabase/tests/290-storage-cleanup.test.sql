@@ -144,8 +144,10 @@ insert into storage.objects (bucket_id, name, created_at) select v.bucket, v.nam
   ('resources', b || '/x/new.pdf', now() - interval '1 hour'),
   ('site', b || '/site/hero.png', now() - interval '2 days'),
   ('site', b || '/avatars/' || member || '/m.png', now() - interval '2 days')) as v(bucket, name, at);
-select is(public.storage_queue_orphans(), 1, 'one orphan queued');
-select results_eq($$ select bucket, path from public.storage_trash $$,
+-- Shared hosted project: real orphans may exist, so look only at this suite's space.
+select public.storage_queue_orphans();
+select is((select count(*)::int from public.storage_trash, ids where path like ids.b || '/%'), 1, 'one orphan queued');
+select results_eq($$ select bucket, path from public.storage_trash, ids where path like ids.b || '/%' $$,
   $$ select 'resources'::text, b || '/x/old.pdf' from ids $$, 'only the old unreferenced upload');
 
 select * from finish(true);

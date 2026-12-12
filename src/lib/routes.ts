@@ -16,3 +16,8 @@ export const setPasswordHref = '/settings/password';
 export const accountDataHref = '/settings/account/data.json';
 /** One-time claim link (G4): signs the owner of the token in on its space. */
 export const claimPath = (token: string): string => `/claim/${encodeURIComponent(token)}`;
+/** Sign-in page that returns to `next` (a path on this site) after signing in. */
+export const signInFor = (next: string): string => `${signInHref}?next=${encodeURIComponent(next)}`;
+/** A path on this site to return to, else null (never another host: no open redirect). */
+export const safeNext = (raw: FormDataEntryValue | string | string[] | null | undefined): string | null =>
+  typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : null;

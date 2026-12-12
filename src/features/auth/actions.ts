@@ -4,7 +4,7 @@
 import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
-import { libraryHref, signInHref } from '@/lib/routes';
+import { libraryHref, safeNext, signInHref } from '@/lib/routes';
 import { platformHomeHref, platformSignInHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
 
@@ -20,8 +20,9 @@ async function signIn(form: FormData, next: string): Promise<AuthFormState> {
   redirect(next);
 }
 
+/** Space sign-in: back to the page that sent them here (`next`), else the library. */
 export async function signInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, libraryHref);
+  return signIn(form, safeNext(form.get('next')) ?? libraryHref);
 }
 
 /** Platform host sign-in (super admin or creator, G1): lands on the platform home. */

@@ -10,13 +10,16 @@ type Props = {
   action?: (prev: AuthFormState, form: FormData) => Promise<AuthFormState>;
   /** Where "Forgot password?" goes; no link when absent. */
   forgotHref?: string;
+  /** Page to return to after signing in (checked again on the server). */
+  next?: string;
 };
 
 /** action: the sign-in Server Action; defaults to the space sign-in (lands on the library). */
-export function SignInForm({ action: signIn = signInAction, forgotHref }: Props) {
+export function SignInForm({ action: signIn = signInAction, forgotHref, next }: Props) {
   const { state, pending, form } = useFormAction(signIn, null);
   return (
     <form {...form} className={styles.form}>
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <Stack gap="base">
         <Field label="Email">
           <Input type="email" name="email" autoComplete="email" required />

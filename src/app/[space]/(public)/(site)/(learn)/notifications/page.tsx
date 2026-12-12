@@ -1,22 +1,24 @@
 // The viewer's notifications, newest first, with mark-all-read. Push settings: Settings > Notifications.
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ActionForm } from '@/components/ActionForm/ActionForm';
 import { ButtonLink } from '@/components/ui/links';
 import { Heading, Inline, Stack } from '@/components/ui/mds';
 import { markAllReadAction } from '@/features/community/actions';
+import { notificationsHref } from '@/features/community/paths';
 import { notificationFeed } from '@/features/community/api/notifications';
 import { NotificationList } from '@/features/community/components/NotificationList';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
-import { settingsNotificationsHref } from '@/lib/routes';
+import { settingsNotificationsHref, signInFor } from '@/lib/routes';
 import { notificationHref } from './notificationHref';
 
 export const metadata: Metadata = { title: 'Notifications' };
 
 export default async function NotificationsPage({ params }: PageProps<'/[space]/notifications'>) {
   const viewer = await currentViewer((await params).space);
-  if (!viewer?.profile) notFound();
+  if (!viewer) notFound();
+  if (!viewer.profile) redirect(signInFor(notificationsHref));
   const items = await notificationFeed(getRepo(), viewer);
   const linked = items.map((n) => ({ ...n, href: notificationHref(n.link) }));
   return (

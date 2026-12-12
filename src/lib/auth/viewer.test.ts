@@ -33,6 +33,12 @@ describe('resolveViewer', () => {
     expect((await resolveViewer(r, 'natasha', SEED_IDS.student))?.avatarPath).toBeNull();
   });
 
+  it('super admin acts as owner in every space (G1: sees and runs everything)', async () => {
+    for (const slug of ['alexander', 'natasha']) {
+      expect((await resolveViewer(repo(), slug, SEED_IDS.platformAdmin))?.role).toBe('owner');
+    }
+  });
+
   it('owner of one space is nobody special in the other', async () => {
     const v = await resolveViewer(repo(), 'natasha', SEED_IDS.alexanderOwner);
     expect(v?.role).toBeNull();

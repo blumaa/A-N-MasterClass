@@ -17,7 +17,8 @@ export async function resolveViewer(repo: Repo, spaceSlug: string, profileId: st
   return {
     space,
     profile,
-    role: member?.role ?? null,
+    // Super admin acts as owner in every space (G1); the DB role helpers do the same.
+    role: member?.role ?? (profile.isPlatformAdmin ? 'owner' : null),
     displayName: own?.displayName ?? profile.email,
     avatarPath: own?.avatarPath ?? null,
   };
