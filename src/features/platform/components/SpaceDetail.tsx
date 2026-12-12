@@ -7,12 +7,12 @@ import { AppLink } from '@/components/ui/links';
 import { Badge, Field, Input, Select, Stack, Text } from '@/components/ui/mds';
 import { SPACE_STATUSES } from '@/lib/data/types';
 import { platformPersonHref, platformSpacesHref } from '@/lib/platformPaths';
-import { studioHref } from '@/lib/routes';
 import { platformAction } from '../actions';
 import { accountStatusDetail } from '../accountStatus';
 import type { PlatformSpaceDetail } from '../api/spaces';
 import { SPACE_STATUS_HINTS, SPACE_STATUS_LABELS, SPACE_STATUS_TONES } from '../spaceStatus';
 import { AccountStatusBadge } from './AccountStatusBadge';
+import { OpenStudio } from './OpenStudio';
 import { Section } from './Section';
 import { SignInLinkButton } from './SignInLink';
 import styles from './Platform.module.css';
@@ -114,11 +114,10 @@ export function SpaceDetail({ detail }: { detail: PlatformSpaceDetail }) {
             {space.isTest ? <Badge>Test</Badge> : null}
           </>
         }
+        actions={address ? <OpenStudio slug={space.slug} /> : null}
         description={
           address ? (
-            <>
-              <AppLink href={address}>{address.replace(/^https?:\/\//, '')}</AppLink> · <AppLink href={address + studioHref}>Open Studio</AppLink>
-            </>
+            <AppLink href={address}>{address.replace(/^https?:\/\//, '')}</AppLink>
           ) : (
             'No web address yet. Connect a domain below.'
           )

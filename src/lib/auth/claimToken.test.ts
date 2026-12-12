@@ -12,4 +12,9 @@ describe('claim tokens', () => {
     expect(CLAIM_TTL_DAYS).toBe(10);
     expect(newClaimToken(now).token).not.toBe(a.token);
   });
+
+  it('takes a shorter life when asked (hand-off)', () => {
+    const now = new Date('2026-11-10T00:00:00Z');
+    expect(newClaimToken(now, 60_000).expiresAt).toEqual(new Date('2026-11-10T00:01:00Z'));
+  });
 });

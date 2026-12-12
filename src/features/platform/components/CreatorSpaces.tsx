@@ -3,13 +3,12 @@
 // address), and the form for a new space.
 import { ActionForm } from '@/components/ActionForm/ActionForm';
 import { ChoiceSelect } from '@/components/fields/fields';
-import { ButtonLink } from '@/components/ui/links';
 import { Badge, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { SPACE_STATUSES } from '@/lib/data/types';
-import { studioHref } from '@/lib/routes';
 import { platformAction, platformCreateOwnAction } from '../actions';
 import type { SpaceLink } from '../api/addresses';
 import { SPACE_STATUS_HINTS, SPACE_STATUS_LABELS, SPACE_STATUS_TONES } from '../spaceStatus';
+import { OpenStudio } from './OpenStudio';
 import { Section } from './Section';
 import styles from './Platform.module.css';
 
@@ -29,7 +28,7 @@ export function CreatorSpaces({ spaces }: { spaces: SpaceLink[] }) {
                 </Text>
               )}
             </div>
-            {address ? <ButtonLink href={address + studioHref}>Open Studio</ButtonLink> : null}
+            {address ? <OpenStudio slug={space.slug} /> : null}
           </div>
           <ActionForm action={platformAction} done="Status saved" fields={{ op: 'setOwnStatus', slug: space.slug }} submit="Save status" inline>
             <ChoiceSelect name="status" label="Status" value={space.status} options={SPACE_STATUSES} labels={SPACE_STATUS_LABELS} />

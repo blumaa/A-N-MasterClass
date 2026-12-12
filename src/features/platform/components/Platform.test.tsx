@@ -16,6 +16,7 @@ const actions = vi.hoisted(() => ({
   platformAction: vi.fn(),
   platformLinkAction: vi.fn(),
   platformCreateOwnAction: vi.fn(),
+  openStudioAction: vi.fn(),
 }));
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -93,13 +94,14 @@ describe('space page', () => {
     expect(within(extra).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
     expect(screen.getByLabelText('Domain')).toBeRequired();
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(screen.getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'https://fiddle.example.com/studio');
+    expect(screen.getByRole('button', { name: 'Open Studio' })).toBeInTheDocument();
   });
 
   it('without a web address: says so and offers no owner link', () => {
     render(<SpaceDetail detail={{ ...detail, address: null, domains: [] }} />);
     expect(screen.getByText(/No web address yet/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Studio' })).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Use as' })).toHaveValue('true');
   });
 });
@@ -196,17 +198,17 @@ describe('person page', () => {
 });
 
 describe('creator UI', () => {
-  it('lists own spaces with status and an Open Studio link', () => {
+  it('lists own spaces with status and an Open Studio button', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: 'http://fiddle.localhost:3000' }]} />);
     const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
     expect(within(card).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    expect(within(card).getByRole('link', { name: 'Open Studio' })).toHaveAttribute('href', 'http://fiddle.localhost:3000/studio');
+    expect(within(card).getByRole('button', { name: 'Open Studio' })).toBeInTheDocument();
   });
 
   it('says the address is being set up instead of a dead Studio link', () => {
     render(<CreatorSpaces spaces={[{ space: SPACE, address: null }]} />);
     const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
-    expect(within(card).queryByRole('link', { name: 'Open Studio' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Open Studio' })).toBeNull();
     expect(within(card).getByText(/being set up/)).toBeInTheDocument();
   });
 

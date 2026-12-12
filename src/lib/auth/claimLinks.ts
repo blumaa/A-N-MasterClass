@@ -7,8 +7,8 @@ import { newClaimToken } from './claimToken';
 type ClaimScope = { spaceId: string | null; profileId: string };
 
 /** Returns the raw token for the link; only its hash is stored. */
-export async function issueClaimLink(repo: Pick<Repo, 'createClaimToken'>, scope: ClaimScope, now: Date): Promise<string> {
-  const claim = newClaimToken(now);
+export async function issueClaimLink(repo: Pick<Repo, 'createClaimToken'>, scope: ClaimScope, now: Date, ttlMs?: number): Promise<string> {
+  const claim = newClaimToken(now, ttlMs);
   await repo.createClaimToken({ tokenHash: claim.hash, ...scope, expiresAt: claim.expiresAt, usedAt: null });
   return claim.token;
 }
