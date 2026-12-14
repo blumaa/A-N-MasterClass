@@ -114,6 +114,9 @@ export type Step = {
 export const PART_KINDS = ['video', 'text', 'download', 'image', 'embed', 'quiz'] as const;
 export type PartKind = (typeof PART_KINDS)[number];
 
+/** Image description for screen readers. SQL: parts_alt_text check. */
+export const PART_ALT_MAX = 500;
+
 export type Part = {
   id: string;
   stepId: string;
@@ -122,9 +125,13 @@ export type Part = {
   position: number;
   /** Rich text (TipTap document); null when blank. */
   text: Doc | null;
+  /** Vimeo video ref: "<id>" or "<id>/<hash>" (unlisted). See src/lib/video/vimeo.ts. */
   vimeoId: string | null;
   aspect: number | null;
+  /** Download parts: the file. Image parts: the picture. Bucket `resources`, program folder. */
   filePath: string | null;
+  /** Image parts: description for screen readers. */
+  altText: string | null;
   /** Bytes as the browser reported at upload (download parts). */
   fileSize: number | null;
   /** Quiz pass mark in percent, 1..100. Null: any attempt passes. */

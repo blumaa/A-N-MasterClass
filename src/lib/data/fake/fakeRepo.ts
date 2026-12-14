@@ -1,11 +1,11 @@
 // Repo over in-memory tables. Enforces the same constraints as the SQL schema
 // (unique slug, one active grant, vimeo id digits, cascades) so fakes fail like Postgres.
 import { isAvatarPath, isSiteImagePath } from '@/lib/storage/siteImages';
-import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
+import { ALREADY_MEMBER, ALT_TEXT_TOO_LONG, INVALID_VIMEO_REF, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
 import { grantIsActive } from '../grants';
 import type { Direction, Reorderable, Repo } from '../repo';
 import type { Grant, Module, Part, Product, Profile, Step } from '../types';
-import { HEADER_DISPLAYS } from '../types';
+import { HEADER_DISPLAYS, PART_ALT_MAX } from '../types';
 import type { Db } from './db';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
 import { createFakeChatRepo, DEFAULT_GROUP_TITLE } from './fakeChatRepo';
@@ -27,6 +27,7 @@ import { createFakePeopleRepo } from './fakePeopleRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
 import { checkSlug, insertSpace } from './fakeSpaces';
+import { VIMEO_REF } from '@/lib/video/vimeo';
 
 export type FakeRepo = Repo & { db: Db };
 
@@ -34,7 +35,6 @@ type Positioned = { id: string; position: number };
 
 const byPosition = <T extends Positioned>(rows: T[]): T[] => rows.toSorted((a, b) => a.position - b.position);
 const nextPosition = (rows: Positioned[]): number => rows.reduce((max, r) => Math.max(max, r.position + 1), 0);
-const VIMEO_ID = /^[0-9]+$/;
 
 function must<T>(row: T | undefined, what: string): T {
   if (!row) throw new Error(`${what} not found`);
@@ -284,6 +284,7 @@ export function createFakeRepo(db: Db): FakeRepo {
         aspect: null,
         filePath: null,
         fileSize: null,
+        altText: null,
         passPercent: null,
         position: nextPosition(db.parts.filter((p) => p.stepId === input.stepId)),
       };
@@ -291,8 +292,9 @@ export function createFakeRepo(db: Db): FakeRepo {
       return row;
     },
     async updatePart(pid, patch) {
-      if (patch.vimeoId != null && !VIMEO_ID.test(patch.vimeoId)) throw new ConstraintError('vimeo id must be digits');
+      if (patch.vimeoId != null && !VIMEO_REF.test(patch.vimeoId)) throw new ConstraintError(INVALID_VIMEO_REF);
       if (patch.fileSize != null && patch.fileSize < 0) throw new ConstraintError('file size >= 0');
+      if (patch.altText != null && patch.altText.length > PART_ALT_MAX) throw new ConstraintError(ALT_TEXT_TOO_LONG);
       if (patch.passPercent != null && !(patch.passPercent >= 1 && patch.passPercent <= 100)) {
         throw new ConstraintError(QUIZ_PASS_PERCENT);
       }

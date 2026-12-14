@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { completeStep, partDownload, stepOpen, stepView } from './step';
+import { completeStep, partFile, stepOpen, stepView } from './step';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;
@@ -81,9 +81,9 @@ describe('stepOpen', () => {
   });
 });
 
-describe('partDownload', () => {
+describe('partFile', () => {
   const get = async (who: string | null, stepId = 'step-safety', partId = 'part-safety-pdf') =>
-    partDownload(repo, await as(who), 'shibari-101', stepId, partId, NOW);
+    partFile(repo, await as(who), 'shibari-101', stepId, partId, NOW);
 
   it('gives the path + save-as name when the viewer can read the step', async () => {
     expect(await get(SEED_IDS.student)).toEqual({ path: 'shibari-101/safety.pdf', name: 'Safety checklist (PDF).pdf' });
@@ -97,7 +97,14 @@ describe('partDownload', () => {
     expect(await get(SEED_IDS.student, 'step-single-column', locked.id)).toBeNull();
   });
 
-  it('refuses a part of another step, a non-download part and an empty download part', async () => {
+  it('gives an image part without a save-as name (shown inline)', async () => {
+    const image = await repo.createPart({ stepId: 'step-safety', kind: 'image' });
+    await repo.updatePart(image.id, { filePath: 'shibari-101/tie.jpg' });
+    expect(await get(SEED_IDS.student, 'step-safety', image.id)).toEqual({ path: 'shibari-101/tie.jpg' });
+    expect(await get(null, 'step-safety', image.id)).toBeNull();
+  });
+
+  it('refuses a part of another step, a part without a file and an empty download part', async () => {
     expect(await get(SEED_IDS.student, 'step-intro', 'part-safety-pdf')).toBeNull();
     expect(await get(SEED_IDS.student, 'step-safety', 'part-safety-text')).toBeNull();
     await repo.updatePart('part-safety-pdf', { filePath: null });

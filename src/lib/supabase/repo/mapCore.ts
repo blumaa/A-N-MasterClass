@@ -112,6 +112,7 @@ export const toPart = (r: Row<'parts'>): Part => ({
   aspect: r.aspect,
   filePath: r.file_path,
   fileSize: r.file_size,
+  altText: r.alt_text,
   passPercent: r.pass_percent,
 });
 

@@ -3,7 +3,8 @@
 // Everything lives in one is_test space + auth users that afterAll deletes.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConstraintError, FILE_OUTSIDE_FOLDER } from '@/lib/data/errors';
+import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER } from '@/lib/data/errors';
+import { PART_ALT_MAX } from '@/lib/data/types';
 import { fromPlainText } from '@/lib/doc/doc';
 import { FONT_IDS } from '@/lib/fonts/catalog';
 import { DEFAULT_BRAND } from '@/tokens/resolveBrand';
@@ -170,6 +171,11 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       expect((await repo.updatePart(text.id, { text: fromPlainText('Hello') })).text).toEqual(fromPlainText('Hello'));
       expect((await repo.updatePart(video.id, { vimeoId: '123456' })).vimeoId).toBe('123456');
       await expect(repo.updatePart(video.id, { vimeoId: 'abc' })).rejects.toBeInstanceOf(ConstraintError);
+      expect((await repo.updatePart(video.id, { vimeoId: '123456/abc0' })).vimeoId).toBe('123456/abc0');
+      const image = await repo.createPart({ stepId: s1.id, kind: 'image' });
+      expect((await repo.updatePart(image.id, { altText: 'A rope harness' })).altText).toBe('A rope harness');
+      await expect(repo.updatePart(image.id, { altText: 'x'.repeat(PART_ALT_MAX + 1) })).rejects.toThrow(ALT_TEXT_TOO_LONG);
+      await repo.deletePart(image.id);
       expect(await repo.updatePart(text.id, { filePath: 'x/y/z.pdf', fileSize: 42 })).toMatchObject({ filePath: 'x/y/z.pdf', fileSize: 42 });
       await expect(repo.updatePart(text.id, { fileSize: -1 })).rejects.toBeInstanceOf(ConstraintError);
 

@@ -2,7 +2,7 @@
 // the generic Studio editor, the server-side validation and the stored JSON shape.
 // Stored in pages.draft / pages.published (jsonb).
 import { isSiteImagePath } from '@/lib/storage/siteImages';
-import { vimeoIdOf } from '@/lib/video/vimeo';
+import { vimeoRefOf } from '@/lib/video/vimeo';
 
 export const SECTION_KINDS = [
   'hero',
@@ -207,7 +207,7 @@ function readFields(
     } else if (spec.type === 'href' && !isSafeHref(value)) {
       throw new Invalid(`${where}${spec.label} must start with / or https://.`);
     } else if (spec.type === 'vimeo') {
-      const id = vimeoIdOf(value);
+      const id = vimeoRefOf(value);
       if (!id) throw new Invalid(`${where}${spec.label}: paste a Vimeo link or video id.`);
       value = id;
     } else if (spec.type === 'image' && !isSiteImagePath(value, spaceId)) {

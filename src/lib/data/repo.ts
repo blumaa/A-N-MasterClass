@@ -97,7 +97,7 @@ export type NewStep = Pick<Step, 'moduleId' | 'title'>;
 export type StepPatch = Partial<Pick<Step, 'title' | 'description' | 'status'>>;
 export type NewPart = Pick<Part, 'stepId' | 'kind'>;
 export type PartPatch = Partial<
-  Pick<Part, 'title' | 'text' | 'vimeoId' | 'aspect' | 'filePath' | 'fileSize' | 'passPercent'>
+  Pick<Part, 'title' | 'text' | 'vimeoId' | 'aspect' | 'filePath' | 'fileSize' | 'altText' | 'passPercent'>
 >;
 /** questionId null: new question at the end. Options replace the old ones in order. */
 export type QuizQuestionInput = {

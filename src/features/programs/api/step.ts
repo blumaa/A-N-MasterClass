@@ -58,17 +58,20 @@ export async function stepOpen(repo: Repo, viewer: Viewer, stepId: string, now: 
  * Storage path + save-as name of a download part, or null unless the viewer may read its step
  * (same rule as the step page: stepView gives parts only for an open step; RLS can_read_step again).
  */
-export async function partDownload(
+/** File of a download or image part. `name` = save-as name (downloads); none = shown inline (images). */
+export async function partFile(
   repo: Repo,
   viewer: Viewer,
   programSlug: string,
   stepId: string,
   partId: string,
   now: Date,
-): Promise<{ path: string; name: string } | null> {
+): Promise<{ path: string; name?: string } | null> {
   const view = await stepView(repo, viewer, programSlug, stepId, now);
   const part = view?.parts.find((p) => p.id === partId);
-  if (part?.kind !== 'download' || !part.filePath) return null;
+  if (!part?.filePath) return null;
+  if (part.kind === 'image') return { path: part.filePath };
+  if (part.kind !== 'download') return null;
   return { path: part.filePath, name: downloadName(part.title ?? 'Download', part.filePath) };
 }
 

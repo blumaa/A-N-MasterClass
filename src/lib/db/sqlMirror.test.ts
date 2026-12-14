@@ -33,6 +33,7 @@ import {
   REPEAT_EVERY_MAX,
   REPEAT_FREQS,
   REPORT_STATUSES,
+  PART_ALT_MAX,
 } from '@/lib/data/types';
 import { FONT_IDS } from '@/lib/fonts/catalog';
 import { SECTION_KINDS } from '@/lib/site/sections';
@@ -40,6 +41,7 @@ import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, POST_PHOTOS_MAX } from '@/lib/st
 import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/tenancy/slug';
 import { EMOJI_MAX_LENGTH } from '@/lib/text/emoji';
 import { BRAND_INPUTS } from '@/tokens/brandInputs';
+import { VIMEO_REF } from '@/lib/video/vimeo';
 
 const MIGRATIONS = join(process.cwd(), 'supabase/migrations');
 const sql = readdirSync(MIGRATIONS)
@@ -272,5 +274,17 @@ describe('SQL mirrors: meetups', () => {
   it('repeat limits equal REPEAT_EVERY_MAX and REPEAT_COUNT_MAX', () => {
     expect(sql).toContain(`repeat_every between 1 and ${REPEAT_EVERY_MAX}`);
     expect(sql).toContain(`repeat_count between 1 and ${REPEAT_COUNT_MAX}`);
+  });
+});
+
+describe('SQL mirrors: Vimeo refs and lesson images', () => {
+  const pattern = VIMEO_REF.source.replaceAll('\\/', '/');
+  it.each(['parts_vimeo_ref', 'meetups_replay', 'meetup_occurrences_replay'])('%s check equals VIMEO_REF', (name) => {
+    const checks = [...sql.matchAll(new RegExp(`${name} check \\(\\w+ ~ '([^']+)'\\)`, 'g'))];
+    expect(checks.at(-1)?.[1]).toBe(pattern);
+  });
+
+  it('parts alt_text length equals PART_ALT_MAX', () => {
+    expect(sql).toContain(`char_length(alt_text) <= ${PART_ALT_MAX}`);
   });
 });

@@ -145,6 +145,7 @@ export function seedDb(now: Date = new Date()): Db {
     aspect: null,
     filePath: null,
     fileSize: null,
+    altText: null,
     passPercent: null,
     ...extra,
   });

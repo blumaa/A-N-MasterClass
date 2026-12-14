@@ -1,5 +1,6 @@
-// Content blocks of an open step (G6). Video = Vimeo by id (G9). Download = plain anchor (full
+// Content blocks of an open step (G6). Video = Vimeo by ref (G9). Download = plain anchor (full
 // navigation) to the route that checks step access and redirects to a short-lived signed URL.
+// Image = <img> loading from that same route.
 // Quiz = questions without the key (G26).
 import { Heading, Link, Stack, Text } from '@/components/ui/mds';
 import { DocBody } from '@/components/DocBody/DocBody';
@@ -36,6 +37,14 @@ function PartBlock({ part, programSlug, quizzes }: { part: Part; programSlug: st
       ) : null;
     case 'download':
       return part.filePath ? <DownloadBlock part={part} filePath={part.filePath} programSlug={programSlug} /> : null;
+    case 'image':
+      return part.filePath ? (
+        <figure className={styles.image}>
+          {/* Signed redirect to private storage: no next/image optimiser in between. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={partFileHref(programSlug, part.stepId, part.id)} alt={part.altText ?? ''} loading="lazy" className={styles.picture} />
+        </figure>
+      ) : null;
     case 'quiz': {
       const quiz = quizzes[part.id];
       return quiz ? (

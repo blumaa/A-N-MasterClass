@@ -9,3 +9,6 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   embed: 'Embed',
   quiz: 'Quiz',
 };
+
+/** Kinds offered by "Add block": each has an editor (PartEditor) and a player view (StepParts). Embed has neither yet. */
+export const ADDABLE_PART_KINDS = ['video', 'text', 'image', 'download', 'quiz'] as const satisfies readonly PartKind[];

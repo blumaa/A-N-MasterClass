@@ -2,8 +2,7 @@
 import { Field, Heading, Input, Stack, Textarea } from '@/components/ui/mds';
 import { BackLink, ButtonLink } from '@/components/ui/links';
 import { ChoiceSelect } from '@/components/fields/fields';
-import { PART_KINDS } from '@/lib/data/types';
-import { PART_KIND_LABELS } from '../partKinds';
+import { ADDABLE_PART_KINDS, PART_KIND_LABELS } from '../partKinds';
 import type { CurriculumStep, EditorQuestion } from '../api/curriculum';
 import { studioProgramHref } from '../paths';
 import { CommandForm } from './CommandForm';
@@ -15,10 +14,12 @@ type Props = {
   programSlug: string;
   step: CurriculumStep;
   previewHref: string;
+  /** Member route of a part's file (image preview). */
+  partFileHref: (partId: string) => string;
   quizzes: Record<string, EditorQuestion[]>;
 };
 
-export function StepEditor({ programId, programSlug, step, previewHref, quizzes }: Props) {
+export function StepEditor({ programId, programSlug, step, previewHref, partFileHref, quizzes }: Props) {
   const back = studioProgramHref(programSlug);
   return (
     <Stack gap="loose">
@@ -45,6 +46,7 @@ export function StepEditor({ programId, programSlug, step, previewHref, quizzes 
         <PartEditor
           key={part.id}
           programId={programId}
+          fileHref={partFileHref(part.id)}
           part={part}
           first={i === 0}
           last={i === step.parts.length - 1}
@@ -52,7 +54,7 @@ export function StepEditor({ programId, programSlug, step, previewHref, quizzes 
         />
       ))}
       <CommandForm inline fields={{ op: 'createPart', stepId: step.id }} submit="Add block" variant="primary">
-        <ChoiceSelect name="kind" label="Block type" value="text" options={PART_KINDS} labels={PART_KIND_LABELS} />
+        <ChoiceSelect name="kind" label="Block type" value="text" options={ADDABLE_PART_KINDS} labels={PART_KIND_LABELS} />
       </CommandForm>
 
       <CommandForm

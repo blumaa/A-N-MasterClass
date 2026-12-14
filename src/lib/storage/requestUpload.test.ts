@@ -4,6 +4,7 @@ import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { EPISODE_MAX_BYTES } from '@/lib/data/types';
 import { createFakeFileStore } from './fileStore';
+import { SITE_IMAGE_MAX_BYTES } from './siteImages';
 import { requestUpload, type UploadRequest } from './requestUpload';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -34,6 +35,15 @@ describe('requestUpload', () => {
     });
     expect(await ask({ ...PDF, productId: SEED_IDS.program, kind: 'program' }, SEED_IDS.student)).toMatchObject({ ok: false });
     expect(await ask({ ...PDF, productId: SEED_IDS.program })).toMatchObject({ ok: false });
+  });
+
+  it('signs a lesson image into the program folder, images only', async () => {
+    const JPG: UploadRequest = { productId: SEED_IDS.program, kind: 'lessonImage', fileName: 'Tie.JPG', sizeBytes: 900 };
+    expect(await ask(JPG)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/${SEED_IDS.program}/u1-tie.jpg` });
+    expect(await ask({ ...JPG, fileName: 'notes.pdf' })).toEqual({ ok: false, message: 'Use a JPG, PNG or WebP image.' });
+    expect(await ask({ ...JPG, sizeBytes: SITE_IMAGE_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
+    expect(await ask({ ...JPG, productId: SEED_IDS.downloads })).toMatchObject({ ok: false });
+    expect(await ask(JPG, SEED_IDS.student)).toMatchObject({ ok: false });
   });
 
   it('refuses viewers without products.edit', async () => {

@@ -59,6 +59,24 @@ describe('commandFromForm', () => {
     });
   });
 
+  it('keeps the unlisted hash of a Vimeo link', () => {
+    expect(commandFromForm(form({ op: 'updatePart', partId: 'p', video: 'https://vimeo.com/76979871/abcdef0123' }))).toEqual({
+      ok: true,
+      command: { op: 'updatePart', partId: 'p', patch: { vimeoId: '76979871/abcdef0123' } },
+    });
+  });
+
+  it('reads an image: path without size, description; blank description clears it', () => {
+    expect(commandFromForm(form({ op: 'updatePart', partId: 'p', filePath: 's/p/a.jpg', altText: 'A tie' }))).toEqual({
+      ok: true,
+      command: { op: 'updatePart', partId: 'p', patch: { filePath: 's/p/a.jpg', fileSize: null, altText: 'A tie' } },
+    });
+    expect(commandFromForm(form({ op: 'updatePart', partId: 'p', altText: '' }))).toEqual({
+      ok: true,
+      command: { op: 'updatePart', partId: 'p', patch: { altText: null } },
+    });
+  });
+
   it('reads an uploaded file path + size; blank path clears both', () => {
     expect(commandFromForm(form({ op: 'updatePart', partId: 'p', filePath: 's/p/a.pdf', fileSize: '1200' }))).toEqual({
       ok: true,

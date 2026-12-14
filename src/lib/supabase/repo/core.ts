@@ -403,6 +403,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
               aspect: patch.aspect,
               file_path: patch.filePath,
               file_size: patch.fileSize,
+              alt_text: patch.altText,
               pass_percent: patch.passPercent,
             }),
           )

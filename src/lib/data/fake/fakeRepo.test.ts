@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeRepo, type FakeRepo } from './fakeRepo';
 import { emptyDb } from './db';
-import { ConstraintError, FILE_OUTSIDE_FOLDER } from '../errors';
+import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER } from '../errors';
+import { PART_ALT_MAX } from '../types';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
@@ -97,6 +98,17 @@ describe('tree', () => {
     const s = await repo.createStep({ moduleId: m.id, title: 'S' });
     const part = await repo.createPart({ stepId: s.id, kind: 'video' });
     await expect(repo.updatePart(part.id, { vimeoId: 'abc' })).rejects.toThrow(/vimeo/);
+    expect((await repo.updatePart(part.id, { vimeoId: '123/abc0' })).vimeoId).toBe('123/abc0');
+  });
+
+  it('keeps image alt text up to PART_ALT_MAX (parts_alt_text check)', async () => {
+    const p = await program();
+    const m = await repo.createModule({ programId: p.id, title: 'M' });
+    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
+    const part = await repo.createPart({ stepId: s.id, kind: 'image' });
+    expect(part.altText).toBeNull();
+    expect((await repo.updatePart(part.id, { altText: 'A rope harness' })).altText).toBe('A rope harness');
+    await expect(repo.updatePart(part.id, { altText: 'x'.repeat(PART_ALT_MAX + 1) })).rejects.toThrow(ALT_TEXT_TOO_LONG);
   });
 
   it('replaces a part on update (rows read earlier keep their values) and checks file size', async () => {

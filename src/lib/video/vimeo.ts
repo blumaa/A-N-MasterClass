@@ -1,18 +1,37 @@
-/* Video lives on Vimeo (G9): a media row carries the video id, never a URL. */
+/* Video lives on Vimeo (G9): a row carries a video ref, never a URL.
+ * Ref = "<id>" or "<id>/<hash>". Unlisted videos need the hash: the player refuses them without it. */
 
 export const VIMEO_PLAYER = 'https://player.vimeo.com/video/';
 
 const HOSTS = new Set(['vimeo.com', 'www.vimeo.com', 'player.vimeo.com']);
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const BARE_ID = /^\d+$/;
+/** Same pattern as the SQL checks (parts, meetups, meetup_occurrences). */
+export const VIMEO_REF = /^[0-9]+(?:\/[0-9a-f]+)?$/;
+const HASH = /^[0-9a-f]+$/i;
 
-// The share link, the unlisted link with its hash, the player link, the manage link.
-const PATHS = [/^\/(\d+)(?:\/[0-9a-f]+)?\/?$/i, /^\/video\/(\d+)/, /^\/manage\/videos\/(\d+)/];
+// The share link, the unlisted link with its hash, the player link (?h=hash), the manage link.
+const SHARE = /^\/(\d+)(?:\/([0-9a-f]+))?\/?$/i;
+const PLAYER = /^\/video\/(\d+)/;
+const MANAGE = /^\/manage\/videos\/(\d+)/;
 
-/* The video id inside whatever the admin pasted, or null when it is not a Vimeo link. */
-export function vimeoIdOf(typed: string): string | null {
+const ref = (id: string, hash: string | null | undefined): string => (hash ? `${id}/${hash.toLowerCase()}` : id);
+
+function refOfUrl(url: URL): string | null {
+  const share = SHARE.exec(url.pathname);
+  if (share?.[1]) return ref(share[1], share[2]);
+  const player = PLAYER.exec(url.pathname);
+  if (player?.[1]) {
+    const hash = url.searchParams.get('h');
+    if (hash !== null && !HASH.test(hash)) return null;
+    return ref(player[1], hash);
+  }
+  return MANAGE.exec(url.pathname)?.[1] ?? null;
+}
+
+/* The video ref inside whatever the admin pasted (link or ref), or null when it is not a Vimeo video. */
+export function vimeoRefOf(typed: string): string | null {
   const trimmed = typed.trim();
-  if (BARE_ID.test(trimmed)) return trimmed;
+  if (VIMEO_REF.test(trimmed.toLowerCase())) return trimmed.toLowerCase();
 
   let url: URL;
   try {
@@ -20,17 +39,14 @@ export function vimeoIdOf(typed: string): string | null {
   } catch {
     return null;
   }
-  if (!HOSTS.has(url.hostname)) return null;
-
-  for (const path of PATHS) {
-    const match = path.exec(url.pathname);
-    if (match?.[1]) return match[1];
-  }
-  return null;
+  return HOSTS.has(url.hostname) ? refOfUrl(url) : null;
 }
 
-/* dnt=1: Vimeo keeps no session or analytics on the reader (privacy). */
-export const vimeoPlayerUrl = (id: string): string => `${VIMEO_PLAYER}${id}?dnt=1`;
+/* dnt=1: Vimeo keeps no session or analytics on the reader (privacy). h = unlisted hash. */
+export function vimeoPlayerUrl(videoRef: string): string {
+  const [id, hash] = videoRef.split('/');
+  return `${VIMEO_PLAYER}${id}?${hash ? `h=${hash}&` : ''}dnt=1`;
+}
 
 const OEMBED = 'https://vimeo.com/api/oembed.json';
 

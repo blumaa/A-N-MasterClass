@@ -1,19 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchVimeoMeta, vimeoIdOf, VimeoRefusal, vimeoPlayerUrl } from './vimeo';
+import { fetchVimeoMeta, vimeoRefOf, VimeoRefusal, vimeoPlayerUrl } from './vimeo';
 
-describe('vimeoIdOf', () => {
+describe('vimeoRefOf', () => {
   it.each([
     ['https://vimeo.com/76979871', '76979871'],
     ['vimeo.com/76979871', '76979871'],
     ['https://www.vimeo.com/76979871/', '76979871'],
     ['https://vimeo.com/76979871?share=copy', '76979871'],
-    ['https://vimeo.com/76979871/abcdef0123', '76979871'],
-    ['https://player.vimeo.com/video/76979871?h=abc', '76979871'],
+    ['https://vimeo.com/76979871/abcdef0123', '76979871/abcdef0123'],
+    ['https://vimeo.com/76979871/abcdef0123?share=copy', '76979871/abcdef0123'],
+    ['https://player.vimeo.com/video/76979871?h=abc', '76979871/abc'],
+    ['https://player.vimeo.com/video/76979871', '76979871'],
+    ['76979871/abcdef0123', '76979871/abcdef0123'],
+    ['https://vimeo.com/76979871/ABCDEF0123', '76979871/abcdef0123'],
     ['https://vimeo.com/manage/videos/76979871', '76979871'],
     ['https://vimeo.com/manage/videos/76979871/privacy', '76979871'],
     ['  76979871  ', '76979871'],
-  ])('reads the id out of %s', (typed, id) => {
-    expect(vimeoIdOf(typed)).toBe(id);
+  ])('reads the video (and unlisted hash) out of %s', (typed, ref) => {
+    expect(vimeoRefOf(typed)).toBe(ref);
   });
 
   it.each([
@@ -25,14 +29,20 @@ describe('vimeoIdOf', () => {
     'https://vimeo.com.evil.test/76979871',
     'not a link',
     'https://vimeo.com/abc',
+    'https://player.vimeo.com/video/76979871?h=x"y',
+    '76979871/xyz',
   ])('refuses %s', (typed) => {
-    expect(vimeoIdOf(typed)).toBeNull();
+    expect(vimeoRefOf(typed)).toBeNull();
   });
 });
 
 describe('vimeoPlayerUrl', () => {
   it('is the player, with tracking off', () => {
     expect(vimeoPlayerUrl('76979871')).toBe('https://player.vimeo.com/video/76979871?dnt=1');
+  });
+
+  it('passes the unlisted hash, else Vimeo refuses to play', () => {
+    expect(vimeoPlayerUrl('76979871/abcdef0123')).toBe('https://player.vimeo.com/video/76979871?h=abcdef0123&dnt=1');
   });
 });
 

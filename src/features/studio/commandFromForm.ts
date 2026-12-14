@@ -5,7 +5,7 @@ import { FormError, formReader, optional, parseForm, type FormReader as Reader }
 import { coverField, field, flag, readWhole, titleAndSlug } from '@/lib/forms/commands';
 import { PART_KINDS, PUBLISH_STATUSES, type PartKind } from '@/lib/data/types';
 import { quizOptionsOf } from '@/lib/programs/quiz';
-import { vimeoIdOf } from '@/lib/video/vimeo';
+import { vimeoRefOf } from '@/lib/video/vimeo';
 import { parseDoc } from '@/lib/doc/doc';
 import type { CurriculumCommand } from './api/curriculum';
 
@@ -30,16 +30,17 @@ function asPercent(v: string): number {
   return Number(v);
 }
 function asVimeoId(v: string): string {
-  const id = vimeoIdOf(v);
+  const id = vimeoRefOf(v);
   if (!id) throw new FormError('Paste a Vimeo link or video id.');
   return id;
 }
 
-// Upload field (FileUpload): path + size travel together; a blank path clears both.
+// Upload field: path + size travel together; a blank path clears both. Images (ImageUpload) send no size.
 function fileFields(r: Reader) {
   const path = r.raw('filePath');
   if (path === undefined) return {};
-  return path === '' ? { filePath: null, fileSize: null } : { filePath: path, fileSize: readWhole(r, 'fileSize', 'file size') };
+  if (path === '') return { filePath: null, fileSize: null };
+  return { filePath: path, fileSize: r.raw('fileSize') === undefined ? null : readWhole(r, 'fileSize', 'file size') };
 }
 
 function statusField(r: Reader) {
@@ -94,6 +95,7 @@ const PARSERS: Record<CurriculumCommand['op'], (r: Reader) => CurriculumCommand>
         ...optional(r, 'title', asText),
         ...optional(r, 'text', parseDoc),
         ...fileFields(r),
+        ...optional(r, 'altText', asText),
         ...optional(r, 'passPercent', asPercent),
         ...(video === undefined ? {} : { vimeoId: video === '' ? null : asVimeoId(video) }),
       },

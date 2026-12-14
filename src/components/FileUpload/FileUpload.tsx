@@ -37,9 +37,9 @@ const LABELS = {
 const baseName = (path: string) => path.split('/').at(-1) ?? path;
 
 function hint(kind: UploadKind): string {
-  const { maxBytes, accept } = UPLOAD_RULES[kind];
-  const size = `Up to ${formatBytes(maxBytes)}`;
-  return accept ? `MP3 only. ${size}.` : `${size}.`;
+  const { maxBytes, types } = UPLOAD_RULES[kind];
+  const size = `Up to ${formatBytes(maxBytes)}.`;
+  return types ? `${types}. ${size}` : size;
 }
 
 export function FileUpload({ productId, kind, label, pathName, sizeName, current }: FileUploadProps) {

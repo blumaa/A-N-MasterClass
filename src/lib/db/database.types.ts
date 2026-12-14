@@ -1820,6 +1820,7 @@ export type Database = {
       }
       parts: {
         Row: {
+          alt_text: string | null
           aspect: number | null
           body: Json | null
           created_at: string
@@ -1836,6 +1837,7 @@ export type Database = {
           vimeo_id: string | null
         }
         Insert: {
+          alt_text?: string | null
           aspect?: number | null
           body?: Json | null
           created_at?: string
@@ -1852,6 +1854,7 @@ export type Database = {
           vimeo_id?: string | null
         }
         Update: {
+          alt_text?: string | null
           aspect?: number | null
           body?: Json | null
           created_at?: string

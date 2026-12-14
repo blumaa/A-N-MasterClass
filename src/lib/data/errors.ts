@@ -37,6 +37,8 @@ export const QUIZ_PROMPT = 'question required';
 export const QUIZ_OPTION_LABEL = 'answer required';
 export const QUIZ_EMPTY = 'quiz has no questions';
 export const QUIZ_PASS_PERCENT = 'pass mark must be 1 to 100';
+export const INVALID_VIMEO_REF = 'vimeo video ref is not valid';
+export const ALT_TEXT_TOO_LONG = 'Image description is too long (max 500 characters).';
 
 // Certificate texts (G26), shared by the fake repo and constraintMessages.
 export const CERTIFICATES_OFF = 'certificates are off for this program';

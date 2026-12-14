@@ -3,6 +3,7 @@
 // sources must say the same thing. Names: supabase/migrations. Unknown names keep Postgres' text.
 import {
   ALREADY_MEMBER,
+  ALT_TEXT_TOO_LONG,
   ALREADY_REPORTED,
   ATTACHMENT_INCOMPLETE,
   CERTIFICATE_NEEDS_NAME,
@@ -18,6 +19,7 @@ import {
   FILE_IN_USE,
   FILE_OUTSIDE_FOLDER,
   HOST_TAKEN,
+  INVALID_VIMEO_REF,
   INVALID_PUSH_SUBSCRIPTION,
   INVALID_REPEAT,
   OCCURRENCE_MISSING,
@@ -78,7 +80,8 @@ const BY_NAME: Readonly<Record<string, string>> = {
   access_groups_one_default: 'a community has one default group',
   dm_threads_community_id_a_id_b_id_key: 'thread exists',
   modules_release_after_days_check: 'release_after_days >= 0',
-  parts_vimeo_id_check: 'vimeo id must be digits',
+  parts_vimeo_ref: INVALID_VIMEO_REF,
+  parts_alt_text: ALT_TEXT_TOO_LONG,
   parts_file_size_check: 'file size >= 0',
   posts_body_check: bodyRangeMessage(POST_MAX),
   comments_body_check: bodyRangeMessage(COMMENT_MAX),
@@ -91,7 +94,8 @@ const BY_NAME: Readonly<Record<string, string>> = {
   meetups_repeat_freq: INVALID_REPEAT,
   meetup_occurrences_window: END_AFTER_START,
   meetup_occurrences_description: 'description too long',
-  meetup_occurrences_replay: 'vimeo id must be digits',
+  meetups_replay: INVALID_VIMEO_REF,
+  meetup_occurrences_replay: INVALID_VIMEO_REF,
   // Raised by the meetup_occurrences_exists trigger and split_meetup.
   meetup_occurrence_missing: OCCURRENCE_MISSING,
   challenges_window: END_AFTER_START,

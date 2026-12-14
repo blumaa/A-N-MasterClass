@@ -5,7 +5,7 @@
 import { REPEAT_FREQS, type Repeat } from '@/lib/data/types';
 import { body, field, flag, parser, readInstant, readTimeZone, readWhole } from '@/lib/forms/commands';
 import { FormError, type FormReader as Reader } from '@/lib/forms/formReader';
-import { vimeoIdOf } from '@/lib/video/vimeo';
+import { vimeoRefOf } from '@/lib/video/vimeo';
 import type { ChallengeCommand } from './api/challenges';
 import type { MeetupCommand } from './api/meetups';
 import { SESSION_SCOPES, type OccurrencePatch } from './api/meetupSessions';
@@ -26,7 +26,7 @@ const timePair = (r: Reader) =>
 function replay(r: Reader): string | null {
   const typed = r.raw('replayVimeoId');
   if (!typed) return null;
-  const id = vimeoIdOf(typed);
+  const id = vimeoRefOf(typed);
   if (!id) throw new FormError('Paste a Vimeo link or video id.');
   return id;
 }

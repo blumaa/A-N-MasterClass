@@ -3,7 +3,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
-import { stepHref } from '@/features/programs/paths';
+import { partFileHref, stepHref } from '@/features/programs/paths';
 import { curriculum, quizEditor } from '@/features/studio/api/curriculum';
 import { StepEditor } from '@/features/studio/components/StepEditor';
 import { currentViewer } from '@/lib/auth/currentViewer';
@@ -43,6 +43,7 @@ export default async function StudioStepPage({ params }: Props) {
       </Heading>
       <StepEditor
         programId={program.id} programSlug={program.slug} step={step} previewHref={stepHref(program.slug, step.id)}
+        partFileHref={(partId) => partFileHref(program.slug, step.id, partId)}
         quizzes={quizzes}
       />
     </Stack>

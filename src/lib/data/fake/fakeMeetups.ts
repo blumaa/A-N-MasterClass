@@ -1,10 +1,11 @@
 // Meetups part of the fake repo: series with repeats, per-occurrence edits and RSVPs.
 // Same constraints and triggers as supabase/migrations/*_recurring_meetups.sql.
-import { ConstraintError, OCCURRENCE_MISSING } from '../errors';
+import { ConstraintError, INVALID_VIMEO_REF, OCCURRENCE_MISSING } from '../errors';
 import type { Repo } from '../repo';
 import type { Meetup, MeetupOccurrence } from '../types';
 import type { Db } from './db';
-import { checkEvent, checkRepeat, DESCRIPTION_MAX, VIMEO_ID } from './fakeEventChecks';
+import { VIMEO_REF } from '@/lib/video/vimeo';
+import { checkEvent, checkRepeat, DESCRIPTION_MAX } from './fakeEventChecks';
 import { occurrenceWindow } from '@/lib/calendar/recurrence';
 import { isTimeZone, utcToZonedInput } from '@/lib/format/zoned';
 
@@ -39,7 +40,7 @@ export function createFakeMeetupsRepo(db: Db, id: (prefix: string) => string): M
     checkEvent(db, row);
     if (!/^https:\/\/\S+$/.test(row.location)) throw new ConstraintError('location must be an https link');
     if (!isTimeZone(row.timeZone)) throw new ConstraintError('unknown time zone');
-    if (row.replayVimeoId !== null && !VIMEO_ID.test(row.replayVimeoId)) throw new ConstraintError('vimeo id must be digits');
+    if (row.replayVimeoId !== null && !VIMEO_REF.test(row.replayVimeoId)) throw new ConstraintError(INVALID_VIMEO_REF);
     if (row.channelId !== null) {
       const channel = db.channels.find((c) => c.id === row.channelId);
       if (!channel || channel.communityId !== row.communityId) throw new ConstraintError('channel must belong to the community');
@@ -87,7 +88,7 @@ export function createFakeMeetupsRepo(db: Db, id: (prefix: string) => string): M
       if (occurrenceWindow(m, row.occurrence) === null) throw new ConstraintError(OCCURRENCE_MISSING);
       if (row.title !== null && row.title.trim().length === 0) throw new ConstraintError('title required');
       if (row.description !== null && row.description.length > DESCRIPTION_MAX) throw new ConstraintError('description too long');
-      if (row.replayVimeoId !== null && !VIMEO_ID.test(row.replayVimeoId)) throw new ConstraintError('vimeo id must be digits');
+      if (row.replayVimeoId !== null && !VIMEO_REF.test(row.replayVimeoId)) throw new ConstraintError(INVALID_VIMEO_REF);
       if ((row.startsAt === null) !== (row.endsAt === null) || (row.startsAt && row.endsAt && row.endsAt <= row.startsAt)) {
         throw new ConstraintError('end must be after start');
       }

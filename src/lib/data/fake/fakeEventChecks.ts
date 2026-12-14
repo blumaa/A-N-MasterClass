@@ -4,7 +4,6 @@ import { REPEAT_COUNT_MAX, REPEAT_EVERY_MAX, REPEAT_FREQS, type Challenge, type 
 import type { Db } from './db';
 
 export const DESCRIPTION_MAX = 10_000;
-export const VIMEO_ID = /^[0-9]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Title, window, description, group of the community. */
