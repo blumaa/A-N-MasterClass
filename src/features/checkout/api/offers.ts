@@ -1,4 +1,4 @@
-// Studio offers DAL (G13, G23): CRUD, linked products (a community with an access group), publish. offers.manage only (G15).
+// Studio offers DAL (G13, G23): CRUD, linked products (programs, coaching; never a community, G29), publish. offers.manage only (G15).
 // Price arrives as cents (the form parser turns "49,95" into 4995); slug/price limits are
 // enforced by the repo constraint and reported as invalid.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
@@ -11,7 +11,7 @@ import {
   type TermsError,
 } from '@/lib/commerce/recurring';
 import type { CommandResult } from '@/lib/data/commandResult';
-import { ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
+import { COMMUNITY_NOT_SOLD, ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import type { Offer, OfferItem, ProductKind } from '@/lib/data/types';
 
@@ -19,8 +19,8 @@ export type StudioOfferRow = { offer: Offer; productCount: number; sold: number 
 export type StudioOfferDetail = {
   offer: Offer;
   items: OfferItem[];
-  /** groups: the extra access groups of a community; the default group is accessGroupId null. */
-  products: { id: string; title: string; kind: ProductKind; groups: { id: string; title: string }[] }[];
+  /** Products buyers can get. No community: any purchase gives it free (G29). */
+  products: { id: string; title: string; kind: ProductKind }[];
   /** Other offers of the space, to pick a bump or upsell from (G23). */
   others: Pick<Offer, 'id' | 'title' | 'currency' | 'status' | 'kind'>[];
 };
@@ -62,16 +62,10 @@ export async function studioOffer(repo: Repo, viewer: Viewer, offerId: string): 
     repo.products(viewer.space.id),
     repo.offers(viewer.space.id),
   ]);
-  const groups = await Promise.all(products.map((p) => (p.kind === 'community' ? repo.accessGroups(p.id) : [])));
   return {
     offer,
     items,
-    products: products.map((p, i) => ({
-      id: p.id,
-      title: p.title,
-      kind: p.kind,
-      groups: groups[i]!.filter((g) => !g.isDefault).map((g) => ({ id: g.id, title: g.title })),
-    })),
+    products: products.filter((p) => p.kind !== 'community').map(({ id, title, kind }) => ({ id, title, kind })),
     others: offers
       .filter((o) => o.id !== offer.id)
       .map(({ id, title, currency, status, kind }) => ({ id, title, currency, status, kind })),
@@ -168,6 +162,7 @@ function constraintMessage(e: ConstraintError): string {
   if (/invalid slug/.test(e.message)) return 'Use lowercase letters, numbers and dashes for the address.';
   if (/price/.test(e.message)) return 'Enter a price between 0 and 99,999.99.';
   if (/orders/.test(e.message)) return 'This offer has orders and cannot be deleted. Unpublish it instead.';
+  if (e.message === COMMUNITY_NOT_SOLD) return 'Communities come free with any purchase in this site. Pick programs or coaching.';
   if (e.message === OFFER_LINK_SELF) return 'An offer cannot be its own bump or upsell.';
   if (e.message === OFFER_LINK_SPACE) return 'Pick offers of this site only.';
   if (/space/.test(e.message)) return 'Pick products of this site only.';

@@ -58,7 +58,7 @@ function parseOffer(form: FormData): OfferCommand {
         items: form
           .getAll('productId')
           .filter((v): v is string => typeof v === 'string')
-          .map((productId) => ({ productId, accessGroupId: r.raw(`group:${productId}`) || null })),
+          .map((productId) => ({ productId, accessGroupId: null })),
       };
     case 'setLinks':
       return { op, offerId, bumpOfferId: r.raw('bumpOfferId') || null, upsellOfferId: r.raw('upsellOfferId') || null };

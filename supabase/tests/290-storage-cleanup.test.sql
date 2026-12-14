@@ -53,7 +53,7 @@ begin
   insert into public.messages (thread_id, author_id, body, attachment_path, attachment_name, attachment_type, attachment_size)
     values (thread, friend, 'file', public.thread_folder(thread) || 'f.pdf', 'f.pdf', 'application/pdf', 10);
   insert into public.offers (id, space_id, slug, title, price_cents, currency) values (offer, a, 'o', 'O', 100, 'EUR');
-  insert into public.offer_products (offer_id, product_id) values (offer, comm);
+  insert into public.offer_products (offer_id, product_id) values (offer, prog);
   insert into public.orders (space_id, offer_id, profile_id, email, provider, provider_order_id, amount_cents, currency,
                              livemode, waiver_version, waiver_accepted_at)
     values (a, offer, member, 'trash-member@test.local', 'fake', 'trash-1', 100, 'EUR', false, 'v1', now());

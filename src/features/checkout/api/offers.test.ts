@@ -48,12 +48,9 @@ describe('studioOffer', () => {
     expect(detail?.products.map((p) => p.id)).toContain(SEED_IDS.program);
   });
 
-  it('lists the extra access groups of each community to pick from', async () => {
-    const id = await created();
-    const vip = await repo.createAccessGroup({ communityId: SEED_IDS.community, title: 'VIP' });
-    const detail = await studioOffer(repo, await owner(), id);
-    expect(detail?.products.find((p) => p.id === SEED_IDS.community)?.groups).toEqual([{ id: vip.id, title: 'VIP' }]);
-    expect(detail?.products.find((p) => p.id === SEED_IDS.program)?.groups).toEqual([]);
+  it('leaves the community out: it comes free with any purchase (G29)', async () => {
+    const detail = await studioOffer(repo, await owner(), await created());
+    expect(detail?.products.map((p) => p.id)).not.toContain(SEED_IDS.community);
   });
 
   it('hides an offer of another space', async () => {
@@ -138,12 +135,14 @@ describe('editOffers', () => {
     });
   });
 
-  it('links a community with an access group', async () => {
+  it('refuses a community (G29)', async () => {
     const id = await created();
-    const vip = await repo.createAccessGroup({ communityId: SEED_IDS.community, title: 'VIP' });
-    const items = [{ productId: SEED_IDS.community, accessGroupId: vip.id }];
-    expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toEqual({ ok: true });
-    expect((await studioOffer(repo, await owner(), id))?.items).toEqual(items);
+    const items = [{ productId: SEED_IDS.community, accessGroupId: null }];
+    expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toEqual({
+      ok: false,
+      error: 'invalid',
+      message: 'Communities come free with any purchase in this site. Pick programs or coaching.',
+    });
   });
 
   it('refuses products of another space', async () => {

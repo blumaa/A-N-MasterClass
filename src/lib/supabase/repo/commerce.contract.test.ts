@@ -2,6 +2,7 @@
 // the SQL suites; this checks queries, mapping, ordering and constraint mapping.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  COMMUNITY_NOT_SOLD,
   ConstraintError,
   OFFER_LINK_SELF,
   OFFER_LINK_SPACE,
@@ -181,7 +182,7 @@ describe.skipIf(!contractEnabled)("commerce repo (Supabase contract)", () => {
       });
     });
 
-    it("sets items as a replacing set; rejects foreign products and wrong groups", async () => {
+    it("sets items as a replacing set; rejects foreign products, communities and groups", async () => {
       const o = await repo.createOffer({
         spaceId,
         slug: "items",
@@ -217,20 +218,15 @@ describe.skipIf(!contractEnabled)("commerce repo (Supabase contract)", () => {
       ).data;
       expect(group).not.toBeNull();
 
-      await repo.setOfferItems(o.id, [
+      await repo.setOfferItems(o.id, [{ productId: p1.id, accessGroupId: null }]);
+      expect(await repo.offerItems(o.id)).toEqual([
         { productId: p1.id, accessGroupId: null },
-        { productId: comm.id, accessGroupId: group!.id },
       ]);
-      expect(
-        (await repo.offerItems(o.id)).toSorted((a, b) =>
-          a.productId.localeCompare(b.productId),
-        ),
-      ).toEqual(
-        [
-          { productId: p1.id, accessGroupId: null },
-          { productId: comm.id, accessGroupId: group!.id },
-        ].toSorted((a, b) => a.productId.localeCompare(b.productId)),
-      );
+
+      // community: free with any purchase, never sold (G29)
+      await expect(
+        repo.setOfferItems(o.id, [{ productId: comm.id, accessGroupId: null }]),
+      ).rejects.toThrow(COMMUNITY_NOT_SOLD);
 
       // replace, duplicates collapse to one row per product (last wins)
       await repo.setOfferItems(o.id, [

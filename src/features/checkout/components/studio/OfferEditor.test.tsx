@@ -7,14 +7,10 @@ vi.mock('../../studioActions', () => ({ editOfferAction: vi.fn(), savePaymentsAc
 
 const detail = (over = {}) => ({
   offer: offer(over),
-  items: [
-    { productId: 'p1', accessGroupId: null },
-    { productId: 'p3', accessGroupId: 'g-vip' },
-  ],
+  items: [{ productId: 'p1', accessGroupId: null }],
   products: [
-    { id: 'p1', title: 'Shibari 101', kind: 'program' as const, groups: [] },
-    { id: 'p2', title: 'Circle', kind: 'community' as const, groups: [] },
-    { id: 'p3', title: 'Inner circle', kind: 'community' as const, groups: [{ id: 'g-vip', title: 'VIP' }] },
+    { id: 'p1', title: 'Shibari 101', kind: 'program' as const },
+    { id: 'p2', title: 'Private lessons', kind: 'coaching' as const },
   ],
   others: [
     { id: 'o2', title: 'Workbook', currency: 'EUR' as const, status: 'published' as const, kind: 'one_time' as const },
@@ -33,13 +29,12 @@ describe('OfferEditor', () => {
   it('ticks linked products', () => {
     render(<OfferEditor detail={detail()} />);
     expect(screen.getByLabelText('Shibari 101 (Program)')).toBeChecked();
-    expect(screen.getByLabelText('Circle (Community)')).not.toBeChecked();
+    expect(screen.getByLabelText('Private lessons (Coaching)')).not.toBeChecked();
   });
 
-  it('offers an access group pick only for communities with extra groups', () => {
+  it('says the community comes free (G29)', () => {
     render(<OfferEditor detail={detail()} />);
-    expect(screen.getByLabelText('Access group in Inner circle')).toHaveValue('g-vip');
-    expect(screen.queryByLabelText('Access group in Circle')).toBeNull();
+    expect(screen.getByText(/community comes free with any purchase/)).toBeInTheDocument();
   });
 
   it('draft: offers publish, no checkout link', () => {

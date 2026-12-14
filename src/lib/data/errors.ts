@@ -55,6 +55,8 @@ export const COUPON_MAX_USES = 'max uses must be at least 1';
 export const COUPON_HAS_ORDERS = 'coupon has orders';
 export const COUPON_OFFER_SPACE = 'offer not in coupon space';
 export const OFFER_LINK_SPACE = 'linked offer not in this space';
+/** G29: communities come free with any purchase in the space, so offers never carry one. Raised by trigger offer_products_not_community. */
+export const COMMUNITY_NOT_SOLD = 'communities are not sold in offers';
 export const OFFER_LINK_SELF = 'an offer cannot link to itself';
 export const ORDER_EXTRAS = 'discount needs a coupon, bump price needs a bump offer';
 

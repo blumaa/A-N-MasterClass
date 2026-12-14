@@ -61,22 +61,17 @@ describe('offerCommandFromForm', () => {
     expect(terms({ kind: 'monthly' })).toMatchObject({ ok: false });
   });
 
-  it('collects ticked products with the access group picked per community', () => {
-    expect(
-      offerCommandFromForm(form({ op: 'setProducts', offerId: 'o1', productId: ['p1', 'c1'], 'group:c1': 'g1', 'group:c2': 'g2' })),
-    ).toEqual({
+  it('collects ticked products; no access groups, offers carry no community (G29)', () => {
+    expect(offerCommandFromForm(form({ op: 'setProducts', offerId: 'o1', productId: ['p1', 'p2'], 'group:p2': 'g1' }))).toEqual({
       ok: true,
       command: {
         op: 'setProducts',
         offerId: 'o1',
         items: [
           { productId: 'p1', accessGroupId: null },
-          { productId: 'c1', accessGroupId: 'g1' },
+          { productId: 'p2', accessGroupId: null },
         ],
       },
-    });
-    expect(offerCommandFromForm(form({ op: 'setProducts', offerId: 'o1', productId: 'c1', 'group:c1': '' }))).toMatchObject({
-      command: { items: [{ productId: 'c1', accessGroupId: null }] },
     });
     expect(offerCommandFromForm(form({ op: 'setProducts', offerId: 'o1' }))).toMatchObject({ command: { items: [] } });
   });

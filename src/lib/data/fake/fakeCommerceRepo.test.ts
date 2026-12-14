@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { COMMUNITY_NOT_SOLD } from '../errors';
 import type { NewOrder } from '../repo';
 import type { Order } from '../types';
 import { emptyDb } from './db';
@@ -83,16 +84,11 @@ describe('offers', () => {
     await expect(repo.setOfferItems(o.id, [{ productId: foreign.id, accessGroupId: null }])).rejects.toThrow(/space/);
   });
 
-  it('links a community with one of its own access groups only', async () => {
+  it('refuses a community product: communities come free with any purchase (G29)', async () => {
     const o = await offer();
     const circle = await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'circle', title: 'Circle' });
-    const other = await repo.createProduct({ spaceId: 's2', kind: 'community', slug: 'other', title: 'Other' });
-    const vip = await repo.createAccessGroup({ communityId: circle.id, title: 'VIP' });
-    const [otherDefault] = await repo.accessGroups(other.id);
-    await repo.setOfferItems(o.id, [{ productId: circle.id, accessGroupId: vip.id }]);
-    expect(await repo.offerItems(o.id)).toEqual([{ productId: circle.id, accessGroupId: vip.id }]);
-    await expect(repo.setOfferItems(o.id, [{ productId: circle.id, accessGroupId: otherDefault!.id }])).rejects.toThrow(/group/);
-    await expect(repo.deleteAccessGroup(vip.id)).rejects.toThrow(/in use/);
+    await expect(repo.setOfferItems(o.id, [{ productId: circle.id, accessGroupId: null }])).rejects.toThrow(COMMUNITY_NOT_SOLD);
+    expect(await repo.offerItems(o.id)).toEqual([]);
   });
 
   it('deletes an offer without orders, refuses one with orders', async () => {
