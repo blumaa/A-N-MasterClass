@@ -6,17 +6,18 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { claimAccount } from '@/lib/auth/claimAccount';
 import { currentPlatformUser } from '@/lib/auth/currentViewer';
-import { startSession } from '@/lib/auth/session';
+import { sessionsEnabled, startSession } from '@/lib/auth/session';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { claimPath } from '@/lib/routes';
+import { claimPath, setPasswordHref } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
 import { runCreatorCommand } from './api/creator';
+import { joinHub } from './api/join';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
 import { runPlatformCommand } from './api/spaces';
-import { parsePlatformCommand, type CreatorCommand, type PeopleCommand, type PlatformCommand } from './forms';
+import { parseJoinEmail, parsePlatformCommand, type CreatorCommand, type PeopleCommand, type PlatformCommand } from './forms';
 import { platformClaimPath, platformPasswordHref, platformSpacesHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
@@ -80,4 +81,17 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
   if (!profileId) redirect(`${platformClaimPath(token)}?error=1`);
   await startSession(profileId);
   redirect(platformPasswordHref);
+}
+
+const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.', closed: 'Joining is closed right now.' };
+
+/** Join Discover Kinbaku free (G29): new account signed in at once, then sets a password (G4 way). */
+export async function joinAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
+  if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
+  const email = parseJoinEmail(form);
+  if (!email) return { message: 'Enter your email.' };
+  const result = await joinHub(getServiceRepo(), email);
+  if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
+  await startSession(result.profileId);
+  redirect(setPasswordHref);
 }

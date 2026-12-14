@@ -32,8 +32,9 @@ describe('PlatformHeader', () => {
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
-  it('signed out: sign in', () => {
+  it('signed out: join free (G29) and sign in', () => {
     render(<PlatformHeader account={null} />);
+    expect(screen.getByRole('link', { name: 'Join free' })).toHaveAttribute('href', '/join');
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 });

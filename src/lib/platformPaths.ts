@@ -18,6 +18,8 @@ export const platformSignInHref = '/login';
 /** Sign-in that returns to `next` (a platform path) afterwards. */
 export const platformSignInFor = (next: string): string => `${platformSignInHref}?next=${encodeURIComponent(next)}`;
 export const platformForgotHref = '/forgot';
+/** Join Discover Kinbaku free (G29). */
+export const platformJoinHref = '/join';
 export const platformPasswordHref = '/admin/password';
 /** Same shape as a space claim path, served by the platform host. */
 export { claimPath as platformClaimPath } from '@/lib/routes';

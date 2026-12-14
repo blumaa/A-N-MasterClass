@@ -33,6 +33,10 @@ describe('hub (platform host, G29)', () => {
     ]);
   });
 
+  it('signed out: Join free too', () => {
+    expect(headerLinks({ site, signedIn: false, studio: false, hub: true }).at(-1)).toEqual({ label: 'Join free', href: '/join' });
+  });
+
   it('account: no Library', () => {
     expect(accountLinks(true, true).map((l) => l.label)).toEqual(['Studio', 'Settings']);
     expect(accountLinks(false, true).map((l) => l.label)).toEqual(['Settings']);

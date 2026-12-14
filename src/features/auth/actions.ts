@@ -44,8 +44,9 @@ async function savePassword(form: FormData, next: string, signIn: string): Promi
   redirect(next);
 }
 
+/** Space: back to `next` (hub: the community, G29), else the library. */
 export async function setPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return savePassword(form, libraryHref, signInHref);
+  return savePassword(form, safeNext(form.get('next')) ?? libraryHref, signInHref);
 }
 
 /** Platform host (G1): after the platform sign-in link (super admin or creator), lands on the admin area. */
