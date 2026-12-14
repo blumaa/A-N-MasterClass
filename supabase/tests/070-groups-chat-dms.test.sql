@@ -72,7 +72,7 @@ delete from public.grants where profile_id = tests.get_supabase_uid('member') an
 
 -- Member (default group)
 select tests.authenticate_as('member');
-select results_eq($$ select title from public.channels order by position $$, $$ values ('General'), ('Lounge') $$,
+select results_eq($$ select title from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' order by position $$, $$ values ('General'), ('Lounge') $$,
   'member reads own group public channels only');
 select lives_ok($$ insert into public.messages (channel_id, author_id, body)
   values ('e0000000-0000-4000-8000-000000000002', auth.uid(), 'hi') $$, 'member sends in chat channel');
@@ -87,16 +87,16 @@ select lives_ok($$ insert into public.messages (thread_id, author_id, body)
 
 -- VIP group
 select tests.authenticate_as('vip');
-select results_eq($$ select title from public.channels order by position $$, $$ values ('VIP chat') $$, 'vip reads VIP channel');
-select is_empty($$ select 1 from public.messages $$, 'vip does not read other DMs or other group chats');
+select results_eq($$ select title from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' order by position $$, $$ values ('General'), ('Lounge'), ('VIP chat') $$, 'vip reads default group channels plus VIP channel');
+select is_empty($$ select 1 from public.messages where thread_id is not null $$, 'vip does not read other DMs');
 
 -- Stranger
 select tests.authenticate_as('stranger');
-select is_empty($$ select 1 from public.channels $$, 'stranger reads no channels');
+select is_empty($$ select 1 from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' $$, 'stranger reads no channels');
 
 -- Owner: invite, settings, block
 select tests.authenticate_as('owner');
-select results_eq($$ select count(*)::int from public.channels $$, $$ values (4) $$, 'owner reads every channel');
+select results_eq($$ select count(*)::int from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' $$, $$ values (4) $$, 'owner reads every channel');
 select lives_ok($$ insert into public.channel_members values
   ('e0000000-0000-4000-8000-000000000004', tests.get_supabase_uid('member')) $$, 'owner invites member to private channel');
 select lives_ok($$ insert into public.community_settings (community_id, dms_enabled)

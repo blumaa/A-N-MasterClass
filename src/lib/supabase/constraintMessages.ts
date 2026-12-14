@@ -28,6 +28,7 @@ import {
   OFFER_HAS_SUBSCRIPTIONS,
   OFFER_LINK_SELF,
   OFFER_LINK_SPACE,
+  ONE_COMMUNITY,
   ONE_PRIMARY_DOMAIN,
   ORDER_EXTRAS,
   QUIZ_EMPTY,
@@ -60,6 +61,7 @@ const BY_NAME: Readonly<Record<string, string>> = {
   spaces_slug_reserved: SLUG_RESERVED,
   space_domains_pkey: HOST_TAKEN,
   space_domains_one_primary: ONE_PRIMARY_DOMAIN,
+  products_one_community: ONE_COMMUNITY,
   space_members_pkey: ALREADY_MEMBER,
   offers_price: 'price out of range',
   // Only deleting an offer can break it: orders are created by the service path with a known offer.

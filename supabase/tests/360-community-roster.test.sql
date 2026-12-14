@@ -42,12 +42,12 @@ end $$;
 
 create temp table who (name text, id uuid) on commit drop;
 insert into who select n, tests.get_supabase_uid(n)
-  from unnest(array['ros-owner', 'ros-admin', 'ros-assistant', 'ros-m1', 'ros-m2']) n;
+  from unnest(array['ros-owner', 'ros-admin', 'ros-assistant', 'ros-m1', 'ros-m2', 'ros-prog']) n;
 grant select on who to authenticated, anon;
 
 select tests.authenticate_as('ros-m1');
 select set_eq($$ select profile_id from public.community_roster('36000000-0000-4000-8000-000000000c01') $$,
-  $$ select id from who $$, 'member sees active members and staff who reach the community');
+  $$ select id from who $$, 'roster: staff who reach the community + active grant holders of any product in the space');
 select is((select role from public.community_roster('36000000-0000-4000-8000-000000000c01') where profile_id = (select id from who where name = 'ros-owner')),
   'owner', 'roster carries the space role of staff');
 select is((select role from public.community_roster('36000000-0000-4000-8000-000000000c01') where profile_id = auth.uid()),
@@ -56,8 +56,8 @@ select is((select count(*)::int from public.space_members where space_id = '3600
   'member reads the staff list of their space');
 
 select tests.authenticate_as('ros-prog');
-select is_empty($$ select 1 from public.community_roster('36000000-0000-4000-8000-000000000c01') $$,
-  'no roster without community access');
+select isnt_empty($$ select 1 from public.community_roster('36000000-0000-4000-8000-000000000c01') $$,
+  'program buyer in the space reads the roster (G29)');
 
 select tests.authenticate_as('ros-stranger');
 select is_empty($$ select 1 from public.space_members where space_id = '36000000-0000-4000-8000-00000000000a' $$,

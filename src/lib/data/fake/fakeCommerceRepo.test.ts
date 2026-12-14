@@ -86,7 +86,7 @@ describe('offers', () => {
   it('links a community with one of its own access groups only', async () => {
     const o = await offer();
     const circle = await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'circle', title: 'Circle' });
-    const other = await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'other', title: 'Other' });
+    const other = await repo.createProduct({ spaceId: 's2', kind: 'community', slug: 'other', title: 'Other' });
     const vip = await repo.createAccessGroup({ communityId: circle.id, title: 'VIP' });
     const [otherDefault] = await repo.accessGroups(other.id);
     await repo.setOfferItems(o.id, [{ productId: circle.id, accessGroupId: vip.id }]);

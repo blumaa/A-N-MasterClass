@@ -1,5 +1,6 @@
-// Dev seed for DATA_SOURCE=fake. Two spaces, staff of each role, one student with a grant,
+// Dev seed for DATA_SOURCE=fake. Hub space (Discover Kinbaku community), two creator spaces, staff of each role, one student with a grant,
 // a program tree showing every access state (open, step-locked, drip, fixed date).
+import { HUB_SLUG } from '@/config/platform';
 import { fromPlainText } from '@/lib/doc/doc';
 import { DEFAULT_RULES } from '@/lib/scheduling/slots';
 import { ALL_GROUP_FEATURES, type Channel } from '../types';
@@ -10,6 +11,10 @@ const DAY = 86_400_000;
 export const SEED_IDS = {
   alexander: 'space-alexander',
   natasha: 'space-natasha',
+  hub: 'space-discover',
+  hubCommunity: 'prod-discover-kinbaku',
+  hubGeneral: 'chan-hub-general',
+  hubMembers: 'group-hub-members',
   alexanderOwner: 'user-alexander',
   natashaOwner: 'user-natasha',
   assistant: 'user-assistant',
@@ -33,6 +38,7 @@ export function seedDb(now: Date = new Date()): Db {
   db.spaces.push(
     { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
     { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
+    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false },
   );
   db.profiles.push(
     { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
@@ -200,6 +206,22 @@ export function seedDb(now: Date = new Date()): Db {
     position,
     ...extra,
   });
+  // Hub: free community for every signed-in profile (G29).
+  db.products.push({
+    id: ids.hubCommunity,
+    spaceId: ids.hub,
+    kind: 'community',
+    slug: 'discover-kinbaku',
+    title: 'Discover Kinbaku',
+    subtitle: null,
+    status: 'published',
+    position: 0,
+    themeOverride: null,
+    certificates: false,
+    coverPath: null,
+  });
+  db.accessGroups.push({ id: ids.hubMembers, communityId: ids.hubCommunity, title: 'Members', isDefault: true, ...ALL_GROUP_FEATURES });
+  db.channels.push(channel(ids.hubGeneral, 'General', 0, { communityId: ids.hubCommunity, accessGroupId: ids.hubMembers }));
   db.channels.push(
     channel(ids.general, 'General', 0),
     channel(ids.announcements, 'Announcements', 1, { readOnly: true }),

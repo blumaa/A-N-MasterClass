@@ -233,7 +233,7 @@ describe('directory', () => {
       { id: SEED_IDS.student, name: 'Robin (student)', staff: false },
     ]);
     await repo.setCommunityStaff(community.id, SEED_IDS.assistant, true);
-    await repo.revokeGrant('grant-student-community');
+    for (const g of await repo.grants(SEED_IDS.alexander, SEED_IDS.student, new Date())) await repo.revokeGrant(g.id);
     expect((await directory(repo, community)).map((m) => m.id)).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.assistant]);
   });
 });

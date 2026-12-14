@@ -3,6 +3,7 @@ import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { ALL_GROUP_FEATURES, type Product } from '@/lib/data/types';
+import { HUB_SLUG } from '@/config/platform';
 import { channelAccess, channelScope, communityAccess, readableChannels, type CommunityAccess } from './access';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -34,8 +35,22 @@ describe('communityAccess', () => {
     const draft = (await repo.product(community.id))!;
     expect((await communityAccess(repo, await as(SEED_IDS.student), draft, NOW)).read).toBe(false);
     await repo.updateProduct(community.id, { status: 'published' });
-    await repo.revokeGrant('grant-student-community');
+    for (const g of await repo.grants(SEED_IDS.alexander, SEED_IDS.student, NOW)) await repo.revokeGrant(g.id);
     expect((await communityAccess(repo, await as(SEED_IDS.student), community, NOW)).read).toBe(false);
+  });
+
+  it('any active grant in the space opens its community, in the default group', async () => {
+    await repo.revokeGrant('grant-student-community');
+    expect(await repo.activeGrant(SEED_IDS.program, SEED_IDS.student, NOW)).not.toBeNull();
+    const access = await communityAccess(repo, await as(SEED_IDS.student), community, NOW);
+    expect(access).toMatchObject({ read: true, staff: false, groupIds: [SEED_IDS.members] });
+  });
+
+  it('hub community: every signed-in person is a member, signed out is not', async () => {
+    const open = (await repo.product(SEED_IDS.hubCommunity))!;
+    const access = await communityAccess(repo, await as(SEED_IDS.natashaOwner, HUB_SLUG), open, NOW);
+    expect(access).toMatchObject({ read: true, staff: false, groupIds: [SEED_IDS.hubMembers] });
+    expect((await communityAccess(repo, await as(null, HUB_SLUG), open, NOW)).read).toBe(false);
   });
 
   it('refuses signed-out viewers and viewers of another space', async () => {
@@ -81,11 +96,11 @@ describe('communityAccess', () => {
     expect(access).toMatchObject({ directory: false, dms: true, challenges: true, meetups: true, leaderboard: true });
   });
 
-  it('a member holding only an extra group is not in the default group', async () => {
+  it('a grant for an extra group adds that group on top of the default group', async () => {
     const vip = await repo.createAccessGroup({ communityId: community.id, title: 'VIP' });
     await repo.revokeGrant('grant-student-community');
     await repo.createGrant({ productId: community.id, profileId: SEED_IDS.student, source: 'manual', orderId: null, accessGroupId: vip.id });
-    expect((await communityAccess(repo, await as(SEED_IDS.student), community, NOW)).groupIds).toEqual([vip.id]);
+    expect((await communityAccess(repo, await as(SEED_IDS.student), community, NOW)).groupIds).toEqual([SEED_IDS.members, vip.id]);
   });
 });
 

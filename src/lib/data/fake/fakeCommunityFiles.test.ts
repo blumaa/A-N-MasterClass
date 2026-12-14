@@ -14,6 +14,8 @@ let folder: string;
 
 beforeEach(async () => {
   repo = createFakeRepo(seedDb(NOW));
+  // One community per space: replace the seed one with a bare community.
+  repo.db.products = repo.db.products.filter((p) => p.id !== SEED_IDS.community);
   communityId = (await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'community', slug: 'files', title: 'Files' })).id;
   const accessGroupId = (await repo.accessGroups(communityId))[0]!.id;
   const channel = { communityId, accessGroupId, privacy: 'public', readOnly: false } as const;

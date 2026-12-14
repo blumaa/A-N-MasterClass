@@ -11,6 +11,7 @@ export const SESSION_OVERLAP = 'overlaps another session';
 export const SLUG_RESERVED = 'slug reserved';
 export const HOST_TAKEN = 'host taken';
 export const ONE_PRIMARY_DOMAIN = 'space already has a primary domain';
+export const ONE_COMMUNITY = 'space already has a community';
 export const ALREADY_MEMBER = 'already a member';
 export const SELF_ROLE = 'you cannot change your own role';
 

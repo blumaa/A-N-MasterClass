@@ -1,7 +1,7 @@
 // Repo over in-memory tables. Enforces the same constraints as the SQL schema
 // (unique slug, one active grant, vimeo id digits, cascades) so fakes fail like Postgres.
 import { isAvatarPath, isSiteImagePath } from '@/lib/storage/siteImages';
-import { ALREADY_MEMBER, ALT_TEXT_TOO_LONG, INVALID_VIMEO_REF, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
+import { ALREADY_MEMBER, ALT_TEXT_TOO_LONG, INVALID_VIMEO_REF, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_COMMUNITY, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
 import { grantIsActive } from '../grants';
 import type { Direction, Reorderable, Repo } from '../repo';
 import type { Grant, Module, Part, Product, Profile, Step } from '../types';
@@ -204,6 +204,10 @@ export function createFakeRepo(db: Db): FakeRepo {
       checkSlug(input.slug);
       if (db.products.some((p) => p.spaceId === input.spaceId && p.slug === input.slug)) {
         throw new ConstraintError(`slug taken: ${input.slug}`);
+      }
+      // SQL: products_one_community.
+      if (input.kind === 'community' && db.products.some((p) => p.spaceId === input.spaceId && p.kind === 'community')) {
+        throw new ConstraintError(ONE_COMMUNITY);
       }
       const row: Product = {
         ...input,

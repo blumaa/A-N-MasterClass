@@ -5,6 +5,7 @@ select plan(24);
 do $$
 declare
   s uuid := '30303030-3030-4030-8030-303030303030';
+  s2 uuid := '30303030-3030-4030-8030-303030303031';
   comm uuid := 'c3000000-0000-4000-8000-000000000001';
   a uuid;
   b uuid;
@@ -15,13 +16,15 @@ begin
   perform tests.create_supabase_user('lm-stranger');
   a := tests.get_supabase_uid('lm-a');
   b := tests.get_supabase_uid('lm-b');
-  insert into public.spaces (id, slug, name, status) values (s, 'sqltest-live-membership', 'SQL test', 'live');
-  insert into public.space_members values (s, tests.get_supabase_uid('lm-owner'), 'owner', now());
+  insert into public.spaces (id, slug, name, status) values (s, 'sqltest-live-membership', 'SQL test', 'live'),
+    (s2, 'sqltest-live-membership-2', 'SQL test 2', 'live');
+  insert into public.space_members values (s, tests.get_supabase_uid('lm-owner'), 'owner', now()),
+    (s2, tests.get_supabase_uid('lm-owner'), 'owner', now());
   insert into public.space_profiles (space_id, profile_id, display_name) values
     (s, tests.get_supabase_uid('lm-owner'), 'Owner'), (s, a, 'A'), (s, b, 'B');
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, s, 'community', 'community', 'Community', 'published'),
-    ('c3000000-0000-4000-8000-000000000002', s, 'community', 'draft', 'Draft', 'draft'),
+    ('c3000000-0000-4000-8000-000000000002', s2, 'community', 'draft', 'Draft', 'draft'),
     ('c3000000-0000-4000-8000-000000000003', s, 'program', 'program', 'Program', 'published');
   insert into public.grants (product_id, profile_id, source) values (comm, a, 'manual');
   insert into public.channels (id, community_id, title, kind, position) values
@@ -87,16 +90,15 @@ update public.grants set status = 'revoked' where profile_id = tests.get_supabas
 select is(pg_temp.comm(), 12, 'revoked grant hints the community');
 insert into public.grants (product_id, profile_id, source) values
   ('c3000000-0000-4000-8000-000000000003', tests.get_supabase_uid('lm-b'), 'manual');
-select is((select count(*)::int from pg_temp.sent where topic like 'community:c3000000-0000-4000-8000-000000000003'), 0,
-  'program grant hints nothing');
+select is(pg_temp.comm(), 13, 'program grant hints the space community (G29)');
 
 -- Staff reach
 insert into public.space_members values
   ('30303030-3030-4030-8030-303030303030', tests.get_supabase_uid('lm-stranger'), 'assistant', now());
-select is(pg_temp.comm(), 13, 'new staff hints every community of the space');
-select is(pg_temp.hints('community:c3000000-0000-4000-8000-000000000002'), 1, 'draft community too');
+select is(pg_temp.comm(), 14, 'new staff hints the community of the space');
+select is(pg_temp.hints('community:c3000000-0000-4000-8000-000000000002'), 0, 'community of another space not hinted');
 insert into public.space_member_communities values ('c3000000-0000-4000-8000-000000000001', tests.get_supabase_uid('lm-stranger'));
-select is(pg_temp.comm(), 14, 'staff reach hints the community');
+select is(pg_temp.comm(), 15, 'staff reach hints the community');
 
 -- Blocks: both inboxes (DM thread pages and nav listen there).
 insert into public.blocks (community_id, blocker_id, blocked_id)

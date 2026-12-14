@@ -57,8 +57,12 @@ describe('studioCommunity', () => {
 });
 
 describe('editCommunity', () => {
+  it('one community per space: refuses a second', async () => {
+    expect(await run(OWNER, { op: 'createCommunity', title: 'Circle', slug: 'circle' })).toMatchObject({ ok: false });
+  });
+
   it('creates a draft community with a General channel; assistants get ticked', async () => {
-    await repo.setCommunityStaff(SEED_IDS.community, SEED_IDS.assistant, true);
+    repo.db.products = repo.db.products.filter((p) => p.id !== SEED_IDS.community);
     const r = await run(SEED_IDS.assistant, { op: 'createCommunity', title: 'Circle', slug: 'circle' });
     if (!r.ok || !r.id) throw new Error('expected id');
     expect(await repo.product(r.id)).toMatchObject({ kind: 'community', status: 'draft' });
@@ -84,7 +88,7 @@ describe('editCommunity', () => {
     const chat = { op: 'createChannel', communityId: SEED_IDS.community, title: 'VIP chat', kind: 'chat', privacy: 'public', readOnly: false } as const;
     const id = createdId(await run(OWNER, { ...chat, accessGroupId: vip }));
     expect(await repo.channel(id)).toMatchObject({ accessGroupId: vip, kind: 'chat' });
-    const other = await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'community', slug: 'o', title: 'O' });
+    const other = await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'community', slug: 'o', title: 'O' });
     const [otherGroup] = await repo.accessGroups(other.id);
     expect(await run(OWNER, { ...chat, accessGroupId: otherGroup!.id })).toMatchObject({ error: 'invalid' });
   });

@@ -67,7 +67,7 @@ select throws_ok($$ insert into public.comments (space_id, target_type, target_i
 
 -- Member
 select tests.authenticate_as('member');
-select results_eq($$ select title from public.channels order by position $$, $$ values ('General'), ('News') $$, 'member reads channels');
+select results_eq($$ select title from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' order by position $$, $$ values ('General'), ('News') $$, 'member reads channels');
 select results_eq($$ select body from public.posts $$, $$ values ('hello') $$, 'member does not see hidden posts');
 select lives_ok($$ insert into public.posts (channel_id, author_id, body)
   values ('e0000000-0000-4000-8000-000000000001', auth.uid(), 'mine') $$, 'member posts in public channel');
@@ -94,7 +94,7 @@ select is_empty($$ select 1 from public.notifications $$, 'member reads no one e
 
 -- Stranger (no grant)
 select tests.authenticate_as('stranger');
-select is_empty($$ select 1 from public.channels $$, 'stranger reads no channels');
+select is_empty($$ select 1 from public.channels where community_id = 'c0000000-0000-4000-8000-000000000001' $$, 'stranger reads no channels');
 select is_empty($$ select 1 from public.comments $$, 'stranger reads no comments');
 
 -- Assistant: not ticked, then ticked

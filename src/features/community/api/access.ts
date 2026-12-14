@@ -1,8 +1,10 @@
 // Who may read and moderate a community (G13, G15), and which of its channels.
 // Mirrored in SQL by can_read_community() / can_read_channel() / can_moderate_channel().
-// Members = active grant holders of a published community; each grant joins one access group
-// (null = the default group). Owner/admin reach every community; assistant/support only the
+// Members of a published community: anyone holding an active grant in its space (default group),
+// plus the groups of their community grants (null = default). Hub community: every signed-in
+// person. Owner/admin reach every community; assistant/support only the
 // ones they are ticked for (space_member_communities). Staff read every channel.
+import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
@@ -58,9 +60,13 @@ export async function communityAccess(
     repo.accessGroups(community.id),
   ]);
   const defaultId = groups.find((g) => g.isDefault)?.id;
+  const inSpace = isHubSpace(viewer.space) || grants.length > 0;
   const groupIds = [
-    ...new Set(grants.filter((g) => g.productId === community.id).map((g) => g.accessGroupId ?? defaultId)),
-  ].filter((id): id is string => id !== undefined);
+    ...new Set([
+      ...(inSpace ? [defaultId] : []),
+      ...grants.filter((g) => g.productId === community.id && g.accessGroupId !== null).map((g) => g.accessGroupId),
+    ]),
+  ].filter((id): id is string => id !== undefined && id !== null);
   if (groupIds.length === 0) return NONE;
   const held = groups.filter((g) => groupIds.includes(g.id));
   return {

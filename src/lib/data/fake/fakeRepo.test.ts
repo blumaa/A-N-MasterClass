@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeRepo, type FakeRepo } from './fakeRepo';
 import { emptyDb } from './db';
-import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER } from '../errors';
+import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER, ONE_COMMUNITY } from '../errors';
 import { PART_ALT_MAX } from '../types';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -33,6 +33,12 @@ describe('products', () => {
   it('refuses a duplicate slug inside one space (unique space_id, slug)', async () => {
     await program('s1');
     await expect(program('s1')).rejects.toThrow(/slug/);
+  });
+
+  it('one community per space (SQL products_one_community)', async () => {
+    await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'circle', title: 'Circle' });
+    await expect(repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'second', title: 'Second' })).rejects.toThrow(ONE_COMMUNITY);
+    await expect(repo.createProduct({ spaceId: 's2', kind: 'community', slug: 'circle', title: 'Circle' })).resolves.toBeDefined();
   });
 
   it('refuses an invalid slug (same check as SQL)', async () => {
@@ -133,7 +139,7 @@ describe('grants', () => {
 
   it('keys community grants by access group too; the group must be the product\'s', async () => {
     const circle = await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'circle', title: 'Circle' });
-    const other = await repo.createProduct({ spaceId: 's1', kind: 'community', slug: 'other', title: 'Other' });
+    const other = await repo.createProduct({ spaceId: 's2', kind: 'community', slug: 'other', title: 'Other' });
     const vip = await repo.createAccessGroup({ communityId: circle.id, title: 'VIP' });
     const [otherDefault] = await repo.accessGroups(other.id);
     await repo.createGrant({ productId: circle.id, profileId: 'u1', source: 'manual' });

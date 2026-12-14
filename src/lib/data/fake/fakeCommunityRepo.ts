@@ -3,6 +3,7 @@
 // on the same target, unique reactions, staff ticks only for staff of the community's space,
 // channel group in the same community, cascades (channel > posts > comments > reactions,
 // messages, private members; post > notifications).
+import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import { grantIsActive } from '../grants';
 import { bodyRangeMessage, COMMENT_MAX, POST_MAX } from '../limits';
@@ -111,9 +112,12 @@ export function createFakeCommunityRepo(db: Db, id: (prefix: string) => string):
         .map((m) => ({ profileId: m.profileId, role: m.role }));
       const staffIds = new Set(staff.map((s) => s.profileId));
       const now = new Date();
-      const members = db.grants
-        .filter((g) => g.productId === communityId && grantIsActive(g, now) && !staffIds.has(g.profileId))
-        .map((g) => ({ profileId: g.profileId, role: null }));
+      const space = db.spaces.find((s) => s.id === community.spaceId);
+      const inSpace = new Set(db.products.filter((p) => p.spaceId === community.spaceId).map((p) => p.id));
+      const holders = space && isHubSpace(space)
+        ? db.profiles.map((p) => p.id)
+        : db.grants.filter((g) => inSpace.has(g.productId) && grantIsActive(g, now)).map((g) => g.profileId);
+      const members = holders.filter((id) => !staffIds.has(id)).map((profileId) => ({ profileId, role: null }));
       return [...staff, ...new Map(members.map((m) => [m.profileId, m])).values()];
     },
     async setCommunityStaff(communityId, profileId, on) {

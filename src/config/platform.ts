@@ -17,3 +17,7 @@ export const platformHost = (): string => readPlatformHost(process.env);
 
 /** Platform brand (umbrella page top bar, platform tab titles). */
 export const PLATFORM_NAME = 'Discover Kinbaku';
+
+/** Slug of the hub space: the platform host serves its site (community, profile pages). Mirrored in SQL is_hub_space(). */
+export const HUB_SLUG = 'discover';
+export const isHubSpace = (space: { slug: string }): boolean => space.slug === HUB_SLUG;

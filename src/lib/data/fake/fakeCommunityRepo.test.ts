@@ -13,6 +13,8 @@ let groupId: string;
 
 beforeEach(async () => {
   repo = createFakeRepo(seedDb(NOW));
+  // One community per space: replace the seed one with a bare community.
+  repo.db.products = repo.db.products.filter((p) => p.id !== SEED_IDS.community);
   communityId = (await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'community', slug: 'circle', title: 'Circle' })).id;
   groupId = (await repo.accessGroups(communityId))[0]!.id;
 });
@@ -197,6 +199,18 @@ describe('community roster', () => {
       ]),
     );
     expect(roster.map((r) => r.profileId)).not.toContain(SEED_IDS.natashaOwner);
+  });
+
+  it('lists holders of any active grant in the space', async () => {
+    const roster = await repo.communityRoster(communityId);
+    expect(roster).toContainEqual({ profileId: SEED_IDS.student, role: null });
+    expect(roster.map((r) => r.profileId)).not.toContain(SEED_IDS.natashaOwner);
+  });
+
+  it('hub community lists every profile', async () => {
+    expect((await repo.communityRoster(SEED_IDS.hubCommunity)).map((r) => r.profileId)).toEqual(
+      expect.arrayContaining([SEED_IDS.student, SEED_IDS.natashaOwner, SEED_IDS.alexanderOwner]),
+    );
   });
 
   it('gives staff with a grant their staff role once', async () => {
