@@ -1,6 +1,6 @@
 'use client';
 // Discover Kinbaku (umbrella page): a row of spaces; the chosen one opens below with tabs Programs,
-// Coaching, Community. Each tab: what you own (Open, signed in on the space) and what is for sale
+// Coaching. Each tab: what you own (Open, signed in on the space) and what is for sale
 // (Buy now, the space checkout). Every link goes to a space, so each opens in a new tab.
 import { useState } from 'react';
 import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
@@ -9,7 +9,7 @@ import { EmptyState, Heading, Stack, Tab, TabList, TabPanel, Tabs, Text } from '
 import type { CatalogItem, CatalogKind, CatalogSpace } from '../api/catalog';
 import styles from './Discover.module.css';
 
-const TAB_LABELS: Record<CatalogKind, string> = { program: 'Programs', coaching: 'Coaching', community: 'Community' };
+const TAB_LABELS: Record<CatalogKind, string> = { program: 'Programs', coaching: 'Coaching' };
 
 type Props = {
   spaces: CatalogSpace[];

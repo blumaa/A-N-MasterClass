@@ -7,6 +7,7 @@ export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 // Route segment the proxy rewrites platform-host requests under.
 export const PLATFORM_SEGMENT = 'platform';
 
+// Hub slug: served on the platform host only; unique slug keeps creators off it in SQL.
 export const RESERVED_SLUGS: readonly string[] = [...PLATFORM_LABELS, PLATFORM_SEGMENT, 'api'];
 
 export const isValidSlug = (slug: string): boolean =>

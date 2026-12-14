@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { communityPage, directory, myCommunities, postPage } from './feed';
+import { communityPage, directory, myCommunities, postPage, spaceCommunitySlug } from './feed';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;
@@ -16,6 +16,20 @@ const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer
 
 const post = (channelId: string, authorId: string, body: string, minutesAgo = 0) =>
   repo.createPost({ channelId, authorId, body, createdAt: new Date(NOW.getTime() - minutesAgo * 60_000) });
+
+describe('spaceCommunitySlug', () => {
+  it('the one community of the space when the viewer may see it', async () => {
+    expect(await spaceCommunitySlug(repo, await as(SEED_IDS.student), NOW)).toBe('community');
+    expect(await spaceCommunitySlug(repo, await as(SEED_IDS.student, 'natasha'), NOW)).toBeNull();
+    expect(await spaceCommunitySlug(repo, await as(SEED_IDS.student, 'discover'), NOW)).toBe('discover-kinbaku');
+  });
+
+  it('a draft community stays hidden from members', async () => {
+    await repo.updateProduct(SEED_IDS.community, { status: 'draft' });
+    expect(await spaceCommunitySlug(repo, await as(SEED_IDS.student), NOW)).toBeNull();
+    expect(await spaceCommunitySlug(repo, await as(SEED_IDS.alexanderOwner), NOW)).toBe('community');
+  });
+});
 
 describe('communityPage', () => {
   it('returns null for an unknown slug or a program slug', async () => {

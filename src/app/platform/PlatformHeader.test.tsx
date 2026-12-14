@@ -10,6 +10,11 @@ describe('PlatformHeader', () => {
     expect(screen.getByRole('link', { name: 'Discover Kinbaku' })).toHaveAttribute('href', '/');
   });
 
+  it('links the free Discover Kinbaku community (G29)', () => {
+    render(<PlatformHeader account={null} />);
+    expect(screen.getByRole('link', { name: 'Community' })).toHaveAttribute('href', '/community');
+  });
+
   it('platform role: who, role, change password, sign out', () => {
     render(<PlatformHeader account={{ email: 'ada@example.com', roleLabel: 'Super admin' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Account: ada@example.com' }));

@@ -1,6 +1,7 @@
 // Server side of the space header: viewer's account links, logo, unread count. Used by the public
 // side (site links + Library) and Studio (View site only, G0 Kajabi admin), so both share one
 // account menu and bell.
+import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sessionsEnabled } from '@/lib/auth/session';
@@ -24,20 +25,21 @@ type Props = {
 export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
+  const hub = isHubSpace(viewer.space);
   const [marks, unread] = await Promise.all([spaceMarks(repo, viewer.space.id), unreadCount(repo, viewer)]);
   return (
     <SpaceHeader
       spaceName={viewer.space.name}
       logoSrc={marks.logoPath ? siteImageSrc(marks.logoPath) : null}
       headerDisplay={marks.headerDisplay}
-      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio }) : null}
+      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub }) : null}
       account={
         viewer.profile
           ? {
               displayName: viewer.displayName,
               avatarSrc: viewer.avatarPath ? siteImageSrc(viewer.avatarPath) : null,
               unread,
-              links: accountLinks(viewerCan(viewer, 'products.edit')),
+              links: accountLinks(viewerCan(viewer, 'products.edit'), hub),
             }
           : null
       }

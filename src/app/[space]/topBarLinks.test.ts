@@ -25,6 +25,20 @@ describe('headerLinks', () => {
   });
 });
 
+describe('hub (platform host, G29)', () => {
+  it('header: Discover home and Community, no Library', () => {
+    expect(headerLinks({ site, signedIn: true, studio: false, hub: true })).toEqual([
+      { label: 'Discover', href: '/' },
+      { label: 'Community', href: '/community' },
+    ]);
+  });
+
+  it('account: no Library', () => {
+    expect(accountLinks(true, true).map((l) => l.label)).toEqual(['Studio', 'Settings']);
+    expect(accountLinks(false, true).map((l) => l.label)).toEqual(['Settings']);
+  });
+});
+
 describe('accountLinks', () => {
   it('Library, Studio for staff, Settings', () => {
     expect(accountLinks(true).map((l) => l.label)).toEqual(['Library', 'Studio', 'Settings']);

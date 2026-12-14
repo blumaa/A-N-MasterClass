@@ -83,6 +83,12 @@ export async function loadCommunity(repo: Repo, viewer: Viewer, slug: string, no
   return { community, access };
 }
 
+/** Slug of the space's one community (G29) for `/community`; null when none or hidden from the viewer. */
+export async function spaceCommunitySlug(repo: Repo, viewer: Viewer, now: Date): Promise<string | null> {
+  const community = (await repo.products(viewer.space.id)).find((p) => p.kind === 'community');
+  return community && (await loadCommunity(repo, viewer, community.slug, now)) ? community.slug : null;
+}
+
 /** Card data of posts the caller already checked the viewer may see. */
 export async function postItems(
   repo: Repo,

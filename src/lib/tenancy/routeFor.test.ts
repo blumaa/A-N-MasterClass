@@ -1,11 +1,25 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { HUB_SLUG } from '@/config/platform';
 import { routeFor, PLATFORM_SEGMENT } from './routeFor';
 
 describe('routeFor', () => {
   it('platform host rewrites under the platform segment', () => {
     expect(routeFor({ kind: 'platform' }, '/')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}` });
     expect(routeFor({ kind: 'platform' }, '/spaces/new')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/spaces/new` });
+  });
+
+  it('platform host serves the hub space for hub paths (G29)', () => {
+    expect(routeFor({ kind: 'platform' }, '/community')).toEqual({ rewrite: `/${HUB_SLUG}/community` });
+    expect(routeFor({ kind: 'platform' }, '/community/c/general')).toEqual({ rewrite: `/${HUB_SLUG}/community/c/general` });
+    expect(routeFor({ kind: 'platform' }, '/notifications')).toEqual({ rewrite: `/${HUB_SLUG}/notifications` });
+    expect(routeFor({ kind: 'platform' }, '/studio/community')).toEqual({ rewrite: `/${HUB_SLUG}/studio/community` });
+    expect(routeFor({ kind: 'platform' }, '/communityx')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/communityx` });
+    expect(routeFor({ kind: 'platform' }, '/admin')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/admin` });
+  });
+
+  it('the hub slug is no subdomain space', () => {
+    expect(routeFor({ kind: 'subdomain', slug: HUB_SLUG }, '/')).toEqual({ notFound: true });
   });
 
   it('subdomain rewrites under the space slug', () => {

@@ -1,6 +1,8 @@
 // Browser paths (host-relative; the proxy adds the space segment). SSOT for community links.
 import type { LeaderboardPeriod } from './api/points';
 import type { ReviewTab } from './api/review';
+/** The space's one community (G29); platform host: the hub community. */
+export const communityIndexHref = '/community';
 export const communityHref = (community: string): string => `/community/${community}`;
 export const channelHref = (community: string, channel: string): string => `/community/${community}/channels/${channel}`;
 export const postHref = (community: string, post: string): string => `/community/${community}/posts/${post}`;

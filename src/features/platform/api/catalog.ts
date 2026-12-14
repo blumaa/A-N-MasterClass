@@ -1,5 +1,5 @@
-// Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs,
-// Coaching and Community products. Available = has a published offer; Buy opens the space checkout
+// Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs
+// and Coaching products. Community is not sold (G29): free hub + any grant opens the space one. Available = has a published offer; Buy opens the space checkout
 // of the cheapest one. Owned (signed in, active grant) = opens on the space, signed in (hand-off).
 // Status is checked here too: RLS shows drafts to staff and super admins.
 import { checkoutPath } from '@/lib/commerce/paths';
@@ -9,7 +9,7 @@ import type { Offer, Product, Space } from '@/lib/data/types';
 import { platformOpenHref } from '@/lib/platformPaths';
 import { spaceLinks } from './addresses';
 
-export const CATALOG_KINDS = ['program', 'coaching', 'community'] as const;
+export const CATALOG_KINDS = ['program', 'coaching'] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 /** price null = owned. href: space checkout (available) or hand-off to the product (owned). */

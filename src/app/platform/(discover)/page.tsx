@@ -1,4 +1,4 @@
-// Discover Kinbaku (platform home): every live space, its programs, coaching and community.
+// Discover Kinbaku (platform home): every live space, its programs and coaching (community is free on /community, G29).
 // Public; signed in (platform host session) it also shows what the person owns.
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -6,7 +6,6 @@ import { Container, Heading, Stack, Text } from '@/components/ui/mds';
 import { ButtonLink } from '@/components/ui/links';
 import { PLATFORM_NAME } from '@/config/platform';
 import { coachingHref } from '@/features/coaching/paths';
-import { communityHref } from '@/features/community/paths';
 import { discoverCatalog, type CatalogKind } from '@/features/platform/api/catalog';
 import { Discover } from '@/features/platform/components/Discover';
 import { PLATFORM_ROLE_LABELS } from '@/features/platform/platformRoles';
@@ -22,14 +21,13 @@ import styles from './page.module.css';
 
 export const metadata: Metadata = {
   title: { absolute: PLATFORM_NAME },
-  description: 'Programs, coaching and communities from every Discover Kinbaku space.',
+  description: 'Programs and coaching from every Discover Kinbaku space.',
   robots: { index: true },
 };
 
 const MEMBER_PATHS: Record<CatalogKind, (slug: string) => string> = {
   program: programHref,
   coaching: coachingHref,
-  community: communityHref,
 };
 
 async function account(profileId: string | null) {
@@ -66,7 +64,7 @@ export default async function DiscoverPage() {
           <Stack gap="section">
             <Stack gap="tight">
               <Heading level={1}>{PLATFORM_NAME}</Heading>
-              <Text tone="muted">Pick a space to see its programs, coaching and community.</Text>
+              <Text tone="muted">Pick a space to see its programs and coaching.</Text>
             </Stack>
             <Discover spaces={spaces} signInHref={profileId ? undefined : platformSignInHref} />
           </Stack>

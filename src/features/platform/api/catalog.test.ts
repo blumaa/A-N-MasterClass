@@ -96,7 +96,7 @@ describe('discover catalog', () => {
     expect(tab?.owned).toEqual([]);
   });
 
-  it('tabs in order Programs, Coaching, Community; empty tabs and other kinds left out', async () => {
+  it('tabs in order Programs, Coaching; empty tabs, community (free, G29) and other kinds left out', async () => {
     repo.db.products.push(
       product('chat', 'community'),
       product('lessons', 'coaching'),
@@ -108,7 +108,6 @@ describe('discover catalog', () => {
 
     expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.available.map((i) => i.id)])).toEqual([
       ['coaching', ['lessons']],
-      ['community', ['chat']],
     ]);
   });
 

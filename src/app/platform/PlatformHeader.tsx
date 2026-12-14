@@ -1,4 +1,4 @@
-// Platform top bar (Discover Kinbaku and admin): brand (back to Discover Kinbaku), optional links,
+// Platform top bar (Discover Kinbaku and admin): brand (back to Discover Kinbaku), Community (hub, G29), optional links,
 // then the account menu (who, role, password, sign out) or, signed out, Sign in.
 // Platform host serves no push worker, so sign out is a plain form (not the space SignOutForm).
 import type { ReactNode } from 'react';
@@ -7,6 +7,7 @@ import { SubmitButton } from '@/components/SubmitButton/SubmitButton';
 import { AppLink, ButtonLink } from '@/components/ui/links';
 import { PLATFORM_NAME } from '@/config/platform';
 import { signOutAction } from '@/features/auth/actions';
+import { communityIndexHref } from '@/features/community/paths';
 import { platformHomeHref, platformPasswordHref, platformSignInHref } from '@/lib/platformPaths';
 import styles from './PlatformHeader.module.css';
 
@@ -22,6 +23,9 @@ export function PlatformHeader({ account, children }: { account: Account | null;
         </AppLink>
       </span>
       <div className={styles.end}>
+        <AppLink href={communityIndexHref} variant="plain">
+          Community
+        </AppLink>
         {children}
         {account ? (
           <AccountMenu

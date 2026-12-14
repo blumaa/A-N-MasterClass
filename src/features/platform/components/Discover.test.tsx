@@ -20,7 +20,7 @@ const banjo: CatalogSpace = {
   name: 'Banjo',
   address: 'https://banjo.vercel.app',
   logoSrc: null,
-  tabs: [{ kind: 'community', owned: [], available: [item('Pickers', 'Free', 'https://banjo.vercel.app/checkout/pickers')] }],
+  tabs: [{ kind: 'coaching', owned: [], available: [item('Pickers', 'Free', 'https://banjo.vercel.app/checkout/pickers')] }],
 };
 
 describe('Discover', () => {
@@ -52,7 +52,7 @@ describe('Discover', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Banjo/ }));
     expect(screen.getByRole('heading', { name: 'Banjo', level: 2 })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Community']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Coaching']);
     expect(screen.getByRole('link', { name: /Get it free/ })).toHaveAttribute('href', 'https://banjo.vercel.app/checkout/pickers');
   });
 
