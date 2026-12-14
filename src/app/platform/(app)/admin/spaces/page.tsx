@@ -12,7 +12,7 @@ import type { PlatformUser } from '@/lib/auth/platformUser';
 import { getRepo } from '@/lib/data/getRepo';
 import { platformNewSpaceHref } from '@/lib/platformPaths';
 import { headersOrigin } from '@/lib/tenancy/origin';
-import { requirePlatformUser } from '../guard';
+import { requirePlatformUser } from '../../guard';
 
 const newSpace = <ButtonLink href={platformNewSpaceHref}>New space</ButtonLink>;
 

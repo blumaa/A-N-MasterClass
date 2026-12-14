@@ -7,6 +7,6 @@ describe('platformNav', () => {
   });
 
   it('creator: own spaces only', () => {
-    expect(platformNav('creator')).toEqual([{ href: '/spaces', label: 'Your spaces' }]);
+    expect(platformNav('creator')).toEqual([{ href: '/admin/spaces', label: 'Your spaces' }]);
   });
 });

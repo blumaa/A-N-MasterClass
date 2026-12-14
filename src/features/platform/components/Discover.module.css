@@ -1,0 +1,104 @@
+.spaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--mds-space-4, 1rem);
+}
+
+.space {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-3, 0.75rem);
+  padding: var(--mds-space-4, 1rem);
+  border: 1px solid var(--mds-border-subtle);
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-surface-card);
+  color: var(--mds-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.space:hover {
+  transform: translateY(-2px);
+  border-color: var(--mds-border-strong);
+}
+
+.space:focus-visible {
+  outline: var(--mds-focus-width, 2px) solid var(--mds-focus-ring-color);
+  outline-offset: var(--mds-focus-offset, 2px);
+}
+
+.space[aria-pressed='true'] {
+  border-color: var(--mds-accent);
+  box-shadow: inset 0 0 0 1px var(--mds-accent);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: var(--mds-radius-card);
+  background: var(--mds-accent-soft);
+  font-family: var(--mds-font-display);
+  font-size: var(--mds-text-xl);
+  font-weight: 600;
+}
+
+.logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.spaceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.spaceName {
+  font-weight: 600;
+}
+
+.spaceHost {
+  overflow: hidden;
+  color: var(--mds-text-secondary);
+  font-size: var(--mds-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mds-space-4, 1rem);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mds-space-3, 0.75rem);
+}
+
+.tabPanel {
+  padding-block-start: var(--mds-space-6, 1.5rem);
+}
+
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mds-space-3, 0.75rem);
+  margin-block-start: auto;
+}
+
+.price {
+  font-weight: 600;
+}

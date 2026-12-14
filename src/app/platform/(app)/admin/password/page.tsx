@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { platformSetPasswordAction } from '@/features/auth/actions';
 import { AuthPanel } from '@/features/auth/components/AuthPanel';
 import { SetPasswordForm } from '@/features/auth/components/SetPasswordForm';
-import { requirePlatformUser } from '../guard';
+import { requirePlatformUser } from '../../guard';
 
 export const metadata: Metadata = { title: 'Set a new password', robots: { index: false } };
 

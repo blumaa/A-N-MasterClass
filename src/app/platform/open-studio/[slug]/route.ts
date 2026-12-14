@@ -5,13 +5,13 @@ import { redirect } from 'next/navigation';
 import { studioHandoffUrl } from '@/features/platform/api/handoff';
 import { currentPlatformUser } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
-import { platformSignInHref, platformSpaceHref } from '@/lib/platformPaths';
+import { platformOpenStudioHref, platformSignInFor, platformSpaceHref } from '@/lib/platformPaths';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
 export async function GET(_req: Request, ctx: RouteContext<'/platform/open-studio/[slug]'>) {
   const { slug } = await ctx.params;
   const user = await currentPlatformUser();
-  if (!user) redirect(platformSignInHref);
+  if (!user) redirect(platformSignInFor(platformOpenStudioHref(slug)));
   const url = await studioHandoffUrl(getRepo(), headersOrigin(await headers()), slug, user.profile.id, new Date());
   redirect(url ?? platformSpaceHref(slug));
 }

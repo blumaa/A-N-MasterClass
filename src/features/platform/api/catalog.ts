@@ -1,0 +1,84 @@
+// Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs,
+// Coaching and Community products. Available = has a published offer; Buy opens the space checkout
+// of the cheapest one. Owned (signed in, active grant) = opens on the space, signed in (hand-off).
+// Status is checked here too: RLS shows drafts to staff and super admins.
+import { checkoutPath } from '@/lib/commerce/paths';
+import { priceTermsLabel } from '@/lib/commerce/recurring';
+import type { Repo } from '@/lib/data/repo';
+import type { Offer, Product, Space } from '@/lib/data/types';
+import { platformOpenHref } from '@/lib/platformPaths';
+import { spaceLinks } from './addresses';
+
+export const CATALOG_KINDS = ['program', 'coaching', 'community'] as const;
+export type CatalogKind = (typeof CATALOG_KINDS)[number];
+
+/** price null = owned. href: space checkout (available) or hand-off to the product (owned). */
+export type CatalogItem = { id: string; title: string; subtitle: string | null; coverSrc: string | null; price: string | null; href: string };
+export type CatalogTab = { kind: CatalogKind; owned: CatalogItem[]; available: CatalogItem[] };
+export type CatalogSpace = { slug: string; name: string; address: string; logoSrc: string | null; tabs: CatalogTab[] };
+
+export type CatalogContext = {
+  platformOrigin: string;
+  /** Signed-in person on the platform host, else null. */
+  profileId: string | null;
+  now: Date;
+  /** Member page of a product on its space, e.g. /programs/<slug>. */
+  memberPath: (kind: CatalogKind, slug: string) => string;
+  /** Public URL of a `site` bucket image (cover, logo). */
+  imageSrc: (path: string) => string;
+};
+
+const isCatalogKind = (kind: string): kind is CatalogKind => (CATALOG_KINDS as readonly string[]).includes(kind);
+
+/** Cheapest published offer per product id. */
+async function cheapestOffers(repo: Repo, spaceId: string): Promise<Map<string, Offer>> {
+  const offers = (await repo.offers(spaceId)).filter((o) => o.status === 'published');
+  const items = await Promise.all(offers.map((o) => repo.offerItems(o.id)));
+  const cheapest = new Map<string, Offer>();
+  offers.forEach((offer, i) => {
+    for (const { productId } of items[i] ?? []) {
+      const best = cheapest.get(productId);
+      if (!best || offer.priceCents < best.priceCents) cheapest.set(productId, offer);
+    }
+  });
+  return cheapest;
+}
+
+
+async function spaceTabs(repo: Repo, space: Space, address: string, ctx: CatalogContext): Promise<CatalogTab[]> {
+  const [products, cheapest, grants] = await Promise.all([
+    repo.products(space.id),
+    cheapestOffers(repo, space.id),
+    ctx.profileId ? repo.grants(space.id, ctx.profileId, ctx.now) : Promise.resolve([]),
+  ]);
+  const held = new Set(grants.map((g) => g.productId));
+  const itemOf = (p: Product, price: string | null, href: string): CatalogItem => ({
+    id: p.id,
+    title: p.title,
+    subtitle: p.subtitle,
+    coverSrc: p.coverPath ? ctx.imageSrc(p.coverPath) : null,
+    price,
+    href,
+  });
+  const tabs = CATALOG_KINDS.map((kind): CatalogTab => ({ kind, owned: [], available: [] }));
+  for (const p of products) {
+    if (p.status !== 'published' || !isCatalogKind(p.kind)) continue;
+    const tab = tabs[CATALOG_KINDS.indexOf(p.kind)];
+    const offer = cheapest.get(p.id);
+    if (held.has(p.id)) tab?.owned.push(itemOf(p, null, platformOpenHref(space.slug, ctx.memberPath(p.kind, p.slug))));
+    else if (offer) tab?.available.push(itemOf(p, priceTermsLabel(offer, space.locale), address + checkoutPath(offer.slug)));
+  }
+  return tabs.filter((t) => t.owned.length + t.available.length > 0);
+}
+
+export async function discoverCatalog(repo: Repo, ctx: CatalogContext): Promise<CatalogSpace[]> {
+  const live = (await repo.spaces()).filter((s) => s.status === 'live');
+  const links = (await spaceLinks(repo, ctx.platformOrigin, live)).flatMap((l) => (l.address ? [{ space: l.space, address: l.address }] : []));
+  return Promise.all(
+    links.map(async ({ space, address }) => {
+      const [tabs, branding] = await Promise.all([spaceTabs(repo, space, address, ctx), repo.branding(space.id)]);
+      const logoPath = branding?.logoPath ?? null;
+      return { slug: space.slug, name: space.name, address, logoSrc: logoPath ? ctx.imageSrc(logoPath) : null, tabs };
+    }),
+  );
+}

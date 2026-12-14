@@ -5,7 +5,7 @@ import { platformPeople } from '@/features/platform/api/people';
 import { AddPersonDialog } from '@/features/platform/components/AddPersonDialog';
 import { PeopleTable } from '@/features/platform/components/PeopleTable';
 import { getRepo } from '@/lib/data/getRepo';
-import { requirePlatformAdmin } from '../guard';
+import { requirePlatformAdmin } from '../../guard';
 
 export const metadata: Metadata = { title: 'People' };
 

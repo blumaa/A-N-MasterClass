@@ -8,10 +8,21 @@ import { spaceLinkBySlug } from './addresses';
 
 export const HANDOFF_TTL_MS = 60_000;
 
-/** Studio on the space's address, signed in as profileId; null when the space has no address. */
-export async function studioHandoffUrl(repo: Repo, platformOrigin: string, slug: string, profileId: string, now: Date): Promise<string | null> {
+/** `next` (a path) on the space's address, signed in as profileId; null when the space has no address. */
+export async function spaceHandoffUrl(
+  repo: Repo,
+  platformOrigin: string,
+  slug: string,
+  profileId: string,
+  now: Date,
+  next: string,
+): Promise<string | null> {
   const link = await spaceLinkBySlug(repo, platformOrigin, slug);
   if (!link?.address) return null;
   const token = await issueClaimLink(repo, { spaceId: link.space.id, profileId }, now, HANDOFF_TTL_MS);
-  return link.address + handoffPath(token, studioHref);
+  return link.address + handoffPath(token, next);
 }
+
+/** Studio on the space's address, signed in as profileId; null when the space has no address. */
+export const studioHandoffUrl = (repo: Repo, platformOrigin: string, slug: string, profileId: string, now: Date): Promise<string | null> =>
+  spaceHandoffUrl(repo, platformOrigin, slug, profileId, now, studioHref);

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
 import { libraryHref, safeNext, signInHref } from '@/lib/routes';
-import { platformHomeHref, platformSignInHref } from '@/lib/platformPaths';
+import { platformAdminHref, platformHomeHref, platformSignInHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
 
 export type AuthFormState = { message: string } | null;
@@ -25,9 +25,9 @@ export async function signInAction(_prev: AuthFormState, form: FormData): Promis
   return signIn(form, safeNext(form.get('next')) ?? libraryHref);
 }
 
-/** Platform host sign-in (super admin or creator, G1): lands on the platform home. */
+/** Platform host sign-in (anyone with an account): back to `next`, else Discover Kinbaku. */
 export async function platformSignInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, platformHomeHref);
+  return signIn(form, safeNext(form.get('next')) ?? platformHomeHref);
 }
 
 export async function signOutAction(): Promise<void> {
@@ -48,7 +48,7 @@ export async function setPasswordAction(_prev: AuthFormState, form: FormData): P
   return savePassword(form, libraryHref, signInHref);
 }
 
-/** Platform host (G1): after the platform sign-in link, lands on the platform home. */
+/** Platform host (G1): after the platform sign-in link (super admin or creator), lands on the admin area. */
 export async function platformSetPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return savePassword(form, platformHomeHref, platformSignInHref);
+  return savePassword(form, platformAdminHref, platformSignInHref);
 }

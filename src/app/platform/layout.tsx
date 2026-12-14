@@ -1,7 +1,10 @@
-// Platform host (G1, G17). (auth): sign in, claim link, forgot password. (app): signed-in shell.
+// Platform host (G1, G17). page: Discover Kinbaku (public). (auth): sign in, claim link, forgot
+// password. (app)/admin: super admin + creator shell.
 import type { Metadata } from 'next';
+import { PLATFORM_NAME } from '@/config/platform';
 
-export const metadata: Metadata = { title: { default: 'Platform', template: '%s · Platform' }, robots: { index: false } };
+// Admin and sign-in pages stay out of search; the umbrella page (/) opts back in.
+export const metadata: Metadata = { title: { default: PLATFORM_NAME, template: `%s · ${PLATFORM_NAME}` }, robots: { index: false } };
 
 export default function PlatformLayout({ children }: LayoutProps<'/platform'>) {
   return children;

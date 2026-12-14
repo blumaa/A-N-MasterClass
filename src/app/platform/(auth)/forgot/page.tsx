@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Forgot password' };
 export default function PlatformForgotPage() {
   return (
     <AuthPanel title="Forgot your password?">
-      <Text>Ask your platform admin for a new sign-in link. It lets you in once and you can then set a new password.</Text>
+      <Text>Ask the team that runs your space for a new sign-in link. It lets you in once and you can then set a new password.</Text>
       <AppLink href={platformSignInHref}>Back to sign in</AppLink>
     </AuthPanel>
   );

@@ -28,7 +28,7 @@ describe('spaces list', () => {
   it('shows each space with owner, address, status and test flag, linked to its page', () => {
     render(<SpacesTable spaces={[{ space: SPACE, address: 'https://fiddle.vercel.app', owners: ['ana@example.com'] }]} />);
     const row = screen.getByRole('row', { name: /Old-Time Fiddle/ });
-    expect(within(row).getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/spaces/fiddle');
+    expect(within(row).getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
     expect(within(row).getByText('ana@example.com')).toBeInTheDocument();
     expect(within(row).getByText('fiddle.vercel.app')).toBeInTheDocument();
     expect(within(row).getByText('Draft')).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('new space (super admin)', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
     expect(await screen.findByRole('heading', { name: 'Space created' })).toBeInTheDocument();
     expect(screen.getByText(/Connect a domain on the space page/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open space page' })).toHaveAttribute('href', '/spaces/banjo');
+    expect(screen.getByRole('link', { name: 'Open space page' })).toHaveAttribute('href', '/admin/spaces/banjo');
     fireEvent.click(screen.getByRole('button', { name: 'Create another space' }));
     expect(screen.getByLabelText('Space name')).toHaveValue('');
   });
@@ -152,7 +152,7 @@ describe('people list', () => {
     const mine = screen.getByRole('row', { name: /me@example.com/ });
     expect(within(mine).getByText('You')).toBeInTheDocument();
     const other = screen.getByRole('row', { name: /bo@example.com/ });
-    expect(within(other).getByRole('link', { name: 'bo@example.com' })).toHaveAttribute('href', '/people/u2');
+    expect(within(other).getByRole('link', { name: 'bo@example.com' })).toHaveAttribute('href', '/admin/people/u2');
     expect(within(other).getByText('Creator')).toBeInTheDocument();
     expect(within(other).getByText('Not signed in yet')).toBeInTheDocument();
     expect(within(other).getByRole('button', { name: 'Actions for bo@example.com' })).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe('person page', () => {
     expect(screen.getByText(/has no working link/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy sign-in link' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
-    expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/spaces/fiddle');
+    expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
     expect(screen.getByRole('button', { name: 'Remove from platform' })).toBeInTheDocument();
   });
 

@@ -19,3 +19,9 @@
   font-weight: 600;
   color: var(--mds-text-primary);
 }
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-4);
+}

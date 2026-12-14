@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { NewOwnSpaceForm } from '@/features/platform/components/CreatorSpaces';
 import { NewSpaceForm } from '@/features/platform/components/NewSpaceForm';
 import { platformSpacesHref } from '@/lib/platformPaths';
-import { requirePlatformUser } from '../guard';
+import { requirePlatformUser } from '../../guard';
 
 export const metadata: Metadata = { title: 'New space' };
 

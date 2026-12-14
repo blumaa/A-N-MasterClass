@@ -14,3 +14,6 @@ export function readPlatformHost(env: Env): string {
 }
 
 export const platformHost = (): string => readPlatformHost(process.env);
+
+/** Platform brand (umbrella page top bar, platform tab titles). */
+export const PLATFORM_NAME = 'Discover Kinbaku';
