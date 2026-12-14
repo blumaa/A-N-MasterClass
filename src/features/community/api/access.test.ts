@@ -53,6 +53,26 @@ describe('communityAccess', () => {
     expect((await communityAccess(repo, await as(null, HUB_SLUG), open, NOW)).read).toBe(false);
   });
 
+  it('hub community: owners of any space moderate (G29); other members do not', async () => {
+    const open = (await repo.product(SEED_IDS.hubCommunity))!;
+    expect(await communityAccess(repo, await as(SEED_IDS.natashaOwner, HUB_SLUG), open, NOW)).toMatchObject({
+      read: true,
+      staff: false,
+      moderatePosts: true,
+      moderateComments: true,
+    });
+    expect(await communityAccess(repo, await as(SEED_IDS.student, HUB_SLUG), open, NOW)).toMatchObject({
+      read: true,
+      moderatePosts: false,
+      moderateComments: false,
+    });
+  });
+
+  it('space community: owning another space gives no moderation there', async () => {
+    const other = await communityAccess(repo, await as(SEED_IDS.natashaOwner, 'alexander'), community, NOW);
+    expect(other.moderatePosts).toBe(false);
+  });
+
   it('refuses signed-out viewers and viewers of another space', async () => {
     expect((await communityAccess(repo, await as(null), community, NOW)).read).toBe(false);
     expect((await communityAccess(repo, await as(SEED_IDS.natashaOwner, 'natasha'), community, NOW)).read).toBe(false);

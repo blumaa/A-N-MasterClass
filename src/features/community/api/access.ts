@@ -2,7 +2,7 @@
 // Mirrored in SQL by can_read_community() / can_read_channel() / can_moderate_channel().
 // Members of a published community: anyone holding an active grant in its space (default group),
 // plus the groups of their community grants (null = default). Hub community: every signed-in
-// person. Owner/admin reach every community; assistant/support only the
+// person; owners of any space moderate it (G29, SQL is_hub_moderator_of). Owner/admin reach every community; assistant/support only the
 // ones they are ticked for (space_member_communities). Staff read every channel.
 import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
@@ -55,12 +55,14 @@ export async function communityAccess(
     };
   }
   if (community.status !== 'published') return NONE;
-  const [grants, groups] = await Promise.all([
+  const hub = isHubSpace(viewer.space);
+  const [grants, groups, owned] = await Promise.all([
     repo.grants(community.spaceId, viewer.profile.id, now),
     repo.accessGroups(community.id),
+    hub ? repo.ownedSpaces(viewer.profile.id) : [],
   ]);
   const defaultId = groups.find((g) => g.isDefault)?.id;
-  const inSpace = isHubSpace(viewer.space) || grants.length > 0;
+  const inSpace = hub || grants.length > 0;
   const groupIds = [
     ...new Set([
       ...(inSpace ? [defaultId] : []),
@@ -69,9 +71,12 @@ export async function communityAccess(
   ].filter((id): id is string => id !== undefined && id !== null);
   if (groupIds.length === 0) return NONE;
   const held = groups.filter((g) => groupIds.includes(g.id));
+  const hubModerator = owned.length > 0;
   return {
     ...NONE,
     read: true,
+    moderatePosts: hubModerator,
+    moderateComments: hubModerator,
     groupIds,
     ...(Object.fromEntries(GROUP_FEATURES.map((f) => [f, held.some((g) => g[f])])) as Record<GroupFeature, boolean>),
   };
