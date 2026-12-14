@@ -61,7 +61,6 @@ describe('CommunityList', () => {
   it('links each community to its editor', () => {
     render(<CommunityList communities={[community]} />);
     expect(screen.getByRole('link', { name: /Circle/ })).toHaveAttribute('href', '/studio/communities/c1');
-    expect(screen.getByRole('button', { name: 'Add community' })).toBeInTheDocument();
   });
 });
 

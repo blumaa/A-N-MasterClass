@@ -1,4 +1,5 @@
-// Studio > Communities: list + create (a new community starts as a draft with a General channel).
+// Studio > Communities: list + create. One community per space (G29): form only while none.
+// A new community starts as a draft with a General channel.
 import { LinkRow } from '@/components/ui/links';
 import { Badge, EmptyState, Field, Heading, Input, ListGroup, Stack } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
@@ -26,6 +27,7 @@ export function CommunityList({ communities }: { communities: Product[] }) {
           ))}
         </ListGroup>
       )}
+      {communities.length === 0 && (
       <Stack gap="base">
         <Heading level={2} variant="subtitle">
           New community
@@ -36,6 +38,7 @@ export function CommunityList({ communities }: { communities: Product[] }) {
           </Field>
         </CommunityForm>
       </Stack>
+      )}
     </Stack>
   );
 }

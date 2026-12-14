@@ -2,6 +2,8 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/mds';
+import { isHubSpace } from '@/config/platform';
+import { lockedCopy } from '@/features/community/lockedCopy';
 import { communityNav } from '@/features/community/api/nav';
 import { communityPage } from '@/features/community/api/feed';
 import { ChannelChat } from '@/features/community/components/ChannelChat';
@@ -28,7 +30,7 @@ export async function ChannelPage({ space, community, channelId }: { space: stri
   if (!data) notFound();
   const { page, viewer } = data;
   if (page.kind === 'locked') {
-    return <EmptyState title={page.community.title} description="This community is for members. Get access through one of its offers." />;
+    return <EmptyState title={page.community.title} description={lockedCopy(isHubSpace(viewer.space))} />;
   }
   const signedIn = viewer.profile !== null;
   const nav = await communityNav(getRepo(), viewer, page.community, page.access, new Date());
