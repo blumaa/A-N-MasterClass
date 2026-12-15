@@ -38,7 +38,7 @@ const channel = (over: Partial<Channel> = {}): Channel => ({
 const page = (over: Partial<Open>): Open => ({
   kind: 'open',
   community,
-  access: { read: true, staff: false, moderatePosts: false, moderateComments: false, groupIds: ['g1'], ...ALL_GROUP_FEATURES },
+  access: { read: true, staff: false, moderatePosts: false, moderateComments: false, groupIds: ['g1'], spaceGroups: {}, ...ALL_GROUP_FEATURES },
   channels: [channel()],
   channel: channel(),
   rules: { read: true, post: false, moderatePosts: false, moderateComments: false },

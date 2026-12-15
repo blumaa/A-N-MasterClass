@@ -4,11 +4,13 @@
 // plus the groups of their community grants (null = default). Hub community: every signed-in
 // person; owners of any space moderate it (G29, SQL is_hub_moderator_of). Owner/admin reach every community; assistant/support only the
 // ones they are ticked for (space_member_communities). Staff read every channel.
+// Hub space groups (G31, SQL member_groups_of / can_moderate_channel_of): buyers and staff of a space hold
+// its group; its channels are moderated by that space's community.moderate staff, not by other hub moderators.
 import { isHubSpace } from '@/config/platform';
-import { ALWAYS_REACH } from '@/lib/auth/capabilities';
+import { ALWAYS_REACH, can } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
-import { ALL_GROUP_FEATURES, GROUP_FEATURES, type Channel, type GroupFeature, type Product } from '@/lib/data/types';
+import { ALL_GROUP_FEATURES, GROUP_FEATURES, type AccessGroup, type Channel, type GroupFeature, type Product } from '@/lib/data/types';
 
 export type CommunityAccess = {
   read: boolean;
@@ -18,6 +20,8 @@ export type CommunityAccess = {
   moderateComments: boolean;
   /** Access groups the member holds (empty for staff). */
   groupIds: string[];
+  /** Hub space groups held (G31): group id -> moderates its channels. */
+  spaceGroups: Record<string, boolean>;
 } & Record<GroupFeature, boolean>; // feature toggles: union over the member's groups; staff always
 
 const NO_FEATURES = Object.fromEntries(GROUP_FEATURES.map((f) => [f, false])) as Record<GroupFeature, boolean>;
@@ -28,6 +32,7 @@ const NONE: CommunityAccess = {
   moderatePosts: false,
   moderateComments: false,
   groupIds: [],
+  spaceGroups: {},
   ...NO_FEATURES,
 };
 
@@ -61,12 +66,14 @@ export async function communityAccess(
     repo.accessGroups(community.id),
     hub ? repo.ownedSpaces(viewer.profile.id) : [],
   ]);
+  const spaceGroups = hub ? await heldSpaceGroups(repo, groups, viewer.profile.id, now) : {};
   const defaultId = groups.find((g) => g.isDefault)?.id;
   const inSpace = hub || grants.length > 0;
   const groupIds = [
     ...new Set([
       ...(inSpace ? [defaultId] : []),
       ...grants.filter((g) => g.productId === community.id && g.accessGroupId !== null).map((g) => g.accessGroupId),
+      ...Object.keys(spaceGroups),
     ]),
   ].filter((id): id is string => id !== undefined && id !== null);
   if (groupIds.length === 0) return NONE;
@@ -78,8 +85,22 @@ export async function communityAccess(
     moderatePosts: hubModerator,
     moderateComments: hubModerator,
     groupIds,
+    spaceGroups,
     ...(Object.fromEntries(GROUP_FEATURES.map((f) => [f, held.some((g) => g[f])])) as Record<GroupFeature, boolean>),
   };
+}
+
+/** Space groups of the hub the profile holds: active grant in the space, or staff there. Value: moderates. */
+async function heldSpaceGroups(repo: Repo, groups: readonly AccessGroup[], profileId: string, now: Date) {
+  const held = await Promise.all(
+    groups.map(async (g) => {
+      if (g.spaceId === null) return null;
+      const [grants, member] = await Promise.all([repo.grants(g.spaceId, profileId, now), repo.member(g.spaceId, profileId)]);
+      if (grants.length === 0 && !member) return null;
+      return [g.id, member !== null && can(member.role, 'community.moderate')] as const;
+    }),
+  );
+  return Object.fromEntries(held.filter((h) => h !== null)) as Record<string, boolean>;
 }
 
 export type ChannelAccess = {
@@ -99,12 +120,16 @@ const canRead = (access: CommunityAccess, channel: Channel, invited: boolean): b
 const channelRule = (access: CommunityAccess, channel: Channel, invited: boolean, moderator: boolean): ChannelAccess => {
   const read = canRead(access, channel, invited);
   const mod = read && moderator;
+  // Space group channel: that space's staff moderate, in place of the community-wide hub moderators.
+  const space = access.spaceGroups[channel.accessGroupId];
+  const posts = space ?? access.moderatePosts;
+  const comments = space ?? access.moderateComments;
   return {
     read,
     // Read-only: only staff moderators post (feed) or send (chat); members still comment and react.
-    post: read && (!channel.readOnly || access.moderatePosts),
-    moderatePosts: read && (access.moderatePosts || mod),
-    moderateComments: read && (access.moderateComments || mod),
+    post: read && (!channel.readOnly || posts),
+    moderatePosts: read && (posts || mod),
+    moderateComments: read && (comments || mod),
   };
 };
 
@@ -121,7 +146,7 @@ export async function channelAccess(
   profileId: string,
 ): Promise<ChannelAccess> {
   const invited = await isInvited(repo, access, channel, profileId);
-  const askModerator = canRead(access, channel, invited) && !(access.moderatePosts && access.moderateComments);
+  const askModerator = canRead(access, channel, invited) && !(access.spaceGroups[channel.accessGroupId] ?? (access.moderatePosts && access.moderateComments));
   const moderator = askModerator && (await repo.channelModerators(channel.id)).includes(profileId);
   return channelRule(access, channel, invited, moderator);
 }

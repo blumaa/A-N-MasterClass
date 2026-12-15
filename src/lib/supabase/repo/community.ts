@@ -76,7 +76,7 @@ export function createCommunityRepo({ db }: RepoCtx): CommunityRepo {
         unwrap(
           await (await db())
             .from('access_groups')
-            .insert({ community_id: input.communityId, title: input.title, is_default: input.isDefault ?? false })
+            .insert({ community_id: input.communityId, title: input.title, is_default: input.isDefault ?? false, space_id: input.spaceId ?? null })
             .select('*')
             .single(),
         ),

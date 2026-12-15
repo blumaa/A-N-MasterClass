@@ -160,7 +160,7 @@ export type ContactUpsert = {
   consent: { source: string; at: Date } | null;
 };
 
-export type NewAccessGroup = Pick<AccessGroup, 'communityId' | 'title'> & { isDefault?: boolean };
+export type NewAccessGroup = Pick<AccessGroup, 'communityId' | 'title'> & { isDefault?: boolean; spaceId?: string | null };
 export type AccessGroupPatch = Partial<Pick<AccessGroup, 'title' | GroupFeature>>;
 /** Fields left out stay as stored; pointValues merge per reason. */
 export type CommunitySettingsPatch = Partial<Omit<CommunitySettings, 'communityId'>>;

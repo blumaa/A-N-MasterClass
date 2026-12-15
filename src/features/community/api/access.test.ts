@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { ALL_GROUP_FEATURES, type Product } from '@/lib/data/types';
+import { ALL_GROUP_FEATURES, type Channel, type Product } from '@/lib/data/types';
 import { HUB_SLUG } from '@/config/platform';
 import { channelAccess, channelScope, communityAccess, readableChannels, type CommunityAccess } from './access';
 
@@ -26,6 +26,7 @@ describe('communityAccess', () => {
       moderatePosts: false,
       moderateComments: false,
       groupIds: [SEED_IDS.members],
+      spaceGroups: {},
       ...ALL_GROUP_FEATURES,
     });
   });
@@ -130,6 +131,7 @@ const member: CommunityAccess = {
   moderatePosts: false,
   moderateComments: false,
   groupIds: [SEED_IDS.members],
+  spaceGroups: {},
   ...ALL_GROUP_FEATURES,
 };
 const owner: CommunityAccess = { ...member, staff: true, moderatePosts: true, moderateComments: true, groupIds: [] };
@@ -184,6 +186,49 @@ describe('channelAccess', () => {
     expect(await channelAccess(repo, member, announcements, SEED_IDS.student)).toEqual({ ...R(true, false, true) });
     expect(await channelAccess(repo, member, (await repo.channel(SEED_IDS.lounge))!, SEED_IDS.student)).toEqual(R(true, true));
     expect(await channelAccess(repo, { ...member, read: false }, general, SEED_IDS.student)).toEqual(R(false, false));
+  });
+});
+
+describe('hub space groups (G31)', () => {
+  let hub: Product;
+  let alexGroup: string;
+  let natashaGroup: string;
+  let porch: Channel;
+
+  beforeEach(async () => {
+    hub = (await repo.product(SEED_IDS.hubCommunity))!;
+    alexGroup = (await repo.createAccessGroup({ communityId: hub.id, title: 'Alexander', spaceId: SEED_IDS.alexander })).id;
+    natashaGroup = (await repo.createAccessGroup({ communityId: hub.id, title: 'Natasha', spaceId: SEED_IDS.natasha })).id;
+    porch = await repo.createChannel({ communityId: hub.id, accessGroupId: alexGroup, title: 'Porch', kind: 'feed', privacy: 'public', readOnly: false });
+  });
+
+  const inHub = async (profileId: string) => communityAccess(repo, await as(profileId, HUB_SLUG), hub, NOW);
+  const porchRules = async (profileId: string) => channelAccess(repo, await inHub(profileId), porch, profileId);
+
+  it('buyers of a space hold its group, not the groups of other spaces', async () => {
+    const access = await inHub(SEED_IDS.student);
+    expect(access.groupIds).toEqual([SEED_IDS.hubMembers, alexGroup]);
+    expect(access.groupIds).not.toContain(natashaGroup);
+    expect(await porchRules(SEED_IDS.student)).toEqual(R(true, true));
+  });
+
+  it('staff of the space hold its group; community.moderate staff moderate its channels', async () => {
+    expect((await inHub(SEED_IDS.alexanderOwner)).spaceGroups).toEqual({ [alexGroup]: true });
+    expect(await porchRules(SEED_IDS.alexanderOwner)).toEqual(R(true, true, true));
+    expect(await porchRules(SEED_IDS.assistant)).toEqual(R(true, true, true));
+  });
+
+  it('owners of other spaces moderate public hub channels, not space group channels', async () => {
+    expect(await porchRules(SEED_IDS.natashaOwner)).toEqual(R(false, false));
+    await repo.createGrant({ productId: SEED_IDS.program, profileId: SEED_IDS.natashaOwner, source: 'manual', orderId: null, accessGroupId: null });
+    expect(await porchRules(SEED_IDS.natashaOwner)).toEqual(R(true, true));
+    const general = (await repo.channel(SEED_IDS.hubGeneral))!;
+    expect(await channelAccess(repo, await inHub(SEED_IDS.natashaOwner), general, SEED_IDS.natashaOwner)).toEqual(R(true, true, true));
+  });
+
+  it('revoked grants close the space group', async () => {
+    for (const g of await repo.grants(SEED_IDS.alexander, SEED_IDS.student, NOW)) await repo.revokeGrant(g.id);
+    expect((await inHub(SEED_IDS.student)).groupIds).toEqual([SEED_IDS.hubMembers]);
   });
 });
 

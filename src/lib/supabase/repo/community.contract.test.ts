@@ -2,6 +2,7 @@
 // SQL suites). Everything lives in one is_test space + auth users that afterAll deletes.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HUB_SLUG } from '@/config/platform';
 import { ConstraintError } from '@/lib/data/errors';
 import type { NewChannel } from '@/lib/data/repo';
 import { DEFAULT_COMMUNITY_SETTINGS } from '@/lib/data/types';
@@ -43,9 +44,11 @@ describe.skipIf(!contractEnabled)('community repo (Supabase contract)', () => {
       createdAt: new Date(),
       ...over,
     });
+  /** First call: the fixture space; later calls: a fresh space each (one community per space). */
   async function newCommunity() {
     slugN += 1;
-    return core.createProduct({ spaceId, kind: 'community', slug: `comm-${slugN}`, title: `Comm ${slugN}` });
+    const home = slugN === 1 ? spaceId : await fx.newSpace(`c${slugN}`);
+    return core.createProduct({ spaceId: home, kind: 'community', slug: `comm-${slugN}`, title: `Comm ${slugN}` });
   }
 
   beforeAll(async () => {
@@ -82,6 +85,16 @@ describe.skipIf(!contractEnabled)('community repo (Supabase contract)', () => {
       await expect(repo.createAccessGroup({ communityId, title: '  ' })).rejects.toBeInstanceOf(ConstraintError);
       await expect(repo.createAccessGroup({ communityId: prog.id, title: 'X' })).rejects.toBeInstanceOf(ConstraintError);
       await expect(repo.createAccessGroup({ communityId, title: 'D', isDefault: true })).rejects.toBeInstanceOf(ConstraintError);
+    });
+
+    it('space groups (G31): hub only, one per space, never the default', async () => {
+      const hubSpace = (await core.spaceBySlug(HUB_SLUG))!;
+      const hub = (await core.products(hubSpace.id)).find((p) => p.kind === 'community')!;
+      const g = await repo.createAccessGroup({ communityId: hub.id, title: 'Contract', spaceId });
+      expect(g).toMatchObject({ communityId: hub.id, spaceId, isDefault: false });
+      expect((await repo.createAccessGroup({ communityId, title: 'Plain' })).spaceId).toBeNull();
+      await expect(repo.createAccessGroup({ communityId: hub.id, title: 'Again', spaceId })).rejects.toBeInstanceOf(ConstraintError);
+      await expect(repo.createAccessGroup({ communityId, title: 'X', spaceId })).rejects.toBeInstanceOf(ConstraintError);
     });
 
     it('updates title and feature toggles; empty patch returns the row', async () => {
@@ -193,7 +206,7 @@ describe.skipIf(!contractEnabled)('community repo (Supabase contract)', () => {
 
     it('ticks staff idempotently; refuses a profile that is not staff of the space', async () => {
       const c = await newCommunity();
-      const ins = await fx.admin.from('space_members').insert({ space_id: spaceId, profile_id: author, role: 'assistant' });
+      const ins = await fx.admin.from('space_members').insert({ space_id: c.spaceId, profile_id: author, role: 'assistant' });
       if (ins.error && ins.error.code !== '23505') throw ins.error;
       await repo.setCommunityStaff(c.id, author, true);
       await repo.setCommunityStaff(c.id, author, true);

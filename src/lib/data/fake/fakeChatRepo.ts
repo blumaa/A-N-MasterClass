@@ -1,6 +1,7 @@
 // Chat part of the fake repo: access groups, private channel members, chat messages, DMs,
 // blocks and community settings. Same constraints as
 // supabase/migrations/*_community_groups_chat_dms.sql.
+import { isHubSpace } from '@/config/platform';
 import { bodyRangeMessage, MESSAGE_MAX } from '../limits';
 import { ConstraintError } from '../errors';
 import type { Repo } from '../repo';
@@ -67,7 +68,17 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
       if (isDefault && db.accessGroups.some((g) => g.communityId === input.communityId && g.isDefault)) {
         throw new ConstraintError('a community has one default group');
       }
-      const row: AccessGroup = { ...input, id: id('group'), isDefault, ...ALL_GROUP_FEATURES };
+      const spaceId = input.spaceId ?? null;
+      if (spaceId !== null) {
+        // SQL: access_groups_space_in_hub, access_groups_one_per_space, access_groups_space_not_default.
+        const home = db.spaces.find((s) => s.id === community.spaceId);
+        if (!home || !isHubSpace(home)) throw new ConstraintError('space group needs the hub community');
+        if (isDefault) throw new ConstraintError('the default group has no space');
+        if (db.accessGroups.some((g) => g.communityId === input.communityId && g.spaceId === spaceId)) {
+          throw new ConstraintError('one group per space');
+        }
+      }
+      const row: AccessGroup = { ...input, id: id('group'), isDefault, spaceId, ...ALL_GROUP_FEATURES };
       db.accessGroups.push(row);
       return row;
     },

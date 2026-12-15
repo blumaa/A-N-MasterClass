@@ -19,6 +19,8 @@ export type ContractSpace = {
   newUser: (name: string) => Promise<string>;
   /** Publishable-key client signed in as a user made by newUser, for checks that read auth.uid(). */
   signIn: (name: string, id: string) => Promise<Db>;
+  /** Extra is_test space (one community per space); deleted by cleanup(). */
+  newSpace: (name: string) => Promise<string>;
   cleanup: () => Promise<void>;
 };
 
@@ -29,6 +31,7 @@ export async function createContractSpace(domain: string): Promise<ContractSpace
   const { data, error } = await admin.from('spaces').insert({ slug, name: `Contract ${domain}`, is_test: true }).select('id').single();
   if (error) throw error;
   const userIds: string[] = [];
+  const spaceIds: string[] = [data.id];
   const email = (name: string) => `contract+${run}-${name}@example.com`.toLowerCase();
 
   return {
@@ -52,8 +55,18 @@ export async function createContractSpace(domain: string): Promise<ContractSpace
       if (signed.error) throw signed.error;
       return client;
     },
+    async newSpace(name) {
+      const extra = await admin
+        .from('spaces')
+        .insert({ slug: `${slug}-${name}`.toLowerCase(), name: `Contract ${domain} ${name}`, is_test: true })
+        .select('id')
+        .single();
+      if (extra.error) throw extra.error;
+      spaceIds.push(extra.data.id);
+      return extra.data.id;
+    },
     async cleanup() {
-      await admin.from('spaces').delete().eq('id', data.id);
+      await admin.from('spaces').delete().in('id', spaceIds);
       for (const id of userIds) await admin.auth.admin.deleteUser(id);
     },
   };

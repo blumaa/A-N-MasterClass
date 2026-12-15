@@ -85,6 +85,15 @@ describe('access groups', () => {
     await expect(repo.createAccessGroup({ communityId, title: ' ' })).rejects.toThrow(/title/);
   });
 
+  it('space groups (G31): hub only, one per space, never the default', async () => {
+    const hub = SEED_IDS.hubCommunity;
+    const g = await repo.createAccessGroup({ communityId: hub, title: 'Alexander', spaceId: SEED_IDS.alexander });
+    expect(g).toMatchObject({ communityId: hub, spaceId: SEED_IDS.alexander, isDefault: false });
+    expect((await repo.createAccessGroup({ communityId, title: 'Plain' })).spaceId).toBeNull();
+    await expect(repo.createAccessGroup({ communityId: hub, title: 'Again', spaceId: SEED_IDS.alexander })).rejects.toThrow(/one group per space/);
+    await expect(repo.createAccessGroup({ communityId, title: 'X', spaceId: SEED_IDS.alexander })).rejects.toThrow(/hub/);
+  });
+
   it('updates toggles; refuses deleting the default or a group in use', async () => {
     const vip = await repo.createAccessGroup({ communityId, title: 'VIP' });
     expect(vip).toMatchObject({ isDefault: false, directory: true, dms: true });

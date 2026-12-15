@@ -55,7 +55,7 @@ describe.skipIf(!contractEnabled)('events repo (Supabase contract)', () => {
     const groups = await fx.admin.from('access_groups').select('id, is_default').eq('community_id', communityId);
     if (groups.error) throw groups.error;
     groupId = groups.data.find((g) => g.is_default)!.id;
-    const other = await core.createProduct({ spaceId: fx.spaceId, kind: 'community', slug: 'other', title: 'Other' });
+    const other = await core.createProduct({ spaceId: await fx.newSpace('other'), kind: 'community', slug: 'other', title: 'Other' });
     otherGroupId = (await fx.admin.from('access_groups').select('id').eq('community_id', other.id).single()).data!.id;
     const ch = await fx.admin
       .from('channels')

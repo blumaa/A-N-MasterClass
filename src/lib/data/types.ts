@@ -447,6 +447,8 @@ export type AccessGroup = {
   communityId: string;
   title: string;
   isDefault: boolean;
+  /** Hub only (G31): the space whose buyers and staff hold this group; null for other groups. */
+  spaceId: string | null;
   directory: boolean;
   dms: boolean;
   challenges: boolean;

@@ -50,6 +50,7 @@ export type Database = {
           is_default: boolean
           leaderboard: boolean
           meetups: boolean
+          space_id: string | null
           title: string
         }
         Insert: {
@@ -62,6 +63,7 @@ export type Database = {
           is_default?: boolean
           leaderboard?: boolean
           meetups?: boolean
+          space_id?: string | null
           title: string
         }
         Update: {
@@ -74,6 +76,7 @@ export type Database = {
           is_default?: boolean
           leaderboard?: boolean
           meetups?: boolean
+          space_id?: string | null
           title?: string
         }
         Relationships: [
