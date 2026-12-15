@@ -147,8 +147,9 @@ describe('DMs', () => {
     await expect(repo.createDmThread(communityId, SEED_IDS.alexanderOwner, SEED_IDS.student)).rejects.toThrow(ConstraintError);
     await expect(repo.createDmThread(communityId, SEED_IDS.student, SEED_IDS.student)).rejects.toThrow(ConstraintError);
     expect(await repo.dmThreadBetween(communityId, SEED_IDS.alexanderOwner, SEED_IDS.student)).toEqual(t);
-    expect(await repo.dmThreads(communityId, SEED_IDS.student)).toEqual([t]);
-    expect(await repo.dmThreads(SEED_IDS.community, SEED_IDS.student)).toEqual([]);
+    const hub = await repo.createDmThread(SEED_IDS.hubCommunity, SEED_IDS.student, SEED_IDS.natashaOwner);
+    expect(await repo.dmThreads(SEED_IDS.student)).toEqual([t, hub]);
+    expect(await repo.dmThreads(SEED_IDS.assistant)).toEqual([]);
     expect(await repo.dmThread(t.id)).toEqual(t);
   });
 

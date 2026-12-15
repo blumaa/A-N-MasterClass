@@ -21,7 +21,6 @@ describe('communityShell (sections outside the forum, G30)', () => {
     expect(shell?.access.read).toBe(true);
     expect(shell?.nav).toEqual({
       directory: true,
-      dms: { unread: 0 },
       challenges: true,
       meetups: true,
       leaderboard: true,

@@ -4,7 +4,6 @@ import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { DEFAULT_COMMUNITY_SETTINGS, type Product } from '@/lib/data/types';
 import { communityAccess } from './access';
-import { chatCommand } from './chat';
 import { liveTopic } from '@/lib/realtime/topics';
 import { communityNav } from './nav';
 
@@ -19,26 +18,21 @@ beforeEach(async () => {
 
 const nav = async (who: string) => {
   const viewer = (await resolveViewer(repo, 'alexander', who))!;
-  return communityNav(repo, viewer, community, await communityAccess(repo, viewer, community, NOW), NOW);
+  return communityNav(repo, viewer, community, await communityAccess(repo, viewer, community, NOW));
 };
 
 describe('communityNav', () => {
-  it('shows Messages with unread count while DMs are on, and the group features', async () => {
-    const student = (await resolveViewer(repo, 'alexander', SEED_IDS.student))!;
-    const r = await chatCommand(repo, student, { op: 'startDm', communityId: SEED_IDS.community, recipientId: SEED_IDS.alexanderOwner }, NOW);
-    if (!r.ok || !r.id) throw new Error('no thread');
-    await chatCommand(repo, student, { op: 'sendDm', threadId: r.id, body: 'hello' }, NOW);
+  it('shows the group features and listens to the community and the inbox (envelope badge)', async () => {
     expect(await nav(SEED_IDS.alexanderOwner)).toEqual({
       directory: true,
-      dms: { unread: 1 },
       challenges: true,
       meetups: true,
       leaderboard: true,
       reports: true,
       live: [liveTopic.community(SEED_IDS.community), liveTopic.inbox(SEED_IDS.alexanderOwner)],
     });
-    await repo.saveCommunitySettings({ communityId: SEED_IDS.community, ...DEFAULT_COMMUNITY_SETTINGS, dmsEnabled: false, leaderboard: 'off' });
-    expect(await nav(SEED_IDS.alexanderOwner)).toMatchObject({ dms: null, leaderboard: false, live: [liveTopic.community(SEED_IDS.community)] });
+    await repo.saveCommunitySettings({ communityId: SEED_IDS.community, ...DEFAULT_COMMUNITY_SETTINGS, leaderboard: 'off' });
+    expect(await nav(SEED_IDS.alexanderOwner)).toMatchObject({ leaderboard: false });
   });
 
   it('shows Reports to moderators of any channel only', async () => {
@@ -50,7 +44,7 @@ describe('communityNav', () => {
   it('listens to nothing for signed-out viewers', async () => {
     const viewer = (await resolveViewer(repo, 'alexander', null))!;
     const access = await communityAccess(repo, viewer, community, NOW);
-    expect((await communityNav(repo, viewer, community, access, NOW)).live).toEqual([]);
+    expect((await communityNav(repo, viewer, community, access)).live).toEqual([]);
   });
 
   it('follows the member group toggles', async () => {

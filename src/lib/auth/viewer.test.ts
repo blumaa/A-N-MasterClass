@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import type { Role } from '@/lib/data/types';
-import { canSeeSpace, resolveViewer, type Viewer } from './viewer';
+import { canSeeSpace, resolveViewer, viewerInSpace, type Viewer } from './viewer';
 
 const repo = () => createFakeRepo(seedDb(new Date('2026-11-10T12:00:00Z')));
 
@@ -85,6 +85,30 @@ describe('resolveViewer', () => {
   it('unknown profile id = anonymous (stale cookie)', async () => {
     const v = await resolveViewer(repo(), 'alexander', 'ghost');
     expect(v?.profile).toBeNull();
+  });
+});
+
+describe('viewerInSpace (G30 global inbox)', () => {
+  it('same space: the viewer itself; unknown space: null', async () => {
+    const r = repo();
+    const v = (await resolveViewer(r, 'alexander', SEED_IDS.student))!;
+    expect(await viewerInSpace(r, v, SEED_IDS.alexander)).toBe(v);
+    expect(await viewerInSpace(r, v, 'space-nope')).toBeNull();
+  });
+
+  it('the same person with role and name of the other space', async () => {
+    const r = repo();
+    const v = (await resolveViewer(r, 'natasha', SEED_IDS.alexanderOwner))!;
+    expect(v.role).toBeNull();
+    expect(await viewerInSpace(r, v, SEED_IDS.alexander)).toMatchObject({ space: { slug: 'alexander' }, role: 'owner', displayName: 'Alexander' });
+  });
+
+  it('view as member carries over; a plain super admin stays owner', async () => {
+    const r = repo();
+    const asMember = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin, { asMember: true }))!;
+    expect(await viewerInSpace(r, asMember, SEED_IDS.alexander)).toMatchObject({ role: null, profile: { isPlatformAdmin: false } });
+    const admin = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin))!;
+    expect(await viewerInSpace(r, admin, SEED_IDS.alexander)).toMatchObject({ role: 'owner', profile: { isPlatformAdmin: true } });
   });
 });
 

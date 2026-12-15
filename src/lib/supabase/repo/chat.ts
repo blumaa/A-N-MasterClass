@@ -62,12 +62,11 @@ export function createChatRepo({ db }: RepoCtx): ChatRepo {
       check(await (await db()).from('messages').delete().eq('id', id));
     },
 
-    async dmThreads(communityId, profileId) {
+    async dmThreads(profileId) {
       return unwrap(
         await (await db())
           .from('dm_threads')
           .select('*')
-          .eq('community_id', communityId)
           .or(`a_id.eq.${profileId},b_id.eq.${profileId}`)
           .order('created_at')
           .order('id'),

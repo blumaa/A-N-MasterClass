@@ -1,9 +1,11 @@
 // Server side of the space header: viewer's account links, logo, unread count. Used by the public
 // side (site links + Library) and Studio (View site only, G0 Kajabi admin), so both share one
-// account menu and bell. Community members also get the sections, envelope and Moderation (G30).
+// account menu and bell. Signed in: the envelope with the global inbox count (G30). Community members
+// also get the sections and Moderation (G30).
 // Super admins get the view-as switch; while viewing as member, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
+import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
 import { sessionsEnabled } from '@/lib/auth/session';
@@ -32,9 +34,10 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
   const hub = isHubSpace(viewer.space);
-  const [marks, unread, section, viewAs] = await Promise.all([
+  const [marks, unread, dms, section, viewAs] = await Promise.all([
     spaceMarks(repo, viewer.space.id),
     unreadCount(repo, viewer),
+    viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
     viewer.profile ? sectionShell(viewer.space.slug) : null,
     currentViewAs(),
   ]);
@@ -51,7 +54,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
               displayName: viewer.displayName,
               avatarSrc: viewer.avatarPath ? siteImageSrc(viewer.avatarPath) : null,
               unread,
-              messages: nav?.dms ?? null,
+              messages: { unread: dms },
               links: accountLinks({ staff: viewerCan(viewer, 'products.edit'), hub, moderation: nav?.reports ?? false }),
             }
           : null

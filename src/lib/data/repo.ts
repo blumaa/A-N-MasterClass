@@ -513,8 +513,8 @@ export interface Repo {
   createMessage(input: NewMessage): Promise<Message>;
   deleteMessage(id: string): Promise<void>;
 
-  /** Threads the profile takes part in, in one community. */
-  dmThreads(communityId: string, profileId: string): Promise<DmThread[]>;
+  /** Threads the profile takes part in, in every community (G30 global inbox). */
+  dmThreads(profileId: string): Promise<DmThread[]>;
   dmThread(id: string): Promise<DmThread | null>;
   dmThreadBetween(communityId: string, x: string, y: string): Promise<DmThread | null>;
   /** Stores the pair ordered (aId < bId); unique per community (constraint). x !== y. */

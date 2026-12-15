@@ -6,16 +6,19 @@ import type { DmThreadPage } from '../api/dms';
 import { ChatComposer } from './ChatComposer';
 import { MessageList } from './MessageList';
 
-type Props = { communityId: string; page: DmThreadPage; action: FormAction; typing?: TypingConfig | null };
+type Props = { page: DmThreadPage; action: FormAction; typing?: TypingConfig | null };
 
-export function DmThread({ communityId, page, action, typing = null }: Props) {
-  const { threadId, other, messages, canSend, blocking } = page;
+export function DmThread({ page, action, typing = null }: Props) {
+  const { threadId, communityId, other, messages, canSend, blocking } = page;
   return (
     <Stack gap="loose">
       <Inline gap="tight" justify="between">
-        <Heading level={1} variant="title">
-          {other.name}
-        </Heading>
+        <Stack gap="tight">
+          <Heading level={1} variant="title">
+            {other.name}
+          </Heading>
+          <Text tone="muted">{page.site}</Text>
+        </Stack>
         <ActionForm
           action={action}
           inline

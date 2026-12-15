@@ -124,8 +124,7 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
       db.messages = db.messages.filter((m) => m.id !== mid);
     },
 
-    dmThreads: async (communityId, profileId) =>
-      db.dmThreads.filter((t) => t.communityId === communityId && (t.aId === profileId || t.bId === profileId)),
+    dmThreads: async (profileId) => db.dmThreads.filter((t) => t.aId === profileId || t.bId === profileId),
     dmThread: async (tid) => db.dmThreads.find((t) => t.id === tid) ?? null,
     dmThreadBetween: async (communityId, x, y) => between(communityId, x, y) ?? null,
     async createDmThread(communityId, x, y) {

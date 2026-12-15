@@ -16,5 +16,5 @@ export async function communityShell(repo: Repo, viewer: Viewer, now: Date): Pro
   const found = slug ? await loadCommunity(repo, viewer, slug, now) : null;
   if (!found?.access.read) return null;
   const { community, access } = found;
-  return { community, access, nav: await communityNav(repo, viewer, community, access, now) };
+  return { community, access, nav: await communityNav(repo, viewer, community, access) };
 }

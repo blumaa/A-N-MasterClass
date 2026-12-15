@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CommunityNav } from './api/nav';
 import { eventTabs, memberTabs, sectionLinks } from './sections';
 
-const ALL: CommunityNav = { directory: true, dms: null, challenges: true, meetups: true, leaderboard: true, reports: false, live: [] };
+const ALL: CommunityNav = { directory: true, challenges: true, meetups: true, leaderboard: true, reports: false, live: [] };
 const NONE: CommunityNav = { ...ALL, directory: false, challenges: false, meetups: false, leaderboard: false };
 
 describe('sections outside the forum (G30)', () => {

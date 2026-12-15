@@ -89,8 +89,8 @@ describe.skipIf(!contractEnabled)('chat repo (Supabase contract)', () => {
       expect(await repo.dmThreadBetween(communityId, u1, u3)).toBeNull();
       expect((await repo.dmThread(t.id))?.id).toBe(t.id);
       expect(await repo.dmThread('00000000-0000-0000-0000-000000000000')).toBeNull();
-      expect((await repo.dmThreads(communityId, u1)).map((x) => x.id)).toContain(t.id);
-      expect((await repo.dmThreads(communityId, u3)).map((x) => x.id)).not.toContain(t.id);
+      expect((await repo.dmThreads(u1)).map((x) => x.id)).toContain(t.id);
+      expect((await repo.dmThreads(u3)).map((x) => x.id)).not.toContain(t.id);
     });
 
     it('refuses self and duplicate threads', async () => {

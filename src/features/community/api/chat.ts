@@ -5,7 +5,8 @@
 // - to start a thread the sender is staff, or holds a group with DMs on; the owner is only
 //   reachable while "founder DMs" is on.
 // Replies need only the first two (a thread, once started, stays usable).
-import type { Viewer } from '@/lib/auth/viewer';
+// Any site works (G30 global inbox): rules come from the person's place in the community's own space.
+import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
@@ -29,6 +30,8 @@ type Ctx = { repo: Repo; viewer: Viewer; me: string; now: Date };
 
 /** Everything the DM rules need about one viewer in one community. */
 export type DmContext = {
+  /** The viewer in the community's space (names, role). */
+  viewer: Viewer;
   community: Product;
   access: CommunityAccess;
   enabled: boolean;
@@ -40,11 +43,13 @@ export type DmContext = {
 
 export async function dmContext(
   repo: Repo,
-  viewer: Viewer,
+  host: Viewer,
   community: Product,
   now: Date,
 ): Promise<DmContext | null> {
-  if (!viewer.profile || community.kind !== 'community' || community.spaceId !== viewer.space.id) return null;
+  if (!host.profile || community.kind !== 'community') return null;
+  const viewer = await viewerInSpace(repo, host, community.spaceId);
+  if (!viewer?.profile) return null;
   const [access, settings, members, staff, blocks] = await Promise.all([
     communityAccess(repo, viewer, community, now),
     repo.communitySettings(community.id),
@@ -54,6 +59,7 @@ export async function dmContext(
   ]);
   if (!access.read) return null;
   return {
+    viewer,
     community,
     access,
     enabled: settings.dmsEnabled,

@@ -35,6 +35,17 @@ export async function resolveViewer(
   };
 }
 
+/** The same person in another space (G30 global inbox: DM threads of every site). Null for an
+ * unknown space. View as member carries over: asMember only bites for a real super admin, and only
+ * a super admin viewing as member has isPlatformAdmin false here. */
+export async function viewerInSpace(repo: Repo, viewer: Viewer, spaceId: string): Promise<Viewer | null> {
+  if (spaceId === viewer.space.id) return viewer;
+  const space = (await repo.spaces()).find((s) => s.id === spaceId);
+  if (!space) return null;
+  const profile = viewer.profile;
+  return resolveViewer(repo, space.slug, profile?.id ?? null, { asMember: profile !== null && !profile.isPlatformAdmin });
+}
+
 export const viewerCan = (viewer: Viewer, cap: Capability): boolean => viewer.role !== null && can(viewer.role, cap);
 
 /** Site, library and studio of a draft or archived space: staff and platform admins only.
