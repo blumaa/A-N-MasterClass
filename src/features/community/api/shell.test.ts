@@ -14,19 +14,11 @@ beforeEach(() => {
 
 const viewer = (who: string | null) => resolveViewer(repo, 'alexander', who).then((v) => v!);
 
-describe('communityShell', () => {
-  it('gives readers the community, readable channels and nav extras', async () => {
-    await repo.createChannel({
-      communityId: SEED_IDS.community,
-      accessGroupId: SEED_IDS.members,
-      title: 'Secret',
-      kind: 'chat',
-      privacy: 'private',
-      readOnly: false,
-    });
-    const shell = await communityShell(repo, await viewer(SEED_IDS.student), 'community', NOW);
+describe('communityShell (sections outside the forum, G30)', () => {
+  it("gives readers the space's community, their access and the section flags", async () => {
+    const shell = await communityShell(repo, await viewer(SEED_IDS.student), NOW);
     expect(shell?.community.id).toBe(SEED_IDS.community);
-    expect(shell?.channels.map((c) => c.title)).not.toContain('Secret');
+    expect(shell?.access.read).toBe(true);
     expect(shell?.nav).toEqual({
       directory: true,
       dms: { unread: 0 },
@@ -38,8 +30,9 @@ describe('communityShell', () => {
     });
   });
 
-  it('is null for visitors without access and unknown slugs', async () => {
-    expect(await communityShell(repo, await viewer(null), 'community', NOW)).toBeNull();
-    expect(await communityShell(repo, await viewer(SEED_IDS.student), 'nope', NOW)).toBeNull();
+  it('is null for signed-out visitors and spaces without a community', async () => {
+    expect(await communityShell(repo, await viewer(null), NOW)).toBeNull();
+    repo.db.products = repo.db.products.filter((p) => p.kind !== 'community');
+    expect(await communityShell(repo, await viewer(SEED_IDS.student), NOW)).toBeNull();
   });
 });

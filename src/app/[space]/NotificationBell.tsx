@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionForm } from '@/components/ActionForm/ActionForm';
 import { AppLink } from '@/components/ui/links';
-import { Badge, Button, Icon, Popover, PopoverBody, Text } from '@/components/ui/mds';
+import { Button, Icon, Popover, PopoverBody, Text } from '@/components/ui/mds';
 import { markAllReadAction } from '@/features/community/actions';
 import { NotificationList } from '@/features/community/components/NotificationList';
 import { notificationsHref } from '@/features/community/paths';
+import { Counted } from './Counted';
 import { recentNotificationsHref, type RecentNotification } from './recentNotifications';
 import styles from './NotificationBell.module.css';
 
@@ -32,7 +33,7 @@ export function NotificationBell({ unread }: { unread: number }) {
   }, [open, unread]);
 
   return (
-    <span className={styles.bell}>
+    <Counted count={unread}>
       <Button
         ref={anchor}
         variant="ghost"
@@ -44,11 +45,6 @@ export function NotificationBell({ unread }: { unread: number }) {
       >
         <Icon name="bell" />
       </Button>
-      {unread > 0 ? (
-        <span className={styles.count} aria-hidden="true">
-          <Badge tone="danger">{unread > 99 ? '99+' : unread}</Badge>
-        </span>
-      ) : null}
       <Popover open={open} onClose={close} anchorRef={anchor} label="Notifications" placement="bottom-end" className={styles.popover}>
         <PopoverBody>
           <div className={styles.panel}>
@@ -80,6 +76,6 @@ export function NotificationBell({ unread }: { unread: number }) {
           </div>
         </PopoverBody>
       </Popover>
-    </span>
+    </Counted>
   );
 }

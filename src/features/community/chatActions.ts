@@ -26,9 +26,7 @@ export async function chatAction(_prev: ChatState, form: FormData): Promise<Chat
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
   if (command.op === 'startDm' && result.id) {
-    // Slug from the stored community, never from the form.
-    const community = await repo.product(command.communityId);
-    if (community) redirect(dmHref(community.slug, result.id));
+    redirect(dmHref(result.id));
   }
   refresh();
   return null;

@@ -3,7 +3,6 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Stack } from '@/components/ui/mds';
-import { communityNav } from '@/features/community/api/nav';
 import { postPage } from '@/features/community/api/feed';
 import { CommentThread } from '@/features/community/components/CommentThread';
 import { CommunityFrame } from '@/features/community/components/CommunityFrame';
@@ -39,11 +38,10 @@ export default async function PostRoute({ params }: Props) {
   const data = await load(params);
   if (!data) notFound();
   const { page, viewer } = data;
-  const { community, access, rules, channels, channel, post, open, comments, members } = page;
+  const { community, rules, channels, channel, post, open, comments, members } = page;
   const signedIn = viewer.profile !== null;
-  const nav = await communityNav(getRepo(), viewer, community, access, new Date());
   return (
-    <CommunityFrame community={community} channels={channels} activeId={channel.id} extras={nav} live={signedIn ? [liveTopic.post(post.id)] : []}>
+    <CommunityFrame community={community} channels={channels} activeId={channel.id} signedIn={signedIn} live={[liveTopic.post(post.id)]}>
       <Stack gap="loose">
         <PostCard
           post={post}

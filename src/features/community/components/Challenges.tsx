@@ -16,14 +16,14 @@ const STATE: Record<ChallengeState, { label: string; tone: 'accent' | 'success' 
 const when = (c: ChallengeItem): string => `${formatDateTime(c.startsAt)} – ${formatDateTime(c.endsAt)} UTC`;
 const entriesLabel = (n: number): string => (n === 1 ? '1 entry' : `${n} entries`);
 
-export function ChallengeList({ community, challenges }: { community: string; challenges: ChallengeItem[] }) {
+export function ChallengeList({ challenges }: { challenges: ChallengeItem[] }) {
   if (challenges.length === 0) return <EmptyState title="No challenges yet" />;
   return (
     <ListGroup aria-label="Challenges">
       {challenges.map((c) => (
         <LinkRow
           key={c.id}
-          href={challengeHref(community, c.id)}
+          href={challengeHref(c.id)}
           title={c.title}
           description={`${when(c)} · ${entriesLabel(c.entryCount)}${c.mine ? ' · You entered' : ''}`}
           trailing={<Badge tone={STATE[c.state].tone}>{STATE[c.state].label}</Badge>}
@@ -33,7 +33,7 @@ export function ChallengeList({ community, challenges }: { community: string; ch
   );
 }
 
-type DetailProps = { community: string; page: ChallengePage; action: FormAction; signedIn: boolean };
+type DetailProps = { page: ChallengePage; action: FormAction; signedIn: boolean };
 
 function EntryBox({ challenge, action, signedIn }: { challenge: ChallengeItem; action: FormAction; signedIn: boolean }) {
   const id = { challengeId: challenge.id };
@@ -63,7 +63,7 @@ function EntryBox({ challenge, action, signedIn }: { challenge: ChallengeItem; a
   );
 }
 
-export function ChallengeDetail({ community, page, action, signedIn }: DetailProps) {
+export function ChallengeDetail({ page, action, signedIn }: DetailProps) {
   const c = page.challenge;
   return (
     <Stack gap="loose">
@@ -85,7 +85,7 @@ export function ChallengeDetail({ community, page, action, signedIn }: DetailPro
             <Heading level={2} variant="subtitle">
               Entries ({page.entries.length})
             </Heading>
-            <ButtonLink href={challengeEntriesCsvHref(community, c.id)} variant="secondary">
+            <ButtonLink href={challengeEntriesCsvHref(c.id)} variant="secondary">
               Export CSV
             </ButtonLink>
           </Inline>

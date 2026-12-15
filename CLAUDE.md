@@ -3,7 +3,7 @@
 
 # masterclass
 
-Multi-tenant Kajabi-like platform. Plan + decisions log (G0–G29): `docs/PLAN.md`.
+Multi-tenant Kajabi-like platform. Plan + decisions log (G0–G30): `docs/PLAN.md`.
 
 - Rule G0: mimic Kajabi behaviour (verify on help.kajabi.com) unless docs/PLAN.md says otherwise.
 - TDD. `pnpm verify` green while working. Before every push: commit, then `pnpm verify:ci` green (CI verify job from a clean checkout, CI env only). After push: CI must be green.

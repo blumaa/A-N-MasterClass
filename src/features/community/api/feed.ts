@@ -83,9 +83,13 @@ export async function loadCommunity(repo: Repo, viewer: Viewer, slug: string, no
   return { community, access };
 }
 
+/** The space's one community (G29), whoever looks. */
+export const spaceCommunity = async (repo: Repo, spaceId: string): Promise<Product | null> =>
+  (await repo.products(spaceId)).find((p) => p.kind === 'community') ?? null;
+
 /** Slug of the space's one community (G29) for `/community`; null when none or hidden from the viewer. */
 export async function spaceCommunitySlug(repo: Repo, viewer: Viewer, now: Date): Promise<string | null> {
-  const community = (await repo.products(viewer.space.id)).find((p) => p.kind === 'community');
+  const community = await spaceCommunity(repo, viewer.space.id);
   return community && (await loadCommunity(repo, viewer, community.slug, now)) ? community.slug : null;
 }
 

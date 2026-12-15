@@ -13,6 +13,10 @@ const under = (segment: string, pathname: string): string =>
 // First path segments the platform host serves from the hub space (G29). Rest: platform pages.
 export const HUB_PATHS: readonly string[] = [
   'community',
+  'events',
+  'members',
+  'messages',
+  'moderation',
   'notifications',
   'settings',
   'account',

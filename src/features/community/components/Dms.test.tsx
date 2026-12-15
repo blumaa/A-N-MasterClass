@@ -17,14 +17,14 @@ describe('DmInbox', () => {
       { id: 't1', other: { id: 'p1', name: 'Robin' }, last: { body: 'hello', createdAt: AT, mine: false }, unread: true },
       { id: 't2', other: { id: 'p2', name: 'Kim' }, last: { body: 'bye', createdAt: AT, mine: true }, unread: false },
     ];
-    render(<DmInbox community="circle" items={items} />);
-    expect(screen.getByRole('link', { name: /Robin/ })).toHaveAttribute('href', '/community/circle/messages/t1');
+    render(<DmInbox items={items} />);
+    expect(screen.getByRole('link', { name: /Robin/ })).toHaveAttribute('href', '/messages/t1');
     expect(screen.getByText('New')).toBeInTheDocument();
     expect(screen.getByText('You: bye')).toBeInTheDocument();
   });
 
   it('shows an empty state', () => {
-    render(<DmInbox community="circle" items={[]} />);
+    render(<DmInbox items={[]} />);
     expect(screen.getByText('No conversations yet')).toBeInTheDocument();
   });
 });

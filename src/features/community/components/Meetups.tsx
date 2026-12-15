@@ -29,13 +29,13 @@ function rowText(m: MeetupItem, viewerZone: string | null): string {
   return [t.local, t.own && ownLabel(t.own), goingLabel(m.rsvpCount), m.going && 'You are going'].filter(Boolean).join(' · ');
 }
 
-function Rows({ community, label, items, viewerZone }: { community: string; label: string; items: MeetupItem[] } & Zone) {
+function Rows({ label, items, viewerZone }: { label: string; items: MeetupItem[] } & Zone) {
   return (
     <ListGroup aria-label={label}>
       {items.map((m) => (
         <LinkRow
           key={m.key}
-          href={meetupHref(community, m.key)}
+          href={meetupHref(m.key)}
           title={m.title}
           description={rowText(m, viewerZone)}
           trailing={<Badge tone={STATE[m.state].tone}>{STATE[m.state].label}</Badge>}
@@ -45,20 +45,20 @@ function Rows({ community, label, items, viewerZone }: { community: string; labe
   );
 }
 
-export function MeetupList({ community, meetups, viewerZone }: { community: string; meetups: Lists } & Zone) {
+export function MeetupList({ meetups, viewerZone }: { meetups: Lists } & Zone) {
   return (
     <Stack gap="loose">
       {meetups.upcoming.length === 0 ? (
         <EmptyState title="No upcoming meetups" />
       ) : (
-        <Rows community={community} label="Upcoming meetups" items={meetups.upcoming} viewerZone={viewerZone} />
+        <Rows label="Upcoming meetups" items={meetups.upcoming} viewerZone={viewerZone} />
       )}
       {meetups.past.length > 0 ? (
         <Stack gap="base">
           <Heading level={2} variant="subtitle">
             Past meetups
           </Heading>
-          <Rows community={community} label="Past meetups" items={meetups.past} viewerZone={viewerZone} />
+          <Rows label="Past meetups" items={meetups.past} viewerZone={viewerZone} />
         </Stack>
       ) : null}
     </Stack>
@@ -66,13 +66,12 @@ export function MeetupList({ community, meetups, viewerZone }: { community: stri
 }
 
 type DetailProps = {
-  community: string;
   meetup: MeetupItem;
   action: FormAction;
   signedIn: boolean;
 } & Zone;
 
-export function MeetupDetail({ community, meetup: m, action, signedIn, viewerZone }: DetailProps) {
+export function MeetupDetail({ meetup: m, action, signedIn, viewerZone }: DetailProps) {
   const repeats = describeRepeat(m);
   const time = when(m, viewerZone);
   return (
@@ -105,7 +104,7 @@ export function MeetupDetail({ community, meetup: m, action, signedIn, viewerZon
               variant={m.going ? 'ghost' : 'secondary'}
             />
           ) : null}
-          <ButtonLink href={meetupIcsHref(community, m.key)} variant="ghost">
+          <ButtonLink href={meetupIcsHref(m.key)} variant="ghost">
             Add to calendar
           </ButtonLink>
         </Inline>

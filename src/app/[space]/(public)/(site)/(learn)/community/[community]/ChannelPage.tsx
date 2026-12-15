@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/mds';
 import { isHubSpace } from '@/config/platform';
 import { lockedCopy } from '@/features/community/lockedCopy';
-import { communityNav } from '@/features/community/api/nav';
 import { communityPage } from '@/features/community/api/feed';
 import { ChannelChat } from '@/features/community/components/ChannelChat';
 import { ChannelFeed } from '@/features/community/components/ChannelFeed';
@@ -33,14 +32,13 @@ export async function ChannelPage({ space, community, channelId }: { space: stri
     return <EmptyState title={page.community.title} description={lockedCopy(isHubSpace(viewer.space))} />;
   }
   const signedIn = viewer.profile !== null;
-  const nav = await communityNav(getRepo(), viewer, page.community, page.access, new Date());
   return (
     <CommunityFrame
       community={page.community}
       channels={page.channels}
       activeId={page.channel.id}
-      extras={nav}
-      live={signedIn ? [liveTopic.channel(page.channel.id)] : []}
+      signedIn={signedIn}
+      live={[liveTopic.channel(page.channel.id)]}
     >
       {page.channel.kind === 'chat' ? (
         <ChannelChat

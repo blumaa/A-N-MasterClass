@@ -1,6 +1,6 @@
-// Side-nav extras of a community: Messages (with unread count) while DMs are on, then the
-// links switched on by the viewer's access groups: Members, Challenges, Meetups, Leaderboard.
-// Reports for anyone who moderates a channel. `live`: topics that keep the frame fresh (badge, channels, access).
+// What a community member may open outside the forum (G30 top bar): Messages (with unread count)
+// while DMs are on, the Events and Members tabs switched on by the viewer's access groups,
+// Moderation for anyone who moderates a channel. `live`: topics that keep the frame fresh (badge, channels, access).
 import type { Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
 import type { Product } from '@/lib/data/types';

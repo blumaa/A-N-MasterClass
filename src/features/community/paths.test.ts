@@ -8,9 +8,11 @@ import {
   leaderboardHref,
   meetupHref,
   meetupIcsHref,
-  meetupsHref,
+  eventsHref,
   membersHref,
-  reportsHref,
+  messagesHref,
+  dmHref,
+  moderationHref,
   reviewTabHref,
   notificationsHref,
   postHref,
@@ -28,24 +30,26 @@ it('builds host-relative community paths', () => {
   expect(communityHref('circle')).toBe('/community/circle');
   expect(channelHref('circle', 'ch-1')).toBe('/community/circle/channels/ch-1');
   expect(postHref('circle', 'p-1')).toBe('/community/circle/posts/p-1');
-  expect(membersHref('circle')).toBe('/community/circle/members');
-  expect(reportsHref('circle')).toBe('/community/circle/reports');
-  expect(reviewTabHref('/community/circle/reports', 'reports')).toBe('/community/circle/reports');
-  expect(reviewTabHref('/community/circle/reports', 'hidden')).toBe('/community/circle/reports?tab=hidden');
+  expect(reviewTabHref('/moderation', 'reports')).toBe('/moderation');
+  expect(reviewTabHref('/moderation', 'hidden')).toBe('/moderation?tab=hidden');
   expect(notificationsHref).toBe('/notifications');
   expect(studioCommunitiesHref).toBe('/studio/communities');
   expect(studioCommunityHref('c-1')).toBe('/studio/communities/c-1');
 });
 
-it('builds challenge, meetup and leaderboard paths', () => {
-  expect(challengesHref('circle')).toBe('/community/circle/challenges');
-  expect(challengeHref('circle', 'x')).toBe('/community/circle/challenges/x');
-  expect(challengeEntriesCsvHref('circle', 'x')).toBe('/community/circle/challenges/x/entries.csv');
-  expect(meetupsHref('circle')).toBe('/community/circle/meetups');
-  expect(meetupHref('circle', 'm')).toBe('/community/circle/meetups/m');
-  expect(meetupIcsHref('circle', 'm')).toBe('/community/circle/meetups/m/event.ics');
-  expect(leaderboardHref('circle')).toBe('/community/circle/leaderboard');
-  expect(leaderboardHref('circle', 'week')).toBe('/community/circle/leaderboard?period=week');
+it('sections outside the forum (G30): events, members, messages, moderation', () => {
+  expect(eventsHref).toBe('/events');
+  expect(meetupHref('m')).toBe('/events/meetups/m');
+  expect(meetupIcsHref('m')).toBe('/events/meetups/m/event.ics');
+  expect(challengesHref).toBe('/events/challenges');
+  expect(challengeHref('x')).toBe('/events/challenges/x');
+  expect(challengeEntriesCsvHref('x')).toBe('/events/challenges/x/entries.csv');
+  expect(membersHref).toBe('/members');
+  expect(leaderboardHref()).toBe('/members/leaderboard');
+  expect(leaderboardHref('week')).toBe('/members/leaderboard?period=week');
+  expect(messagesHref).toBe('/messages');
+  expect(dmHref('t-1')).toBe('/messages/t-1');
+  expect(moderationHref).toBe('/moderation');
   expect(studioEventsHref('c-1')).toBe('/studio/communities/c-1/events');
   expect(studioMeetupHref('c-1', 'm')).toBe('/studio/communities/c-1/events/m');
   expect(studioReportsHref('c-1')).toBe('/studio/communities/c-1/reports');

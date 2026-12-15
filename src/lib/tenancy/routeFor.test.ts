@@ -13,6 +13,9 @@ describe('routeFor', () => {
     expect(routeFor({ kind: 'platform' }, '/community')).toEqual({ rewrite: `/${HUB_SLUG}/community` });
     expect(routeFor({ kind: 'platform' }, '/community/c/general')).toEqual({ rewrite: `/${HUB_SLUG}/community/c/general` });
     expect(routeFor({ kind: 'platform' }, '/notifications')).toEqual({ rewrite: `/${HUB_SLUG}/notifications` });
+    for (const section of ['/events', '/events/challenges', '/members', '/members/leaderboard', '/messages/t1', '/moderation']) {
+      expect(routeFor({ kind: 'platform' }, section)).toEqual({ rewrite: `/${HUB_SLUG}${section}` });
+    }
     expect(routeFor({ kind: 'platform' }, '/studio/community')).toEqual({ rewrite: `/${HUB_SLUG}/studio/community` });
     expect(routeFor({ kind: 'platform' }, '/communityx')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/communityx` });
     expect(routeFor({ kind: 'platform' }, '/admin')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/admin` });

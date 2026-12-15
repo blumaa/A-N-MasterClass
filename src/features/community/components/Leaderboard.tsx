@@ -8,12 +8,12 @@ import { leaderboardHref } from '../paths';
 const PERIOD_LABELS: Record<LeaderboardPeriod, string> = { week: 'This week', month: 'This month', all: 'All time' };
 const pointsLabel = (n: number): string => (n === 1 ? '1 point' : `${n} points`);
 
-export function LeaderboardTable({ community, board }: { community: string; board: Leaderboard }) {
+export function LeaderboardTable({ board }: { board: Leaderboard }) {
   return (
     <Stack gap="base">
       <Inline gap="tight" aria-label="Period">
         {LEADERBOARD_PERIODS.map((p) => (
-          <ButtonLink key={p} href={leaderboardHref(community, p)} variant={p === board.period ? 'primary' : 'ghost'}>
+          <ButtonLink key={p} href={leaderboardHref(p)} variant={p === board.period ? 'primary' : 'ghost'}>
             {PERIOD_LABELS[p]}
           </ButtonLink>
         ))}

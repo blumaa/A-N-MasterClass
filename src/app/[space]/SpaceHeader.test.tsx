@@ -105,4 +105,15 @@ describe('SpaceHeader', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('envelope: messages with the unread count (G30), only with DMs on', () => {
+    const { rerender } = render(
+      <SpaceHeader spaceName="Fiddle" site={site} account={{ ...member, messages: { unread: 3 } }} signInHref={null} signOut={signOut} />,
+    );
+    expect(screen.getByRole('link', { name: 'Messages, 3 unread' })).toHaveAttribute('href', '/messages');
+    rerender(<SpaceHeader spaceName="Fiddle" site={site} account={{ ...member, messages: { unread: 0 } }} signInHref={null} signOut={signOut} />);
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages');
+    rerender(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
+    expect(screen.queryByRole('link', { name: /^Messages/ })).toBeNull();
+  });
 });

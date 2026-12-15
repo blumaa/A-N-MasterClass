@@ -1,18 +1,27 @@
 'use client';
-// Space header: name, site nav, notification bell and the visitor's account. Wide screens show the
+// Space header: name, site nav, messages envelope, notification bell and the visitor's account. Wide screens show the
 // links inline and the account in a popover; phones keep the bell and get one Menu button that
 // opens a sheet with everything else.
 // The layout decides which links a viewer gets; this only arranges them.
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
-import { AppLink, ButtonLink } from '@/components/ui/links';
+import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
+import { messagesHref } from '@/features/community/paths';
 import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
 import { Button, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { HeaderDisplay, NavItem } from '@/lib/data/types';
+import { Counted } from './Counted';
 import { NotificationBell } from './NotificationBell';
 import styles from './SpaceHeader.module.css';
 
-export type HeaderAccount = { displayName: string; avatarSrc: string | null; unread: number; links: NavItem[] };
+/** `messages`: envelope with the unread DM count; null when DMs are off (G30). */
+export type HeaderAccount = {
+  displayName: string;
+  avatarSrc: string | null;
+  unread: number;
+  messages?: { unread: number } | null;
+  links: NavItem[];
+};
 
 type Props = {
   spaceName: string;
@@ -99,6 +108,15 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
         <nav aria-label="Main" className={styles.wide}>
           <Links items={site} className={styles.item} />
         </nav>
+        {account?.messages ? (
+          <Counted count={account.messages.unread}>
+            <IconLink
+              href={messagesHref}
+              icon="mail"
+              label={account.messages.unread > 0 ? `Messages, ${account.messages.unread} unread` : 'Messages'}
+            />
+          </Counted>
+        ) : null}
         {account ? <NotificationBell unread={account.unread} /> : null}
         <div className={styles.wide}>
           {account ? (
