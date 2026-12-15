@@ -1,0 +1,9 @@
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mds-space-3);
+  padding: var(--mds-space-2) var(--mds-space-4);
+  background: var(--mds-accent-soft);
+  border-block-end: var(--mds-border-width) solid var(--mds-border-subtle);
+}

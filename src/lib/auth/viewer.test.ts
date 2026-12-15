@@ -39,6 +39,23 @@ describe('resolveViewer', () => {
     }
   });
 
+  it('super admin viewing as member: no role, no admin power, like any signed-in person (G30)', async () => {
+    const v = await resolveViewer(repo(), 'alexander', SEED_IDS.platformAdmin, { asMember: true });
+    expect(v?.role).toBeNull();
+    expect(v?.profile?.isPlatformAdmin).toBe(false);
+    expect(v && canSeeSpace({ ...v, space: { ...v.space, status: 'draft' } })).toBe(false);
+  });
+
+  it('view as member drops the staff role of a super admin who is also staff', async () => {
+    const r = repo();
+    await r.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.platformAdmin, role: 'admin' });
+    expect((await resolveViewer(r, 'alexander', SEED_IDS.platformAdmin, { asMember: true }))?.role).toBeNull();
+  });
+
+  it('view as member changes nothing for anyone but a super admin', async () => {
+    expect((await resolveViewer(repo(), 'alexander', SEED_IDS.alexanderOwner, { asMember: true }))?.role).toBe('owner');
+  });
+
   it('owner of one space is nobody special in the other', async () => {
     const v = await resolveViewer(repo(), 'natasha', SEED_IDS.alexanderOwner);
     expect(v?.role).toBeNull();

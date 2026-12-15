@@ -116,4 +116,15 @@ describe('SpaceHeader', () => {
     rerender(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
     expect(screen.queryByRole('link', { name: /^Messages/ })).toBeNull();
   });
+
+  it('super admin: the view-as switch sits in the account panel and the phone menu, before sign out (G30)', () => {
+    const viewAs = <button type="submit">View as member</button>;
+    render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} viewAs={viewAs} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }));
+    const panel = screen.getByRole('dialog', { name: 'Account' });
+    const [view, out] = within(panel).getAllByRole('button', { name: /View as member|Sign out/ });
+    expect([view?.textContent, out?.textContent]).toEqual(['View as member', 'Sign out']);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'View as member' })).toBeInTheDocument();
+  });
 });

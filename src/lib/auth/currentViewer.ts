@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
 import { asPlatformUser, type PlatformUser } from './platformUser';
 import { sessionProfileId } from './session';
+import { viewAsMemberSet } from './viewAs';
 import { resolveViewer, type Viewer } from './viewer';
 
 /**
@@ -12,7 +13,8 @@ import { resolveViewer, type Viewer } from './viewer';
  * draft-space pages are gated by canSeeSpace. Page data still goes through getRepo (RLS).
  */
 export const currentViewer = cache(
-  async (spaceSlug: string): Promise<Viewer | null> => resolveViewer(getServiceRepo(), spaceSlug, await sessionProfileId()),
+  async (spaceSlug: string): Promise<Viewer | null> =>
+    resolveViewer(getServiceRepo(), spaceSlug, await sessionProfileId(), { asMember: await viewAsMemberSet() }),
 );
 
 /** Signed-in super admin or creator on the platform host, else null. */

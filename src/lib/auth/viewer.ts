@@ -8,17 +8,28 @@ export type Viewer =
   | { space: Space; profile: Profile; role: Role | null; displayName: string; avatarPath: string | null }
   | { space: Space; profile: null; role: null; displayName: null; avatarPath: null };
 
-export async function resolveViewer(repo: Repo, spaceSlug: string, profileId: string | null): Promise<Viewer | null> {
+/** asMember: a super admin's "View as member" switch (G30). Ignored for anyone else. */
+type ViewOptions = { asMember?: boolean };
+
+export async function resolveViewer(
+  repo: Repo,
+  spaceSlug: string,
+  profileId: string | null,
+  { asMember = false }: ViewOptions = {},
+): Promise<Viewer | null> {
   // Every page waits on this: two waves, not four (space and profile do not depend on each other).
   const [space, profile] = await Promise.all([repo.spaceBySlug(spaceSlug), profileId ? repo.profile(profileId) : null]);
   if (!space) return null;
   if (!profile) return { space, profile: null, role: null, displayName: null, avatarPath: null };
   const [member, own] = await Promise.all([repo.member(space.id, profile.id), repo.spaceProfile(space.id, profile.id)]);
+  // Viewing as member: a signed-in person with no staff role and no admin power. Data the person
+  // holds (grants, space profile) still applies.
+  const asPerson = asMember && profile.isPlatformAdmin;
   return {
     space,
-    profile,
+    profile: asPerson ? { ...profile, isPlatformAdmin: false } : profile,
     // Super admin acts as owner in every space (G1); the DB role helpers do the same.
-    role: member?.role ?? (profile.isPlatformAdmin ? 'owner' : null),
+    role: asPerson ? null : (member?.role ?? (profile.isPlatformAdmin ? 'owner' : null)),
     displayName: own?.displayName ?? profile.email,
     avatarPath: own?.avatarPath ?? null,
   };

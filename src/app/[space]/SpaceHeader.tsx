@@ -34,6 +34,8 @@ type Props = {
   account: HeaderAccount | null;
   signInHref: string | null;
   signOut: ReactNode;
+  /** Super admin's view-as switch (G30), before sign out. */
+  viewAs?: ReactNode;
 };
 
 function Links({ items, className }: { items: NavItem[]; className: string }) {
@@ -64,7 +66,7 @@ function BrandMark({ spaceName, logoSrc, headerDisplay = 'logo' }: Pick<Props, '
 /** Site links, then account links not already listed (phone sheet). */
 const merged = (site: NavItem[], account: NavItem[]): NavItem[] => [...site, ...account.filter((a) => !site.some((l) => l.href === a.href))];
 
-function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: NavItem[] }) {
+function PhoneMenu({ site, account, signInHref, signOut, viewAs }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -79,7 +81,12 @@ function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceNam
         <SheetBody>
           <div className={styles.panel} onClick={close}>
             <Links items={account ? merged(site, account.links) : site} className={styles.row} />
-            {account ? signOut : signInHref ? <ButtonLink href={signInHref}>Sign in</ButtonLink> : null}
+            {account ? (
+              <>
+                {viewAs}
+                {signOut}
+              </>
+            ) : signInHref ? <ButtonLink href={signInHref}>Sign in</ButtonLink> : null}
           </div>
         </SheetBody>
       </Sheet>
@@ -87,7 +94,7 @@ function PhoneMenu({ site, account, signInHref, signOut }: Omit<Props, 'spaceNam
   );
 }
 
-export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, signInHref, signOut }: Props) {
+export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, signInHref, signOut, viewAs }: Props) {
   if (!site) {
     return (
       <header className={styles.header}>
@@ -120,7 +127,16 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
         {account ? <NotificationBell unread={account.unread} /> : null}
         <div className={styles.wide}>
           {account ? (
-            <AccountMenu name={account.displayName} avatarSrc={account.avatarSrc} signOut={signOut}>
+            <AccountMenu
+              name={account.displayName}
+              avatarSrc={account.avatarSrc}
+              signOut={
+                <>
+                  {viewAs}
+                  {signOut}
+                </>
+              }
+            >
               <Links items={account.links} className={styles.row} />
             </AccountMenu>
           ) : signInHref ? (
@@ -130,7 +146,7 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
           ) : null}
         </div>
         <div className={styles.narrow}>
-          <PhoneMenu site={site} account={account} signInHref={signInHref} signOut={signOut} />
+          <PhoneMenu site={site} account={account} signInHref={signInHref} signOut={signOut} viewAs={viewAs} />
         </div>
       </div>
     </header>
