@@ -60,7 +60,7 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
         <Heading level={2} id="discover-space-name">
           {space.name}
         </Heading>
-        <AppLink href={space.address} newTab>
+        <AppLink href={space.siteHref} newTab>
           Visit site
         </AppLink>
       </div>

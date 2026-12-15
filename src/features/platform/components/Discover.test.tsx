@@ -9,6 +9,7 @@ const fiddle: CatalogSpace = {
   slug: 'fiddle',
   name: 'Old-Time Fiddle',
   address: 'https://fiddle.vercel.app',
+  siteHref: 'https://fiddle.vercel.app',
   logoSrc: null,
   tabs: [
     { kind: 'program', owned: [item('Jam Survival', null, '/open/fiddle?next=%2Fprograms%2Fjam')], available: [item('Double Stops', '€49.00', 'https://fiddle.vercel.app/checkout/ds')] },
@@ -19,6 +20,7 @@ const banjo: CatalogSpace = {
   slug: 'banjo',
   name: 'Banjo',
   address: 'https://banjo.vercel.app',
+  siteHref: 'https://banjo.vercel.app',
   logoSrc: null,
   tabs: [{ kind: 'coaching', owned: [], available: [item('Pickers', 'Free', 'https://banjo.vercel.app/checkout/pickers')] }],
 };

@@ -79,7 +79,9 @@ describe('discover catalog', () => {
     const noAddress = await repo.createSpace({ slug: 'banjo', name: 'Banjo', isTest: false });
     await repo.updateSpace(noAddress.id, { status: 'live' });
 
-    expect((await catalog()).map((s) => [s.slug, s.name, s.address, s.logoSrc])).toEqual([['fiddle', 'Fiddle', 'https://fiddle.vercel.app', null]]);
+    expect((await catalog()).map((s) => [s.slug, s.name, s.address, s.siteHref, s.logoSrc])).toEqual([
+      ['fiddle', 'Fiddle', 'https://fiddle.vercel.app', 'https://fiddle.vercel.app', null],
+    ]);
   });
 
   it('each product buys through its cheapest published offer on the space checkout', async () => {
@@ -124,6 +126,15 @@ describe('discover catalog', () => {
       ['gift', null, '/open/fiddle?next=%2Fprogram%2Fgift'],
     ]);
     expect(tab?.available.map((i) => i.id)).toEqual(['waltz']);
+  });
+
+  it('signed in: buy and visit keep the person signed in on the space (hand-off)', async () => {
+    repo.db.products.push(product('waltz', 'program'));
+    offer('waltz', 4900, ['waltz']);
+
+    const [space] = await catalog('p1');
+    expect(space?.siteHref).toBe('/open/fiddle?next=%2F');
+    expect(space?.tabs[0]?.available.map((i) => i.href)).toEqual(['/open/fiddle?next=%2Fcheckout%2Fwaltz']);
   });
 
   it('signed out: nothing is owned', async () => {

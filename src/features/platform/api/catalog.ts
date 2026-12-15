@@ -1,6 +1,7 @@
 // Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs
 // and Coaching products. Community is not sold (G29): free hub + any grant opens the space one. Available = has a published offer; Buy opens the space checkout
-// of the cheapest one. Owned (signed in, active grant) = opens on the space, signed in (hand-off).
+// of the cheapest one. Owned (signed in, active grant) = opens on the space. Signed in, every link to a space
+// goes through the hand-off so the person stays signed in there (sessions are per domain).
 // Status is checked here too: RLS shows drafts to staff and super admins.
 import { checkoutPath } from '@/lib/commerce/paths';
 import { priceTermsLabel } from '@/lib/commerce/recurring';
@@ -15,7 +16,8 @@ export type CatalogKind = (typeof CATALOG_KINDS)[number];
 /** price null = owned. href: space checkout (available) or hand-off to the product (owned). */
 export type CatalogItem = { id: string; title: string; subtitle: string | null; coverSrc: string | null; price: string | null; href: string };
 export type CatalogTab = { kind: CatalogKind; owned: CatalogItem[]; available: CatalogItem[] };
-export type CatalogSpace = { slug: string; name: string; address: string; logoSrc: string | null; tabs: CatalogTab[] };
+/** address: shown host. siteHref: link to the site (hand-off when signed in). */
+export type CatalogSpace = { slug: string; name: string; address: string; siteHref: string; logoSrc: string | null; tabs: CatalogTab[] };
 
 export type CatalogContext = {
   platformOrigin: string;
@@ -45,7 +47,11 @@ async function cheapestOffers(repo: Repo, spaceId: string): Promise<Map<string, 
 }
 
 
-async function spaceTabs(repo: Repo, space: Space, address: string, ctx: CatalogContext): Promise<CatalogTab[]> {
+/** Link to a path on the space: signed in = hand-off (stays signed in), signed out = plain address. */
+const spaceLink = (space: Space, address: string, ctx: CatalogContext) => (path: string): string =>
+  ctx.profileId ? platformOpenHref(space.slug, path) : address + path;
+
+async function spaceTabs(repo: Repo, space: Space, link: (path: string) => string, ctx: CatalogContext): Promise<CatalogTab[]> {
   const [products, cheapest, grants] = await Promise.all([
     repo.products(space.id),
     cheapestOffers(repo, space.id),
@@ -65,8 +71,8 @@ async function spaceTabs(repo: Repo, space: Space, address: string, ctx: Catalog
     if (p.status !== 'published' || !isCatalogKind(p.kind)) continue;
     const tab = tabs[CATALOG_KINDS.indexOf(p.kind)];
     const offer = cheapest.get(p.id);
-    if (held.has(p.id)) tab?.owned.push(itemOf(p, null, platformOpenHref(space.slug, ctx.memberPath(p.kind, p.slug))));
-    else if (offer) tab?.available.push(itemOf(p, priceTermsLabel(offer, space.locale), address + checkoutPath(offer.slug)));
+    if (held.has(p.id)) tab?.owned.push(itemOf(p, null, link(ctx.memberPath(p.kind, p.slug))));
+    else if (offer) tab?.available.push(itemOf(p, priceTermsLabel(offer, space.locale), link(checkoutPath(offer.slug))));
   }
   return tabs.filter((t) => t.owned.length + t.available.length > 0);
 }
@@ -76,9 +82,11 @@ export async function discoverCatalog(repo: Repo, ctx: CatalogContext): Promise<
   const links = (await spaceLinks(repo, ctx.platformOrigin, live)).flatMap((l) => (l.address ? [{ space: l.space, address: l.address }] : []));
   return Promise.all(
     links.map(async ({ space, address }) => {
-      const [tabs, branding] = await Promise.all([spaceTabs(repo, space, address, ctx), repo.branding(space.id)]);
+      const link = spaceLink(space, address, ctx);
+      const [tabs, branding] = await Promise.all([spaceTabs(repo, space, link, ctx), repo.branding(space.id)]);
       const logoPath = branding?.logoPath ?? null;
-      return { slug: space.slug, name: space.name, address, logoSrc: logoPath ? ctx.imageSrc(logoPath) : null, tabs };
+      const siteHref = ctx.profileId ? link('/') : address;
+      return { slug: space.slug, name: space.name, address, siteHref, logoSrc: logoPath ? ctx.imageSrc(logoPath) : null, tabs };
     }),
   );
 }
