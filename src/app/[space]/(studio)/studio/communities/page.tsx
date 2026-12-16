@@ -1,24 +1,32 @@
-// Studio > Communities.
+// Studio > Community. Hub space: the Discover community. Any other space: its private channels inside it (G31).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
-import { studioCommunities } from '@/features/community/api/studio';
+import { isHubSpace } from '@/config/platform';
+import { studioCommunities, studioSpaceChannels } from '@/features/community/api/studio';
 import { CommunityList } from '@/features/community/components/CommunityList';
+import { SpaceChannelEditor } from '@/features/community/components/SpaceChannelEditor';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
-export const metadata: Metadata = { title: 'Communities' };
+export const metadata: Metadata = { title: 'Community' };
 
 export default async function StudioCommunitiesPage({ params }: PageProps<'/[space]/studio/communities'>) {
   const viewer = await currentViewer((await params).space);
-  const communities = viewer ? await studioCommunities(getRepo(), viewer) : null;
-  if (!communities) notFound();
+  if (!viewer) notFound();
+  const repo = getRepo();
+  const hub = isHubSpace(viewer.space);
+  const [communities, space] = hub
+    ? [await studioCommunities(repo, viewer), null]
+    : [null, await studioSpaceChannels(repo, viewer)];
+  if (!communities && !space) notFound();
   return (
     <Stack gap="loose">
       <Heading level={1} variant="title">
-        Communities
+        Community
       </Heading>
-      <CommunityList communities={communities} />
+      {communities ? <CommunityList communities={communities} /> : null}
+      {space ? <SpaceChannelEditor channels={space.channels} /> : null}
     </Stack>
   );
 }

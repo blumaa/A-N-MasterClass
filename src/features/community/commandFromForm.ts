@@ -14,7 +14,7 @@ import {
   type GroupFeature,
   type PointReason,
 } from '@/lib/data/types';
-import { body, field, flag, titleAndSlug, parser, productPatch } from '@/lib/forms/commands';
+import { body, field, flag, parser, productPatch } from '@/lib/forms/commands';
 import { FormError, type FormReader as Reader } from '@/lib/forms/formReader';
 import type { ChatCommand } from './api/chat';
 import type { CommunityCommand } from './api/commands';
@@ -110,7 +110,7 @@ const groupFeatures = (r: Reader): Partial<Record<GroupFeature, boolean>> =>
   Object.fromEntries(GROUP_FEATURES.flatMap((f) => (r.raw(f) === undefined ? [] : [[f, flag(r, f)]])));
 
 const STUDIO: Record<StudioCommunityCommand['op'], (r: Reader) => StudioCommunityCommand> = {
-  createCommunity: (r) => ({ op: 'createCommunity', ...titleAndSlug(r) }),
+  createSpaceChannel: (r) => ({ op: 'createSpaceChannel', title: r.required('title'), kind: r.oneOf('kind', CHANNEL_KINDS), readOnly: flag(r, 'readOnly') }),
   updateCommunity: (r) => ({
     op: 'updateCommunity',
     communityId: r.required('communityId'),

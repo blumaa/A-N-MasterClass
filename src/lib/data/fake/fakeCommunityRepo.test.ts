@@ -45,6 +45,15 @@ describe('channels', () => {
     expect((await repo.channels(communityId)).map((c) => c.id)).toEqual([b.id, a.id]);
   });
 
+  it('move swaps inside the access group only (SQL move_row)', async () => {
+    const vip = await repo.createAccessGroup({ communityId, title: 'VIP' });
+    const a = await newChannel('A');
+    await newChannel('V', { accessGroupId: vip.id });
+    const b = await newChannel('B');
+    await repo.move('channels', b.id, 'up');
+    expect((await repo.channels(communityId)).filter((c) => c.accessGroupId === groupId).map((c) => c.id)).toEqual([b.id, a.id]);
+  });
+
   it('needs an access group of the same community', async () => {
     const [seedGroup] = await repo.accessGroups(SEED_IDS.community);
     await expect(newChannel('X', { accessGroupId: seedGroup!.id })).rejects.toThrow(/group/);

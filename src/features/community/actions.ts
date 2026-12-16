@@ -2,7 +2,6 @@
 // Studio community forms, mark-all-read and push settings. Space from Host (actionViewer), never from the form.
 // Member writes (posts, comments, reactions) need the programs StepGate and live in app/.
 import { refresh } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo } from '@/lib/data/getRepo';
@@ -11,7 +10,6 @@ import { markAllRead } from './api/notifications';
 import { savePushTypes } from './api/pushSettings';
 import { editCommunity } from './api/studio';
 import { studioCommunityCommandFromForm } from './commandFromForm';
-import { studioCommunityHref } from './paths';
 
 export type EditState = { message: string } | null;
 
@@ -27,7 +25,6 @@ export async function editCommunityAction(_prev: EditState, form: FormData): Pro
   const result = await editCommunity(getRepo(), viewer, command);
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
-  if (command.op === 'createCommunity' && result.id) redirect(studioCommunityHref(result.id));
   refresh();
   return null;
 }

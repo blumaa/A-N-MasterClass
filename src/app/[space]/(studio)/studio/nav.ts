@@ -16,7 +16,7 @@ type NavItem = { href: string; label: string; cap: Capability };
 
 const NAV: readonly NavItem[] = [
   { href: studioHref, label: 'Programs', cap: 'products.edit' },
-  { href: studioCommunitiesHref, label: 'Communities', cap: 'products.edit' },
+  { href: studioCommunitiesHref, label: 'Community', cap: 'products.edit' },
   { href: studioCoachingHref, label: 'Coaching', cap: 'products.edit' },
   { href: studioPodcastsHref, label: 'Podcasts', cap: 'products.edit' },
   { href: studioDownloadsHref, label: 'Downloads', cap: 'products.edit' },

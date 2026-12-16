@@ -62,7 +62,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     },
     channels: (rowId) => {
       const row = must(db.channels.find((c) => c.id === rowId), 'channel');
-      return db.channels.filter((c) => c.communityId === row.communityId);
+      return db.channels.filter((c) => c.accessGroupId === row.accessGroupId);
     },
   };
 

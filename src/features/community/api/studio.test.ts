@@ -4,7 +4,7 @@ import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import type { CommunitySettingsPatch } from '@/lib/data/repo';
 import { DEFAULT_COMMUNITY_SETTINGS } from '@/lib/data/types';
-import { editCommunity, studioCommunities, studioCommunity, type StudioCommunityCommand } from './studio';
+import { editCommunity, studioCommunities, studioCommunity, studioSpaceChannels, type StudioCommunityCommand } from './studio';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;
@@ -57,21 +57,6 @@ describe('studioCommunity', () => {
 });
 
 describe('editCommunity', () => {
-  it('one community per space: refuses a second', async () => {
-    expect(await run(OWNER, { op: 'createCommunity', title: 'Circle', slug: 'circle' })).toMatchObject({ ok: false });
-  });
-
-  it('creates a draft community with a General channel; assistants get ticked', async () => {
-    repo.db.products = repo.db.products.filter((p) => p.id !== SEED_IDS.community);
-    const r = await run(SEED_IDS.assistant, { op: 'createCommunity', title: 'Circle', slug: 'circle' });
-    if (!r.ok || !r.id) throw new Error('expected id');
-    expect(await repo.product(r.id)).toMatchObject({ kind: 'community', status: 'draft' });
-    const [general] = await repo.channels(r.id);
-    const [group] = await repo.accessGroups(r.id);
-    expect(general).toMatchObject({ title: 'General', accessGroupId: group?.id, kind: 'feed', privacy: 'public', readOnly: false });
-    expect(await repo.communityStaff(r.id)).toEqual([SEED_IDS.assistant]);
-  });
-
   it('manages channels; refuses deleting the last one', async () => {
     const id = createdId(await run(OWNER, { op: 'createChannel', communityId: SEED_IDS.community, title: 'Wins', ...FEED }));
     expect(await repo.channel(id)).toMatchObject({ accessGroupId: SEED_IDS.members, kind: 'feed' });
@@ -171,5 +156,49 @@ describe('editCommunity', () => {
     expect(await run(SEED_IDS.student, cmd)).toEqual({ ok: false, error: 'forbidden' });
     expect(await run(SEED_IDS.assistant, cmd)).toEqual({ ok: false, error: 'not_found' });
     expect((await run(SEED_IDS.alexanderOwner, cmd)).ok).toBe(true);
+  });
+});
+
+describe('space channels in the hub (G31)', () => {
+  const NATASHA = SEED_IDS.natashaOwner;
+  const porch = { op: 'createSpaceChannel', title: 'Porch', kind: 'feed', readOnly: false } as const;
+  const asNatasha = (cmd: StudioCommunityCommand) => run(NATASHA, cmd, 'natasha');
+  const listed = async () => (await studioSpaceChannels(repo, await as(NATASHA, 'natasha')))?.channels.map((c) => c.title);
+
+  it('lists none until the first channel; null without products.edit or in the hub', async () => {
+    expect(await listed()).toEqual([]);
+    expect(await studioSpaceChannels(repo, await as(SEED_IDS.student))).toBeNull();
+    repo.db.members.push({ spaceId: SEED_IDS.hub, profileId: OWNER, role: 'owner' });
+    expect(await studioSpaceChannels(repo, await as(OWNER, 'discover'))).toBeNull();
+  });
+
+  it('first channel makes the space group in the hub; later ones reuse it', async () => {
+    const one = createdId(await asNatasha(porch));
+    const two = createdId(await asNatasha({ ...porch, title: 'Jam', kind: 'chat' }));
+    const [a, b] = [await repo.channel(one), await repo.channel(two)];
+    expect(a).toMatchObject({ communityId: SEED_IDS.hubCommunity, privacy: 'public', kind: 'feed' });
+    expect(b?.accessGroupId).toBe(a?.accessGroupId);
+    expect(await repo.accessGroup(a!.accessGroupId)).toMatchObject({ spaceId: SEED_IDS.natasha, title: 'Natasha', isDefault: false });
+    expect(await listed()).toEqual(['Porch', 'Jam']);
+  });
+
+  it('staff rename, reorder and delete their own channels', async () => {
+    const one = createdId(await asNatasha(porch));
+    const two = createdId(await asNatasha({ ...porch, title: 'Jam' }));
+    expect((await asNatasha({ op: 'updateChannel', channelId: one, patch: { title: 'Front Porch' } })).ok).toBe(true);
+    expect((await asNatasha({ op: 'moveChannel', channelId: two, direction: 'up' })).ok).toBe(true);
+    expect(await listed()).toEqual(['Jam', 'Front Porch']);
+    expect((await asNatasha({ op: 'deleteChannel', channelId: two })).ok).toBe(true);
+    expect(await listed()).toEqual(['Front Porch']);
+  });
+
+  it('refuses other spaces, hub channels, members and the hub itself', async () => {
+    const one = createdId(await asNatasha(porch));
+    const rename = { op: 'updateChannel', channelId: one, patch: { title: 'X' } } as const;
+    expect(await run(OWNER, rename)).toEqual({ ok: false, error: 'not_found' });
+    expect(await asNatasha({ ...rename, channelId: SEED_IDS.hubGeneral })).toEqual({ ok: false, error: 'not_found' });
+    expect(await run(SEED_IDS.student, porch)).toEqual({ ok: false, error: 'forbidden' });
+    repo.db.members.push({ spaceId: SEED_IDS.hub, profileId: OWNER, role: 'owner' });
+    expect(await run(OWNER, porch, 'discover')).toMatchObject({ ok: false, error: 'invalid' });
   });
 });

@@ -110,10 +110,10 @@ describe('communityCommandFromForm', () => {
 });
 
 describe('studioCommunityCommandFromForm', () => {
-  it('derives the community slug from the title', () => {
-    expect(studioCommunityCommandFromForm(form({ op: 'createCommunity', title: 'Inner Circle', slug: '' }))).toEqual({
+  it('reads a space channel (G31): no community or privacy from the form', () => {
+    expect(studioCommunityCommandFromForm(form({ op: 'createSpaceChannel', title: 'Porch', kind: 'chat', readOnly: 'false', communityId: 'x' }))).toEqual({
       ok: true,
-      command: { op: 'createCommunity', title: 'Inner Circle', slug: 'inner-circle' },
+      command: { op: 'createSpaceChannel', title: 'Porch', kind: 'chat', readOnly: false },
     });
   });
 

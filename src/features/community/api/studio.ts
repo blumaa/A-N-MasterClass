@@ -1,6 +1,7 @@
 // Studio for communities: reads + one command entry point. Same shape as studio curriculum:
 // capability check (G15), then the owning community must be in the viewer's space and reached
 // by the viewer (assistant/support only when ticked), then the write.
+import { HUB_SLUG, isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
@@ -11,9 +12,6 @@ import { reachesAsStaff } from './access';
 import { spaceNames } from '@/lib/data/names';
 import { directory, type DirectoryEntry } from './feed';
 import { authorOf } from './present';
-
-/** Name of the channel every new community starts with. */
-export const DEFAULT_CHANNEL = 'General';
 
 export type StaffTick = {
   profileId: string;
@@ -54,6 +52,28 @@ export async function editable(repo: Repo, viewer: Viewer, communityId: string):
   const community = await repo.product(communityId);
   if (!community || community.kind !== 'community' || community.spaceId !== viewer.space.id) return null;
   return (await reachesAsStaff(repo, viewer, community.id)) ? community : null;
+}
+
+/** The hub community (Discover), null when not set up. */
+async function hubCommunity(repo: Repo): Promise<Product | null> {
+  const hub = await repo.spaceBySlug(HUB_SLUG);
+  return hub ? ((await repo.products(hub.id)).find((p) => p.kind === 'community') ?? null) : null;
+}
+
+/** The space's group in the hub (G31), null until its first channel. */
+async function spaceGroup(repo: Repo, hub: Product, spaceId: string): Promise<AccessGroup | null> {
+  return (await repo.accessGroups(hub.id)).find((g) => g.spaceId === spaceId) ?? null;
+}
+
+export type StudioSpaceChannels = { channels: Channel[] };
+
+/** Studio of a space (not the hub): its private channels in the hub. Null without products.edit. */
+export async function studioSpaceChannels(repo: Repo, viewer: Viewer): Promise<StudioSpaceChannels | null> {
+  if (!viewerCan(viewer, 'products.edit') || isHubSpace(viewer.space)) return null;
+  const hub = await hubCommunity(repo);
+  const group = hub && (await spaceGroup(repo, hub, viewer.space.id));
+  if (!hub || !group) return { channels: [] };
+  return { channels: (await repo.channels(hub.id)).filter((c) => c.accessGroupId === group.id) };
 }
 
 export async function studioCommunity(
@@ -102,7 +122,7 @@ export async function studioCommunity(
 }
 
 export type StudioCommunityCommand =
-  | { op: 'createCommunity'; title: string; slug: string }
+  | { op: 'createSpaceChannel'; title: string; kind: ChannelKind; readOnly: boolean }
   | { op: 'updateCommunity'; communityId: string; patch: ProductPatch }
   | {
       op: 'createChannel';
@@ -133,10 +153,20 @@ async function communityOfChannel(repo: Repo, channelId: string): Promise<string
   return (await repo.channel(channelId))?.communityId ?? null;
 }
 
-/** Owning community id of each op; null = creates a new one. */
+/** Channel ops a space's staff may run on its own hub channels (G31). */
+const SPACE_CHANNEL_OPS = new Set<StudioCommunityCommand['op']>(['updateChannel', 'deleteChannel', 'moveChannel']);
+
+/** The channel is in the viewer's space group in the hub. */
+async function inOwnSpaceGroup(repo: Repo, viewer: Viewer, channelId: string): Promise<boolean> {
+  const channel = await repo.channel(channelId);
+  const group = channel && (await repo.accessGroup(channel.accessGroupId));
+  return group?.spaceId === viewer.space.id;
+}
+
+/** Owning community id of each op; null = the viewer's own space group (createSpaceChannel). */
 const targetOf = (repo: Repo, c: StudioCommunityCommand): Promise<string | null> | null => {
   switch (c.op) {
-    case 'createCommunity':
+    case 'createSpaceChannel':
       return null;
     case 'updateCommunity':
     case 'createChannel':
@@ -161,6 +191,17 @@ async function saveSettings(repo: Repo, communityId: string, patch: CommunitySet
   const current = await repo.communitySettings(communityId);
   const pointValues = { ...current.pointValues, ...patch.pointValues };
   await repo.saveCommunitySettings({ ...current, ...patch, communityId, pointValues });
+}
+
+/** New channel in the viewer's space group; the first one makes the group. */
+async function createSpaceChannel(repo: Repo, viewer: Viewer, c: Extract<StudioCommunityCommand, { op: 'createSpaceChannel' }>) {
+  const hub = await hubCommunity(repo);
+  if (!hub || isHubSpace(viewer.space)) throw new ConstraintError('hub channels are made in the hub community');
+  const group =
+    (await spaceGroup(repo, hub, viewer.space.id)) ??
+    (await repo.createAccessGroup({ communityId: hub.id, title: viewer.space.name, spaceId: viewer.space.id }));
+  const { title, kind, readOnly } = c;
+  return (await repo.createChannel({ communityId: hub.id, accessGroupId: group.id, title, kind, privacy: 'public', readOnly })).id;
 }
 
 async function defaultGroup(repo: Repo, communityId: string): Promise<string> {
@@ -204,30 +245,12 @@ async function setPostApproval(repo: Repo, c: Extract<StudioCommunityCommand, { 
   await repo.setPostApproval(c.communityId, c.profileId, c.on);
 }
 
-type Ctx = { repo: Repo; viewer: Viewer; me: string };
+type Ctx = { repo: Repo; viewer: Viewer };
 
-async function run({ repo, viewer, me }: Ctx, c: StudioCommunityCommand): Promise<string | undefined> {
+async function run({ repo, viewer }: Ctx, c: StudioCommunityCommand): Promise<string | undefined> {
   switch (c.op) {
-    case 'createCommunity': {
-      const community = await repo.createProduct({
-        spaceId: viewer.space.id,
-        kind: 'community',
-        slug: c.slug,
-        title: c.title,
-      });
-      // The default access group comes with the product (repo / DB trigger).
-      await repo.createChannel({
-        communityId: community.id,
-        accessGroupId: await defaultGroup(repo, community.id),
-        title: DEFAULT_CHANNEL,
-        kind: 'feed',
-        privacy: 'public',
-        readOnly: false,
-      });
-      // Ticked staff keep reaching what they create.
-      if (viewer.role && tickable(viewer.role)) await repo.setCommunityStaff(community.id, me, true);
-      return community.id;
-    }
+    case 'createSpaceChannel':
+      return createSpaceChannel(repo, viewer, c);
     case 'updateCommunity':
       return void (await repo.updateProduct(c.communityId, c.patch));
     case 'createChannel':
@@ -284,13 +307,14 @@ export async function editCommunity(
   if (!viewer.profile || !viewerCan(viewer, 'products.edit')) return FORBIDDEN;
   if (c.op === 'setStaff' && !viewerCan(viewer, 'staff.manage')) return FORBIDDEN;
   if ((c.op === 'setChannelModerator' || c.op === 'setPostApproval') && !viewerCan(viewer, 'community.moderate')) return FORBIDDEN;
-  const pending = targetOf(repo, c);
+  const own = 'channelId' in c && SPACE_CHANNEL_OPS.has(c.op) && (await inOwnSpaceGroup(repo, viewer, c.channelId));
+  const pending = own ? null : targetOf(repo, c);
   if (pending) {
     const communityId = await pending;
     if (!communityId || !(await editable(repo, viewer, communityId))) return NOT_FOUND;
   }
   try {
-    return { ok: true, id: await run({ repo, viewer, me: viewer.profile.id }, c) };
+    return { ok: true, id: await run({ repo, viewer }, c) };
   } catch (e) {
     if (e instanceof ConstraintError) return { ok: false, error: 'invalid', message: e.message };
     throw e;
