@@ -1,9 +1,10 @@
 // Top bar link lists. Header: site links + Library for members (G0 Kajabi); Studio: View site only.
 // Hub (platform host, G29): Discover home + Community (+ Join free signed out), nothing to buy so no Library.
-// Community members also get the sections Community, Events, Members (G30) after the site links.
+// Hub community members also get the sections Community, Events, Members (G30).
+// Space: Community goes into Discover Kinbaku, signed in (G31: one community, the space's channels inside).
 // Account menu: Library (not hub), Moderation (channel moderators, G30), Studio (staff), Settings.
 // Notifications live on the bell, messages on the envelope.
-import { communityIndexHref, moderationHref } from '@/features/community/paths';
+import { communityIndexHref, moderationHref, openCommunityHref } from '@/features/community/paths';
 import { studioHref } from '@/features/studio/paths';
 import type { NavItem } from '@/lib/data/types';
 import { platformJoinHref } from '@/lib/platformPaths';
@@ -12,8 +13,9 @@ import { libraryHref, settingsHref } from '@/lib/routes';
 const LIBRARY: NavItem = { label: 'Library', href: libraryHref };
 const DISCOVER: NavItem = { label: 'Discover', href: '/' };
 const COMMUNITY: NavItem[] = [{ label: 'Community', href: communityIndexHref }];
+const SPACE_COMMUNITY: NavItem = { label: 'Community', href: openCommunityHref };
 
-/** `sections`: Community, Events, Members the viewer may open (none while signed out). */
+/** `sections` (hub only): Community, Events, Members the viewer may open (none while signed out). */
 type HeaderInput = { site: NavItem[]; signedIn: boolean; studio: boolean; hub?: boolean; sections?: NavItem[] };
 
 /** `links` plus each of `more` whose href is not there yet. */
@@ -25,8 +27,7 @@ export function headerLinks({ site, signedIn, studio, hub = false, sections = []
     const links = [DISCOVER, ...(sections.length > 0 ? sections : COMMUNITY)];
     return signedIn ? links : [...links, { label: 'Join free', href: platformJoinHref }];
   }
-  if (!signedIn) return site;
-  return withNew(withNew(site, sections), [LIBRARY]);
+  return withNew(site, signedIn ? [SPACE_COMMUNITY, LIBRARY] : [SPACE_COMMUNITY]);
 }
 
 type AccountInput = { staff: boolean; hub?: boolean; moderation?: boolean };

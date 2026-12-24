@@ -21,6 +21,7 @@ export const HUB_PATHS: readonly string[] = [
   'settings',
   'account',
   'studio',
+  'handoff',
   'manifest.webmanifest',
   'push-sw.js',
   'brand-icon.svg',

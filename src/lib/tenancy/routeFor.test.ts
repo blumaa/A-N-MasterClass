@@ -17,6 +17,7 @@ describe('routeFor', () => {
       expect(routeFor({ kind: 'platform' }, section)).toEqual({ rewrite: `/${HUB_SLUG}${section}` });
     }
     expect(routeFor({ kind: 'platform' }, '/studio/community')).toEqual({ rewrite: `/${HUB_SLUG}/studio/community` });
+    expect(routeFor({ kind: 'platform' }, '/handoff')).toEqual({ rewrite: `/${HUB_SLUG}/handoff` });
     expect(routeFor({ kind: 'platform' }, '/communityx')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/communityx` });
     expect(routeFor({ kind: 'platform' }, '/admin')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/admin` });
   });

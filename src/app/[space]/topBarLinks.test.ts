@@ -12,29 +12,35 @@ const sections = [
 ];
 
 describe('headerLinks', () => {
-  it('adds Library for a signed-in member', () => {
-    expect(headerLinks({ site, signedIn: true, studio: false }).map((l) => l.label)).toEqual(['Blog', 'About', 'Library']);
+  it('signed in: Community (into Discover, G31) then Library', () => {
+    expect(headerLinks({ site, signedIn: true, studio: false })).toEqual([
+      ...site,
+      { label: 'Community', href: '/open-community' },
+      { label: 'Library', href: '/library' },
+    ]);
   });
 
   it('keeps a Library link the site already has', () => {
     const own = [...site, { label: 'My courses', href: '/library' }];
-    expect(headerLinks({ site: own, signedIn: true, studio: false })).toEqual(own);
-  });
-
-  it('community member: Community, Events, Members after the site links (G30), none twice', () => {
-    const own = [...site, { label: 'Our forum', href: '/community' }];
-    expect(headerLinks({ site: own, signedIn: true, studio: false, sections }).map((l) => l.label)).toEqual([
+    expect(headerLinks({ site: own, signedIn: true, studio: false }).map((l) => l.label)).toEqual([
       'Blog',
       'About',
-      'Our forum',
-      'Events',
-      'Members',
+      'My courses',
+      'Community',
+    ]);
+  });
+
+  it('no community sections on a space (G31: the one community lives in Discover)', () => {
+    expect(headerLinks({ site, signedIn: true, studio: false, sections }).map((l) => l.label)).toEqual([
+      'Blog',
+      'About',
+      'Community',
       'Library',
     ]);
   });
 
-  it('shows only site links to visitors', () => {
-    expect(headerLinks({ site, signedIn: false, studio: false })).toEqual(site);
+  it('visitors: site links and Community', () => {
+    expect(headerLinks({ site, signedIn: false, studio: false })).toEqual([...site, { label: 'Community', href: '/open-community' }]);
   });
 
   it('Studio: a way back to the site instead of site links', () => {

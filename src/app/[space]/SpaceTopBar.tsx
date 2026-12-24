@@ -1,7 +1,7 @@
 // Server side of the space header: viewer's account links, logo, unread count. Used by the public
 // side (site links + Library) and Studio (View site only, G0 Kajabi admin), so both share one
-// account menu and bell. Signed in: the envelope with the global inbox count (G30). Community members
-// also get the sections and Moderation (G30).
+// account menu and bell. Signed in: the envelope with the global inbox count (G30). Hub community
+// members also get the sections and Moderation (G30); spaces have no community of their own (G31).
 // Super admins get the view-as switch; while viewing as member, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
@@ -38,7 +38,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
     spaceMarks(repo, viewer.space.id),
     unreadCount(repo, viewer),
     viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
-    viewer.profile ? sectionShell(viewer.space.slug) : null,
+    viewer.profile && hub ? sectionShell(viewer.space.slug) : null,
     currentViewAs(),
   ]);
   const nav = section?.shell.nav ?? null;

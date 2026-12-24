@@ -3,6 +3,8 @@ import type { LeaderboardPeriod } from './api/points';
 import type { ReviewTab } from './api/review';
 /** The space's one community (G29); platform host: the hub community. */
 export const communityIndexHref = '/community';
+/** On a space: into the Discover Kinbaku community, signed in (G31 hand-off). */
+export const openCommunityHref = '/open-community';
 export const communityHref = (community: string): string => `/community/${community}`;
 export const channelHref = (community: string, channel: string): string => `/community/${community}/channels/${channel}`;
 export const postHref = (community: string, post: string): string => `/community/${community}/posts/${post}`;
