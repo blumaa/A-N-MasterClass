@@ -5,6 +5,7 @@
 // Super admins get the view-as switch; while viewing as member, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
+import { openClubs } from '@/features/clubs/api/member';
 import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
@@ -34,12 +35,13 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
   const hub = isHubSpace(viewer.space);
-  const [marks, unread, dms, section, viewAs] = await Promise.all([
+  const [marks, unread, dms, section, viewAs, clubs] = await Promise.all([
     spaceMarks(repo, viewer.space.id),
     unreadCount(repo, viewer),
     viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
     viewer.profile && hub ? sectionShell(viewer.space.slug) : null,
     currentViewAs(),
+    site && !studio && !hub ? openClubs(repo, viewer.space.id) : [],
   ]);
   const nav = section?.shell.nav ?? null;
   const header = (
@@ -47,7 +49,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
       spaceName={viewer.space.name}
       logoSrc={marks.logoPath ? siteImageSrc(marks.logoPath) : null}
       headerDisplay={marks.headerDisplay}
-      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub, sections: nav ? sectionLinks(nav) : [] }) : null}
+      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub, clubs: clubs.length > 0, sections: nav ? sectionLinks(nav) : [] }) : null}
       account={
         viewer.profile
           ? {

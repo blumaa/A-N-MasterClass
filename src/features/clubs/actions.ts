@@ -1,13 +1,14 @@
 'use server';
-// Club studio writes (products.edit). Space from Host (actionViewer), never from the form.
+// Club writes: Studio (products.edit) and join/leave (anyone signed in). Space from Host (actionViewer), never from the form.
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { failureMessage } from '@/lib/data/commandResult';
-import { getRepo } from '@/lib/data/getRepo';
+import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
 import { drainSoon } from '@/lib/storage/cleanup';
+import { clubMembership } from './api/member';
 import { editClubs } from './api/studio';
-import { clubCommandFromForm } from './clubsFromForm';
+import { clubCommandFromForm, membershipFromForm } from './clubsFromForm';
 import { studioClubHref, studioClubsHref } from './paths';
 
 export type ClubState = { message: string } | null;
@@ -25,6 +26,19 @@ export async function editClubsAction(_prev: ClubState, form: FormData): Promise
   drainSoon();
   if (command.op === 'createClub' && result.id) redirect(studioClubHref(result.id));
   if (command.op === 'deleteClub') redirect(studioClubsHref);
+  refresh();
+  return null;
+}
+
+const SIGN_IN = 'Sign in to join a club.';
+
+export async function clubMembershipAction(_prev: ClubState, form: FormData): Promise<ClubState> {
+  const parsed = membershipFromForm(form);
+  if (!parsed.ok) return { message: parsed.message };
+  const viewer = await actionViewer();
+  if (!viewer?.profile) return { message: SIGN_IN };
+  const result = await clubMembership(getRepo(), getServiceRepo(), viewer, parsed.command);
+  if (!result.ok) return { message: failureMessage(result, SIGN_IN) };
   refresh();
   return null;
 }

@@ -8,6 +8,7 @@ import {
   occurrenceKey,
   occurrenceOf,
   occurrenceWindow,
+  occurrencesBetween,
   parseOccurrenceKey,
   type Schedule,
 } from './recurrence';
@@ -111,6 +112,26 @@ describe('nearOccurrences', () => {
   it('finds the current occurrence of a long daily series quickly', () => {
     const daily = series('2026-01-01T08:00', { freq: 'daily' });
     expect(nearOccurrences(daily, at('2036-01-01T12:00'), 1, 1)).toEqual({ past: [3652], upcoming: [3653] });
+  });
+});
+
+describe('occurrencesBetween', () => {
+  const at = (local: string) => berlin(local);
+  const weekly = series('2026-01-06T19:00', { freq: 'weekly', count: 6 });
+
+  it('lists what overlaps the range, end excluded', () => {
+    expect(occurrencesBetween(weekly, at('2026-01-13T19:30'), at('2026-01-27T19:00'))).toEqual([1, 2]);
+    expect(occurrencesBetween(weekly, at('2026-01-13T20:00'), at('2026-01-27T19:01'))).toEqual([2, 3]);
+  });
+
+  it('is empty before the first and after the last', () => {
+    expect(occurrencesBetween(weekly, at('2025-12-01T00:00'), at('2026-01-01T00:00'))).toEqual([]);
+    expect(occurrencesBetween(weekly, at('2027-01-01T00:00'), at('2027-02-01T00:00'))).toEqual([]);
+  });
+
+  it('handles one-offs and far months of an endless series', () => {
+    expect(occurrencesBetween(series('2026-01-06T19:00', null), at('2026-01-01T00:00'), at('2026-02-01T00:00'))).toEqual([0]);
+    expect(occurrencesBetween(series('2026-01-01T08:00', { freq: 'daily' }), at('2036-01-01T00:00'), at('2036-01-03T00:00'))).toEqual([3652, 3653]);
   });
 });
 

@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { ProductCardGrid } from '@/components/ProductCard/ProductCard';
 import { ProductTiles } from '@/components/ProductTiles/ProductTiles';
 import { EmptyState, Heading, Stack } from '@/components/ui/mds';
+import { myClubs } from '@/features/clubs/api/member';
+import { clubHref } from '@/features/clubs/paths';
 import { myCoaching } from '@/features/coaching/api/booking';
 import { coachingHref } from '@/features/coaching/paths';
 import { myCommunities } from '@/features/community/api/feed';
@@ -26,14 +28,15 @@ export default async function LibraryPage({ params }: PageProps<'/[space]/librar
   if (!viewer) notFound();
   const repo = getRepo();
   const now = new Date();
-  const [items, communities, coaching, podcasts, downloads] = await Promise.all([
+  const [items, communities, coaching, podcasts, downloads, clubs] = await Promise.all([
     library(repo, viewer, now),
     myCommunities(repo, viewer, now),
     myCoaching(repo, viewer, now),
     myPodcasts(repo, viewer, now),
     myDownloads(repo, viewer, now),
+    myClubs(repo, viewer),
   ]);
-  const empty = [items, communities, coaching, podcasts, downloads].every((list) => list.length === 0);
+  const empty = [items, communities, coaching, podcasts, downloads, clubs].every((list) => list.length === 0);
   return (
     <Stack gap="loose">
       <Heading level={1} variant="title">
@@ -48,6 +51,7 @@ export default async function LibraryPage({ params }: PageProps<'/[space]/librar
           <ProductTiles kind="Coaching" products={coaching} href={coachingHref} imageSrc={siteImageSrc} />
           <ProductTiles kind="Podcast" products={podcasts} href={podcastHref} imageSrc={siteImageSrc} />
           <ProductTiles kind="Download" products={downloads} href={downloadHref} imageSrc={siteImageSrc} />
+          <ProductTiles kind="Club" products={clubs} href={clubHref} imageSrc={siteImageSrc} />
         </ProductCardGrid>
       )}
     </Stack>

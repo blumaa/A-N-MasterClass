@@ -157,6 +157,49 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
 });
 
+test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
+  const title = unique('Book club');
+  await page.goto('/studio/clubs');
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('button', { name: 'Create club' }).click();
+  await page.getByRole('combobox', { name: 'Status' }).selectOption('published');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expectSaved(page);
+  const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
+  await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
+  await add.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
+  await add.getByLabel('Starts').fill('2030-01-07T18:00');
+  await add.getByLabel('Ends', { exact: true }).fill('2030-01-07T19:00');
+  await add.getByRole('button', { name: 'Add meeting' }).click();
+  await expect(page.getByRole('list', { name: 'Meetings' })).toBeVisible();
+
+  const context = await browser.newContext();
+  const member = await context.newPage();
+  await signInAs(member, WHO.student);
+  await member.goto('/clubs');
+  await member.getByRole('link', { name: title }).click();
+  await expect(member.getByText('Join to see meeting dates')).toBeVisible();
+  await member.getByRole('button', { name: 'Join club' }).click();
+  await expect(member.getByRole('list', { name: 'Upcoming meetings' })).toBeVisible();
+
+  const club = new URL(member.url()).pathname;
+  await member.goto(`${club}?month=2030-01`);
+  await member.getByRole('table', { name: 'January 2030' }).getByRole('link', { name: /Chapter 1/ }).click();
+  await member.getByRole('button', { name: 'RSVP', exact: true }).click();
+  await expect(member.getByRole('button', { name: 'Cancel RSVP' })).toBeVisible();
+  await expect(member.getByText(/1 going/)).toBeVisible();
+  const file = await member.request.get(`${new URL(member.url()).pathname}/event.ics`);
+  expect(file.headers()['content-type']).toContain('text/calendar');
+
+  await member.goto('/library');
+  await member.getByRole('link', { name: title }).click();
+  await member.getByRole('button', { name: 'Leave club' }).click();
+  await member.getByRole('alertdialog').getByRole('button', { name: 'Leave club' }).click();
+  await expect(member.getByRole('button', { name: 'Join club' })).toBeVisible();
+  await expect(member.getByText('Join to see meeting dates')).toBeVisible();
+  await context.close();
+});
+
 test('studio menu: last link stays inside the side column on a short window', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   await page.goto('/studio');

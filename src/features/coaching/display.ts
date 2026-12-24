@@ -1,4 +1,5 @@
 // Pure display helpers for coaching screens (en until the i18n layer takes over, G24).
+import { monthGrid, shiftMonth, type CalendarMonth } from '@/lib/calendar/month';
 
 export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
@@ -29,8 +30,6 @@ export const withCurrent = (presets: readonly number[], current: number): number
 export type CalendarSlot = { iso: string; time: string };
 /** One open day. `date` = YYYY-MM-DD in the viewer zone. */
 export type CalendarDay = { date: string; label: string; short: string; slots: CalendarSlot[] };
-/** Month grid, Monday first; null = padding outside the month. */
-export type CalendarMonth = { key: string; label: string; weeks: (string | null)[][] };
 export type BookingCalendar = { days: CalendarDay[]; months: CalendarMonth[] };
 
 const formats = new Map<string, Record<'date' | 'label' | 'short' | 'time', Intl.DateTimeFormat>>();
@@ -48,19 +47,6 @@ const formatsFor = (timeZone: string) => {
   return f;
 };
 
-const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-function monthGrid(year: number, month: number): CalendarMonth {
-  const first = new Date(Date.UTC(year, month, 1));
-  const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const cells: (string | null)[] = Array((first.getUTCDay() + 6) % 7).fill(null);
-  for (let d = 1; d <= length; d++) cells.push(`${year}-${pad2(month + 1)}-${pad2(d)}`);
-  while (cells.length % 7) cells.push(null);
-  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
-  return { key: `${year}-${pad2(month + 1)}`, label: monthLabel.format(first), weeks };
-}
-
 /** Open slots (sorted) as days in the viewer zone + the month grids they span. Formatted on the
  *  server, so the client calendar renders the same text (no hydration mismatch). */
 export function bookingCalendar(slots: readonly Date[], timeZone: string): BookingCalendar {
@@ -77,13 +63,7 @@ export function bookingCalendar(slots: readonly Date[], timeZone: string): Booki
   const last = days.at(-1);
   if (!first || !last) return { days, months: [] };
   const months: CalendarMonth[] = [];
-  let [y, m] = first.date.split('-').map(Number) as [number, number];
   const end = last.date.slice(0, 7);
-  for (;;) {
-    const month = monthGrid(y, m - 1);
-    months.push(month);
-    if (month.key >= end) break;
-    [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
-  }
+  for (let key = first.date.slice(0, 7); key <= end; key = shiftMonth(key, 1)) months.push(monthGrid(key));
   return { days, months };
 }

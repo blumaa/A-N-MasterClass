@@ -4,6 +4,7 @@
 // server (bookingCalendar) in the viewer's zone; this only holds the choice.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, Heading, Icon, Stack, Text } from '@/components/ui/mds';
+import { WEEKDAYS } from '@/lib/calendar/month';
 import type { BookingCalendar, CalendarDay, CalendarSlot } from '../display';
 import { BookingForm } from './forms';
 import styles from './picker.module.css';
@@ -21,15 +22,6 @@ type Props = {
   children?: ReactNode;
 };
 
-const WEEKDAYS = [
-  ['Mon', 'Monday'],
-  ['Tue', 'Tuesday'],
-  ['Wed', 'Wednesday'],
-  ['Thu', 'Thursday'],
-  ['Fri', 'Friday'],
-  ['Sat', 'Saturday'],
-  ['Sun', 'Sunday'],
-] as const;
 const dayLabel = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const utc = (date: string) => new Date(`${date}T00:00:00Z`);
 const shift = (date: string, days: number) => new Date(utc(date).getTime() + days * 86_400_000).toISOString().slice(0, 10);

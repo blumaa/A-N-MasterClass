@@ -104,6 +104,15 @@ export function nearOccurrences(s: Schedule, now: Date, pastMax: number, upcomin
   return { past, upcoming };
 }
 
+/** Occurrences (computed times) that overlap [from, to). */
+export function occurrencesBetween(s: Schedule, from: Date, to: Date): number[] {
+  const last = lastOccurrence(s) ?? MAX_OCCURRENCE;
+  const start = firstWhere(0, (n) => n > last || occurrenceWindow(s, n)!.endsAt > from) ?? last + 1;
+  const found: number[] = [];
+  for (let n = start; n <= last && occurrenceWindow(s, n)!.startsAt < to; n++) found.push(n);
+  return found;
+}
+
 const rotate = (weekdayIso: number, by: number) => ((((weekdayIso - 1 + by) % 7) + 7) % 7) + 1;
 
 /**

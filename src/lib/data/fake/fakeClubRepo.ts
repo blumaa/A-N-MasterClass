@@ -1,5 +1,6 @@
 // Clubs part of the fake repo (G32). Same rules as supabase/migrations/*_clubs.sql.
 import { isHubSpace } from '@/config/platform';
+import { occurrenceOf } from '@/lib/calendar/recurrence';
 import { CLUB_NEEDS_HUB, CLUB_NOT_OPEN, ConstraintError } from '../errors';
 import type { Repo } from '../repo';
 import { ALL_GROUP_FEATURES, type AccessGroup, type ClubMember, type Product } from '../types';
@@ -44,6 +45,17 @@ export function clubTriggers(db: Db, id: (prefix: string) => string, hub: HubCon
 
 export function createFakeClubRepo(db: Db, hub: HubContent): ClubRepo {
   const isRow = (clubId: string, profileId: string) => (m: ClubMember) => m.clubId === clubId && m.profileId === profileId;
+  /** SQL: trigger club_members_left. RSVPs to dates not over yet go; past ones stay as history. */
+  const dropRsvps = (clubId: string, profileId: string, now: Date) => {
+    const group = db.accessGroups.find((g) => g.clubId === clubId);
+    const meetups = new Map(db.meetups.filter((m) => m.accessGroupId === group?.id).map((m) => [m.id, m]));
+    db.meetupRsvps = db.meetupRsvps.filter((r) => {
+      const m = r.profileId === profileId ? meetups.get(r.meetupId) : undefined;
+      const edit = db.meetupOccurrences.find((e) => e.meetupId === r.meetupId && e.occurrence === r.occurrence);
+      const o = m && occurrenceOf(m, r.occurrence, edit);
+      return !o || o.endsAt < now;
+    });
+  };
   return {
     clubMembers: async (clubId) => db.clubMembers.filter((m) => m.clubId === clubId).toSorted(byJoined),
     clubsJoined: async (profileId) => db.clubMembers.filter((m) => m.profileId === profileId).toSorted(byJoined),
@@ -55,6 +67,7 @@ export function createFakeClubRepo(db: Db, hub: HubContent): ClubRepo {
     async leaveClub(clubId, profileId) {
       const mine = isRow(clubId, profileId);
       db.clubMembers = db.clubMembers.filter((m) => !mine(m));
+      dropRsvps(clubId, profileId, new Date());
     },
     async deleteClub(clubId) {
       if (db.products.find((p) => p.id === clubId)?.kind !== 'club') return;

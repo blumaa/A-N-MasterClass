@@ -1,6 +1,6 @@
 -- G32 step 3: staff of a space run the meetings of their clubs (hub meetups in the club group).
 begin;
-select plan(17);
+select plan(20);
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id
@@ -67,6 +67,22 @@ update public.meetups set title = 'Chapter one' where id = '53053053-5305-4305-8
 select is((select title from public.meetups where id = '53053053-5305-4305-8305-530530530540'), 'Chapter one', 'staff edit');
 delete from public.meetups where access_group_id = (select grp from book);
 select is((select count(*)::int from public.meetups where access_group_id = (select grp from book)), 0, 'staff delete');
+
+-- Leave: RSVPs to coming dates go, past ones stay
+reset role;
+insert into public.meetups (id, community_id, access_group_id, title, location, time_zone, starts_at, ends_at) values
+  ('53053053-5305-4305-8305-530530530541', (select hub from ids), (select grp from book), 'Next', 'https://zoom.us/j/1', 'UTC', now() + interval '1 day', now() + interval '25 hours'),
+  ('53053053-5305-4305-8305-530530530542', (select hub from ids), (select grp from book), 'Soon over', 'https://zoom.us/j/1', 'UTC', now() - interval '1 hour', now() + interval '1 hour');
+insert into public.meetup_rsvps (meetup_id, profile_id) values
+  ('53053053-5305-4305-8305-530530530541', tests.get_supabase_uid('cm-member')),
+  ('53053053-5305-4305-8305-530530530542', tests.get_supabase_uid('cm-member'));
+update public.meetups set starts_at = now() - interval '3 hours', ends_at = now() - interval '2 hours' where id = '53053053-5305-4305-8305-530530530542';
+select tests.authenticate_as('cm-member');
+delete from public.club_members where profile_id = auth.uid();
+select is((select count(*)::int from public.club_members where profile_id = auth.uid()), 0, 'member leaves');
+reset role;
+select is((select count(*)::int from public.meetup_rsvps where meetup_id = '53053053-5305-4305-8305-530530530541'), 0, 'coming RSVP dropped');
+select is((select count(*)::int from public.meetup_rsvps where meetup_id = '53053053-5305-4305-8305-530530530542'), 1, 'past RSVP kept');
 
 select * from finish(true);
 rollback;

@@ -43,7 +43,7 @@ export async function meetupAction(_prev: EventsState, form: FormData): Promise<
   const viewer = await actionViewer();
   if (!viewer?.profile) return { message: SIGN_IN };
   const result = await meetupCommand(getRepo(), viewer, parsed.command, new Date());
-  if (!result.ok) return { message: failureMessage(result, 'You cannot RSVP to this meetup.') };
+  if (!result.ok) return { message: failureMessage(result, 'You cannot RSVP here.') };
   refresh();
   return null;
 }

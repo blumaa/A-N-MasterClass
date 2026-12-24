@@ -43,6 +43,12 @@ describe('headerLinks', () => {
     expect(headerLinks({ site, signedIn: false, studio: false })).toEqual([...site, { label: 'Community', href: '/open-community' }]);
   });
 
+  it('Clubs before Community while the space has a published club (G32)', () => {
+    const labels = (signedIn: boolean) => headerLinks({ site: [], signedIn, studio: false, clubs: true }).map((l) => l.label);
+    expect(labels(true)).toEqual(['Clubs', 'Community', 'Library']);
+    expect(labels(false)).toEqual(['Clubs', 'Community']);
+  });
+
   it('Studio: a way back to the site instead of site links', () => {
     expect(headerLinks({ site, signedIn: true, studio: true, sections })).toEqual([{ label: 'View site', href: '/' }]);
   });

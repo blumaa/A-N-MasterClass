@@ -72,10 +72,12 @@ export function ButtonLink({
   );
 }
 
-/** Icon-only button-styled link; `label` is its accessible name. */
-export function IconLink({ href, icon, label }: { href: string; icon: string; label: string }) {
+/** Icon-only button-styled link; `label` is its accessible name. `keepScroll` = same page, other view
+ *  (month arrows): no jump to the top. */
+export function IconLink({ href, icon, label, keepScroll }: { href: string; icon: string; label: string; keepScroll?: boolean }) {
+  const scroll = keepScroll ? { scroll: false } : {};
   return (
-    <Button as={NextLink} href={href} variant="ghost" size="sm" iconOnly aria-label={label}>
+    <Button as={NextLink} href={href} {...scroll} variant="ghost" size="sm" iconOnly aria-label={label}>
       <Icon name={icon} />
     </Button>
   );

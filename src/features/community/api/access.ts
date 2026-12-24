@@ -194,3 +194,10 @@ export async function channelScope(repo: Repo, viewer: Viewer, channelId: string
 /** A group-scoped item (challenge, meetup) is for staff and the members of its group. */
 export const reachesGroup = (access: CommunityAccess, groupId: string): boolean =>
   access.read && (access.staff || access.groupIds.includes(groupId));
+
+/** The same viewer seen through one group only: nothing of other groups. Null when out of reach. */
+export function accessInGroup(access: CommunityAccess, groupId: string): CommunityAccess | null {
+  if (!reachesGroup(access, groupId)) return null;
+  const held = access.staff || access.spaceGroups[groupId];
+  return { ...access, staff: false, groupIds: [groupId], spaceGroups: held === undefined ? {} : { [groupId]: held } };
+}

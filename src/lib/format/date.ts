@@ -20,6 +20,10 @@ export function formatInZone(d: Date, timeZone: string): string {
   return `${fmt.format(d)} ${tzName(d, timeZone)}`;
 }
 
+/** Clock time only, for calendar cells. */
+export const formatTime = (d: Date, timeZone: string): string =>
+  new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone }).format(d);
+
 const tzName = (d: Date, timeZone: string): string =>
   new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value ??
   timeZone;

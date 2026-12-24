@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubCommandFromForm } from './clubsFromForm';
+import { clubCommandFromForm, membershipFromForm } from './clubsFromForm';
 
 const parse = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -21,5 +21,16 @@ describe('clubCommandFromForm', () => {
   it('refuses an unknown op and a missing id', () => {
     expect(parse({ op: 'nope' })).toMatchObject({ ok: false });
     expect(parse({ op: 'deleteClub' })).toMatchObject({ ok: false });
+  });
+
+  it('reads join and leave', () => {
+    const read = (fields: Record<string, string>) => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields)) form.set(k, v);
+      return membershipFromForm(form);
+    };
+    expect(read({ op: 'join', clubId: 'c' })).toEqual({ ok: true, command: { op: 'join', clubId: 'c' } });
+    expect(read({ op: 'leave', clubId: 'c' })).toEqual({ ok: true, command: { op: 'leave', clubId: 'c' } });
+    expect(read({ op: 'join' })).toMatchObject({ ok: false });
   });
 });

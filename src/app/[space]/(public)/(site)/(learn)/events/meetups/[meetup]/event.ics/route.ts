@@ -2,6 +2,7 @@
 // never at the join link (that stays gated until shortly before the start).
 import { meetupIcs } from '@/features/community/api/meetups';
 import { meetupHref } from '@/features/community/paths';
+import { icsResponse } from '@/lib/calendar/icsResponse';
 import { getRepo } from '@/lib/data/getRepo';
 import { sectionShell } from '@/app/[space]/sectionShell';
 
@@ -10,12 +11,5 @@ export async function GET(req: Request, ctx: RouteContext<'/[space]/events/meetu
   const data = await sectionShell(space);
   const pageUrl = new URL(meetupHref(meetup), req.url).href;
   const ics = data && (await meetupIcs(getRepo(), data.shell.community, data.shell.access, meetup, pageUrl, new Date()));
-  if (!ics) return new Response(null, { status: 404 });
-  return new Response(ics, {
-    headers: {
-      'content-type': 'text/calendar; charset=utf-8',
-      'content-disposition': `attachment; filename="meetup-${meetup}.ics"`,
-      'cache-control': 'no-store',
-    },
-  });
+  return icsResponse(ics, `meetup-${meetup}`);
 }

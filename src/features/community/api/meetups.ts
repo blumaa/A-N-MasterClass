@@ -4,9 +4,9 @@
 // until it ends, see the link from JOIN_OPENS_MINUTES before the start until the end, and the
 // replay (Vimeo) afterwards. Staff always see the link, also staff of the space that owns the group. The calendar file points at the meetup
 // page, so the link never leaks early.
-import type { Viewer } from '@/lib/auth/viewer';
+import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import { icsFor } from '@/lib/calendar/ics';
-import { nearOccurrences, occurrenceKey, occurrenceOf, parseOccurrenceKey, type Occurrence } from '@/lib/calendar/recurrence';
+import { nearOccurrences, occurrenceKey, occurrenceOf, occurrencesBetween, parseOccurrenceKey, type Occurrence } from '@/lib/calendar/recurrence';
 import type { CommandResult } from '@/lib/data/commandResult';
 import type { Repo } from '@/lib/data/repo';
 import type { Meetup, MeetupOccurrence, MeetupRsvp, Product } from '@/lib/data/types';
@@ -72,16 +72,58 @@ const shownOccurrence = (m: Meetup, n: number, edits: readonly MeetupOccurrence[
   return o && !o.cancelled ? o : null;
 };
 
-async function seriesItems(repo: Repo, m: Meetup, ctx: Ctx): Promise<MeetupItem[]> {
-  const [edits, rsvps] = await Promise.all([repo.meetupOccurrences(m.id), repo.meetupRsvps(m.id)]);
-  const { past, upcoming } = nearOccurrences(m, ctx.now, PAST_PER_SERIES, UPCOMING_PER_SERIES);
-  return [...past, ...upcoming].flatMap((n) => {
+const byStart = (a: MeetupItem, b: MeetupItem) => a.startsAt.getTime() - b.startsAt.getTime();
+
+/** A visible meetup with everything its listings need, loaded once. */
+type Series = { m: Meetup; edits: MeetupOccurrence[]; rsvps: MeetupRsvp[] };
+export type MeetupSeries = { ctx: Ctx; series: Series[] };
+
+/** Meetups the viewer may see, loaded for `nearMeetups` and `meetupsBetween`. Null without access. */
+export async function meetupSeries(
+  repo: Repo,
+  viewer: Viewer,
+  community: Product,
+  access: CommunityAccess,
+  now: Date,
+): Promise<MeetupSeries | null> {
+  if (!access.read || !access.meetups) return null;
+  const shown = (await repo.meetups(community.id)).filter((m) => visible(access, m));
+  const series = await Promise.all(
+    shown.map(async (m) => {
+      const [edits, rsvps] = await Promise.all([repo.meetupOccurrences(m.id), repo.meetupRsvps(m.id)]);
+      return { m, edits, rsvps };
+    }),
+  );
+  return { ctx: { access, me: viewer.profile?.id, now }, series };
+}
+
+const itemsOf = ({ m, edits, rsvps }: Series, numbers: Iterable<number>, ctx: Ctx): MeetupItem[] =>
+  [...numbers].flatMap((n) => {
     const o = shownOccurrence(m, n, edits);
     return o ? [toItem(m, o, rsvps, ctx)] : [];
   });
+
+/** Bounded lists around now. */
+export function nearMeetups({ ctx, series }: MeetupSeries): MeetupList {
+  const items = series
+    .flatMap((s) => {
+      const { past, upcoming } = nearOccurrences(s.m, ctx.now, PAST_PER_SERIES, UPCOMING_PER_SERIES);
+      return itemsOf(s, [...past, ...upcoming], ctx);
+    })
+    .toSorted(byStart);
+  return { upcoming: items.filter((m) => m.state !== 'past'), past: items.filter((m) => m.state === 'past').toReversed() };
 }
 
-const byStart = (a: MeetupItem, b: MeetupItem) => a.startsAt.getTime() - b.startsAt.getTime();
+/** What starts in [from, to), soonest first; dates moved into or out of the range count where they are now. */
+export function meetupsBetween({ ctx, series }: MeetupSeries, from: Date, to: Date): MeetupItem[] {
+  return series
+    .flatMap((s) => {
+      const moved = s.edits.filter((e) => e.startsAt !== null).map((e) => e.occurrence);
+      return itemsOf(s, new Set([...occurrencesBetween(s.m, from, to), ...moved]), ctx);
+    })
+    .filter((m) => m.startsAt >= from && m.startsAt < to)
+    .toSorted(byStart);
+}
 
 export async function meetupList(
   repo: Repo,
@@ -90,17 +132,8 @@ export async function meetupList(
   access: CommunityAccess,
   now: Date,
 ): Promise<MeetupList | null> {
-  if (!access.read || !access.meetups) return null;
-  const ctx = { access, me: viewer.profile?.id, now };
-  const shown = (await repo.meetups(community.id)).filter((m) => visible(access, m));
-  const items = (await Promise.all(shown.map((m) => seriesItems(repo, m, ctx)))).flat();
-  return {
-    upcoming: items.filter((m) => m.state !== 'past').toSorted(byStart),
-    past: items
-      .filter((m) => m.state === 'past')
-      .toSorted(byStart)
-      .toReversed(),
-  };
+  const found = await meetupSeries(repo, viewer, community, access, now);
+  return found && nearMeetups(found);
 }
 
 type Found = { m: Meetup; o: Occurrence; edits: MeetupOccurrence[] };
@@ -163,10 +196,13 @@ export async function meetupCommand(repo: Repo, viewer: Viewer, cmd: MeetupComma
   const m = await repo.meetup(cmd.meetupId);
   const community = m && (await repo.product(m.communityId));
   if (!me || !m || !community) return NOT_FOUND;
-  const access = await communityAccess(repo, viewer, community, now);
+  // Club meetings (G32) are hub meetups opened on the club's own space: rules of the community's space apply.
+  const there = await viewerInSpace(repo, viewer, community.spaceId);
+  if (!there) return NOT_FOUND;
+  const access = await communityAccess(repo, there, community, now);
   const f = await visibleOccurrence(repo, community, access, m.id, cmd.occurrence);
   if (!f) return NOT_FOUND;
-  if (meetupState(f.o, now) === 'past') return { ok: false, error: 'invalid', message: 'This meetup has ended.' };
+  if (meetupState(f.o, now) === 'past') return { ok: false, error: 'invalid', message: 'This has already ended.' };
   await repo.setRsvp(m.id, f.o.n, me, cmd.on, now);
   return { ok: true };
 }

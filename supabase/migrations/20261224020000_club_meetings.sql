@@ -67,3 +67,18 @@ begin
   return new_id;
 end;
 $$;
+
+-- Leaving a club (or being removed) drops RSVPs to its dates that are not over yet. Fake mirror: dropRsvps.
+create function public.drop_club_rsvps() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.meetup_rsvps r using public.meetups m, public.access_groups g
+  where g.club_id = old.club_id and m.access_group_id = g.id and r.meetup_id = m.id
+    and r.profile_id = old.profile_id
+    and upper(public.meetup_occurrence_window(r.meetup_id, r.occurrence)) >= now();
+  return null;
+end;
+$$;
+revoke execute on function public.drop_club_rsvps() from public, anon, authenticated;
+create trigger club_members_left after delete on public.club_members
+  for each row execute function public.drop_club_rsvps();
