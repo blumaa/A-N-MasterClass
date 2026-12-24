@@ -6,7 +6,7 @@ vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: v
 
 const src = (path: string) => `https://files.test/${path}`;
 const action = vi.fn(async () => null);
-const profile = { spaceId: 's', profileId: 'u', displayName: 'Robin', bio: 'Hello', avatarPath: 's/avatars/u/a.png' };
+const profile = { profileId: 'u', displayName: 'Robin', bio: 'Hello', avatarPath: 's/avatars/u/a.png' };
 
 describe('ProfileForm', () => {
   it('fills name, bio and the current photo', () => {

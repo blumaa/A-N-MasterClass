@@ -12,6 +12,7 @@ import {
   toModule,
   toPart,
   toProduct,
+  toPersonProfile,
   toProfile,
   toSpace,
   toSpaceDomain,
@@ -27,11 +28,11 @@ export type CoreRepo = Pick<
   | 'member'
   | 'members'
   | 'spaceProfiles'
-  | 'spaceProfile'
+  | 'personProfile'
   | 'profileByEmail'
   | 'createProfile'
   | 'ensureSpaceProfile'
-  | 'saveSpaceProfile'
+  | 'savePersonProfile'
   | 'spaces'
   | 'createSpace'
   | 'updateSpace'
@@ -115,18 +116,18 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return unwrap(await (await db()).from('space_members').select('*').eq('space_id', spaceId)).map(toMember);
     },
     async spaceProfiles(spaceId) {
-      return unwrap(await (await db()).from('space_profiles').select('*').eq('space_id', spaceId)).map(toSpaceProfile);
-    },
-    async spaceProfile(spaceId, profileId) {
-      const row = unwrapMaybe(
+      return unwrap(
         await (await db())
           .from('space_profiles')
-          .select('*')
-          .eq('space_id', spaceId)
-          .eq('profile_id', profileId)
-          .maybeSingle(),
+          .select('space_id, person_profiles(*)')
+          .eq('space_id', spaceId),
+      ).map(toSpaceProfile);
+    },
+    async personProfile(profileId) {
+      const row = unwrapMaybe(
+        await (await db()).from('person_profiles').select('*').eq('profile_id', profileId).maybeSingle(),
       );
-      return row && toSpaceProfile(row);
+      return row && toPersonProfile(row);
     },
     async profileByEmail(email) {
       const row = unwrapMaybe(
@@ -146,26 +147,37 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return toProfile(row);
     },
     async ensureSpaceProfile(row) {
+      const client = await db();
+      // Person first: space_profiles needs them.
       check(
-        await (await db())
+        await client
+          .from('person_profiles')
+          .upsert(
+            { profile_id: row.profileId, display_name: row.displayName },
+            { onConflict: 'profile_id', ignoreDuplicates: true },
+          ),
+      );
+      check(
+        await client
           .from('space_profiles')
           .upsert(
-            { space_id: row.spaceId, profile_id: row.profileId, display_name: row.displayName },
+            { space_id: row.spaceId, profile_id: row.profileId },
             { onConflict: 'space_id,profile_id', ignoreDuplicates: true },
           ),
       );
     },
-    async saveSpaceProfile(row) {
+    async savePersonProfile(row) {
       const saved = unwrap(
         await (await db())
-          .from('space_profiles')
-          .update({ display_name: row.displayName, avatar_path: row.avatarPath, bio: row.bio })
-          .eq('space_id', row.spaceId)
-          .eq('profile_id', row.profileId)
+          .from('person_profiles')
+          .upsert(
+            { profile_id: row.profileId, display_name: row.displayName, avatar_path: row.avatarPath, bio: row.bio },
+            { onConflict: 'profile_id' },
+          )
           .select('*')
           .single(),
       );
-      return toSpaceProfile(saved);
+      return toPersonProfile(saved);
     },
 
     // platform admin (RLS: platform admin only for insert/delete + domains)

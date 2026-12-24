@@ -3,7 +3,7 @@ import type { Repo } from '@/lib/data/repo';
 import type { Profile, Role, Space } from '@/lib/data/types';
 import { can, type Capability } from './capabilities';
 
-/** Signed in (profile and name always together) or a visitor. avatarPath: space_profiles photo. */
+/** Signed in (profile and name always together) or a visitor. Name and photo: same in every space (G30). */
 export type Viewer =
   | { space: Space; profile: Profile; role: Role | null; displayName: string; avatarPath: string | null }
   | { space: Space; profile: null; role: null; displayName: null; avatarPath: null };
@@ -21,9 +21,9 @@ export async function resolveViewer(
   const [space, profile] = await Promise.all([repo.spaceBySlug(spaceSlug), profileId ? repo.profile(profileId) : null]);
   if (!space) return null;
   if (!profile) return { space, profile: null, role: null, displayName: null, avatarPath: null };
-  const [member, own] = await Promise.all([repo.member(space.id, profile.id), repo.spaceProfile(space.id, profile.id)]);
+  const [member, own] = await Promise.all([repo.member(space.id, profile.id), repo.personProfile(profile.id)]);
   // Viewing as member: a signed-in person with no staff role and no admin power. Data the person
-  // holds (grants, space profile) still applies.
+  // holds (grants, profile) still applies.
   const asPerson = asMember && profile.isPlatformAdmin;
   return {
     space,

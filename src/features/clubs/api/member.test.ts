@@ -49,7 +49,7 @@ describe('clubMembership', () => {
   it('names a first-time person in Discover, never by their whole email', async () => {
     const kim = await repo.createProfile('kim@example.test');
     await run('join', kim.id);
-    expect((await repo.spaceProfile(SEED_IDS.hub, kim.id))?.displayName).toBe('kim');
+    expect((await repo.personProfile(kim.id))?.displayName).toBe('kim');
   });
 
   it('refuses visitors, other spaces and drafts', async () => {

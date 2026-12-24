@@ -25,8 +25,8 @@ describe.skipIf(!contractEnabled)('people repo (Supabase contract)', () => {
 
   it('adds an existing account with a space profile; null for an unknown email', async () => {
     expect(await repo.addPerson({ spaceId: fx.spaceId, email: fx.email('student').toUpperCase(), displayName: 'Stu' })).toBe(student);
-    const sp = await fx.admin.from('space_profiles').select('display_name').eq('space_id', fx.spaceId).eq('profile_id', student).single();
-    expect(sp.data?.display_name).toBe('Stu');
+    const sp = await fx.admin.from('space_profiles').select('person_profiles(display_name)').eq('space_id', fx.spaceId).eq('profile_id', student).single();
+    expect(sp.data?.person_profiles.display_name).toBe('Stu');
     expect(await repo.addPerson({ spaceId: fx.spaceId, email: fx.email('nobody'), displayName: 'N' })).toBeNull();
   });
 });

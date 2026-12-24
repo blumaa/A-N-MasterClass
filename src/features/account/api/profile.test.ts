@@ -15,12 +15,19 @@ beforeEach(() => {
 const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer> =>
   (await resolveViewer(repo, space, profileId))!;
 
+/** No profile and in no space, like an account just made. */
+const forget = (profileId: string) => {
+  repo.db.personProfiles = repo.db.personProfiles.filter((p) => p.profileId !== profileId);
+  repo.db.spaceProfiles = repo.db.spaceProfiles.filter((p) => p.profileId !== profileId);
+};
+const inSpace = (profileId: string, spaceId: string) =>
+  repo.db.spaceProfiles.some((p) => p.spaceId === spaceId && p.profileId === profileId);
+
 const AVATAR = `${alexander}/avatars/${student}/a-me.png`;
 
 describe('myProfile', () => {
-  it('is the viewer profile in this space', async () => {
+  it('is the viewer profile', async () => {
     expect(await myProfile(repo, await as(student))).toEqual({
-      spaceId: alexander,
       profileId: student,
       displayName: 'Robin (student)',
       avatarPath: null,
@@ -32,8 +39,8 @@ describe('myProfile', () => {
     expect(await myProfile(repo, await as(null))).toBeNull();
   });
 
-  it('falls back to the viewer name when the space has no row yet', async () => {
-    repo.db.spaceProfiles = repo.db.spaceProfiles.filter((p) => p.profileId !== student);
+  it('falls back to the viewer name when they have no profile yet', async () => {
+    forget(student);
     expect(await myProfile(repo, await as(student))).toMatchObject({ displayName: 'student@example.test', bio: null });
   });
 });
@@ -45,16 +52,32 @@ describe('saveMyProfile', () => {
     expect(await myProfile(repo, viewer)).toMatchObject({ displayName: 'Robin K', bio: null, avatarPath: AVATAR });
   });
 
-  it('touches only this space', async () => {
+  it('is the same in every space', async () => {
     await saveMyProfile(repo, await as(student), { displayName: 'Robin K', bio: 'Hi', avatarPath: null });
-    expect(await myProfile(repo, await as(student, 'natasha'))).toMatchObject({ displayName: 'Robin (student)', bio: null });
+    expect(await myProfile(repo, await as(student, 'natasha'))).toMatchObject({ displayName: 'Robin K', bio: 'Hi' });
   });
 
-  it('creates the row when the space has none yet', async () => {
-    repo.db.spaceProfiles = repo.db.spaceProfiles.filter((p) => p.profileId !== student);
+  it('creates the profile when there is none yet', async () => {
+    forget(student);
     const viewer = await as(student);
     expect(await saveMyProfile(repo, viewer, { displayName: 'Robin', bio: 'Hi', avatarPath: null })).toEqual({ ok: true });
     expect(await myProfile(repo, viewer)).toMatchObject({ displayName: 'Robin', bio: 'Hi' });
+  });
+
+  it('puts staff in their space and anyone in Discover, never a stranger in a closed space', async () => {
+    const input = { displayName: 'New', bio: null, avatarPath: null };
+    for (const id of [SEED_IDS.assistant, student]) forget(id);
+    await saveMyProfile(repo, await as(SEED_IDS.assistant), input);
+    expect(inSpace(SEED_IDS.assistant, alexander)).toBe(true);
+    await saveMyProfile(repo, await as(student, 'natasha'), input);
+    expect(inSpace(student, SEED_IDS.natasha)).toBe(false);
+    await saveMyProfile(repo, await as(student, 'discover'), input);
+    expect(inSpace(student, SEED_IDS.hub)).toBe(true);
+  });
+
+  it('keeps a photo uploaded from another space', async () => {
+    const viewer = await as(student, 'natasha');
+    expect(await saveMyProfile(repo, viewer, { displayName: 'Robin', bio: null, avatarPath: AVATAR })).toEqual({ ok: true });
   });
 
   it('forbids visitors', async () => {

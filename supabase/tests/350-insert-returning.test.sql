@@ -14,7 +14,8 @@ begin
   m := tests.get_supabase_uid('ret-member');
   insert into public.spaces (id, slug, name, status) values (s, 'sqltest-returning', 'SQL test', 'live');
   insert into public.space_members values (s, tests.get_supabase_uid('ret-owner'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values (s, m, 'Member');
+  insert into public.person_profiles (profile_id, display_name) values (m, 'Member');
+  insert into public.space_profiles (space_id, profile_id) values (s, m);
   insert into public.products (id, space_id, kind, slug, title, status) values (comm, s, 'community', 'community', 'C', 'published');
   insert into public.grants (product_id, profile_id, source) values (comm, m, 'manual');
   insert into public.channels (id, community_id, title, kind) values ('35000000-0000-4000-8000-000000000e01', comm, 'Feed', 'feed');

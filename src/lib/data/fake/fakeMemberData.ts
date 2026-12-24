@@ -1,8 +1,9 @@
 // Member data export and per-space erase (G25), fake part. Same scope as member_space_data and
 // erase_member_space in supabase/migrations/20261113000000_member_data.sql and
-// 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql. The fake has no video positions, so that key is always empty.
+// 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql and 20261224030000_person_profiles.sql. The fake has no video positions, so that key is always empty.
 import type { Repo } from '../repo';
 import type { Db } from './db';
+import { personIn } from './fakePeopleRepo';
 
 type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'deleteAccount'>;
 
@@ -69,7 +70,7 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
       .filter((b) => b.blockerId === profileId && s.products.has(b.communityId))
       .map((b) => ({
         community: productTitle(b.communityId),
-        blocked: db.spaceProfiles.find((p) => p.spaceId === spaceId && p.profileId === b.blockedId)?.displayName ?? null,
+        blocked: db.personProfiles.find((p) => p.profileId === b.blockedId)?.displayName ?? null,
       })),
     reports: db.reports
       .filter((r) => r.reporterId === profileId && s.products.has(r.communityId))
@@ -89,7 +90,7 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
     async memberSpaceData(spaceId, profileId) {
       const s = scope(db, spaceId, profileId);
       const mine = <T extends { profileId: string | null }>(rows: T[]) => rows.filter((r) => r.profileId === profileId);
-      const profile = db.spaceProfiles.find((p) => p.spaceId === spaceId && p.profileId === profileId);
+      const profile = personIn(db, spaceId, profileId);
       const email = db.profiles.find((p) => p.id === profileId)?.email;
       return {
         account: email === undefined ? null : { email },
@@ -191,6 +192,8 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
 
     async deleteAccount(profileId) {
       db.profiles = db.profiles.filter((p) => p.id !== profileId);
+      db.personProfiles = db.personProfiles.filter((p) => p.profileId !== profileId);
+      db.spaceProfiles = db.spaceProfiles.filter((p) => p.profileId !== profileId);
     },
   };
 }

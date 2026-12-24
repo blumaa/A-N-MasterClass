@@ -60,7 +60,7 @@ describe('community hand-off: space to Discover (G31)', () => {
   it('gives the person a hub profile named as on the space, once', async () => {
     await hubHandoffUrl(repo, PLATFORM, person, NOW, '/community');
     await hubHandoffUrl(repo, PLATFORM, { id: 'p1', displayName: 'Other' }, NOW, '/community');
-    expect(repo.db.spaceProfiles.filter((p) => p.spaceId === hubId).map((p) => [p.profileId, p.displayName])).toEqual([['p1', 'Fiddler']]);
+    expect((await repo.spaceProfiles(hubId)).map((p) => [p.profileId, p.displayName])).toEqual([['p1', 'Fiddler']]);
   });
 
   it('no url without a hub', async () => {

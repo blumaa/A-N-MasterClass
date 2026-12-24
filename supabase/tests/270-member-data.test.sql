@@ -28,10 +28,10 @@ begin
   friend := tests.get_supabase_uid('erase-friend');
   insert into public.spaces (id, slug, name, status) values (a, 'erase-a', 'A', 'live'), (b, 'erase-b', 'B', 'live');
   insert into public.space_members values (a, tests.get_supabase_uid('erase-owner'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name, avatar_path) values
-    (a, member, 'Member', a || '/avatars/' || member || '/me.png'),
-    (a, friend, 'Friend', null),
-    (b, member, 'Member B', null);
+  insert into public.person_profiles (profile_id, display_name, avatar_path) values
+    (member, 'Member', a || '/avatars/' || member || '/me.png'),
+    (friend, 'Friend', null);
+  insert into public.space_profiles (space_id, profile_id) values (a, member), (a, friend), (b, member);
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, a, 'community', 'community', 'Community', 'published'),
     (prog, a, 'program', 'rope-1', 'Rope 1', 'published'),

@@ -4,7 +4,7 @@ import { STAFF_ROLES } from '@/lib/auth/capabilities';
 import { ALREADY_MEMBER, ConstraintError } from '../errors';
 import type { Repo } from '../repo';
 import type { Db } from './db';
-import { ensureNamed } from './fakePeopleRepo';
+import { ensureNamed, personIn } from './fakePeopleRepo';
 
 type TeamRepo = Pick<Repo, 'staff' | 'addStaff' | 'setMemberRole' | 'removeMember'>;
 
@@ -17,7 +17,7 @@ export function createFakeTeamRepo(db: Db): TeamRepo {
         .filter((m) => m.spaceId === spaceId)
         .map((m) => {
           const email = db.profiles.find((p) => p.id === m.profileId)?.email ?? '';
-          const name = db.spaceProfiles.find((p) => p.spaceId === spaceId && p.profileId === m.profileId)?.displayName;
+          const name = personIn(db, spaceId, m.profileId)?.displayName;
           return { profileId: m.profileId, role: m.role, displayName: name ?? email, email };
         }),
     async addStaff(row) {

@@ -69,16 +69,18 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'Second' });
       const rows = (await repo.spaceProfiles(spaceId)).filter((r) => r.profileId === p.id);
       expect(rows).toEqual([{ spaceId, profileId: p.id, displayName: 'First', avatarPath: null, bio: null }]);
-      expect(await repo.spaceProfile(spaceId, p.id)).toEqual(rows[0]);
-      expect(await repo.spaceProfile(spaceId, (await newProfile('none')).id)).toBeNull();
+      expect(await repo.personProfile(p.id)).toEqual({ profileId: p.id, displayName: 'First', avatarPath: null, bio: null });
+      expect(await repo.personProfile((await newProfile('none')).id)).toBeNull();
     });
 
     it('saves name, bio and avatar; refuses an avatar outside the member folder', async () => {
       const p = await newProfile('save');
-      await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'First' });
-      const row = { spaceId, profileId: p.id, displayName: 'Saved', bio: 'Hi', avatarPath: `${spaceId}/avatars/${p.id}/a-me.png` };
-      expect(await repo.saveSpaceProfile(row)).toEqual(row);
-      await expect(repo.saveSpaceProfile({ ...row, avatarPath: `${spaceId}/site/a.png` })).rejects.toThrow(FILE_OUTSIDE_FOLDER);
+      const row = { profileId: p.id, displayName: 'Saved', bio: 'Hi', avatarPath: `${spaceId}/avatars/${p.id}/a-me.png` };
+      expect(await repo.savePersonProfile({ ...row, displayName: 'First', avatarPath: null })).toMatchObject({ displayName: 'First' });
+      expect(await repo.savePersonProfile(row)).toEqual(row);
+      await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'Ignored' });
+      expect(await repo.spaceProfiles(spaceId)).toContainEqual({ spaceId, ...row });
+      await expect(repo.savePersonProfile({ ...row, avatarPath: `${spaceId}/site/a.png` })).rejects.toThrow(FILE_OUTSIDE_FOLDER);
     });
   });
 

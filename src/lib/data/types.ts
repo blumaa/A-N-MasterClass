@@ -32,14 +32,16 @@ export type Profile = { id: string; email: string; isPlatformAdmin: boolean; isC
 export const PLATFORM_ROLES = ['admin', 'creator'] as const;
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
-/** Per-space member profile (G2). avatarPath: object in the public `site` bucket (<space>/avatars/<profile>/<name>). */
-export type SpaceProfile = {
-  spaceId: string;
+/** One per person, same on every site (G30). avatarPath: object in the public `site` bucket (<any space>/avatars/<profile>/<name>). */
+export type PersonProfile = {
   profileId: string;
   displayName: string;
   avatarPath: string | null;
   bio: string | null;
 };
+
+/** A person who belongs to a space. */
+export type SpaceProfile = PersonProfile & { spaceId: string };
 
 export type NewSpaceProfile = Pick<SpaceProfile, 'spaceId' | 'profileId' | 'displayName'>;
 

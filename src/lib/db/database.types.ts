@@ -1964,6 +1964,38 @@ export type Database = {
           },
         ]
       }
+      person_profiles: {
+        Row: {
+          avatar_path: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          profile_id: string
+        }
+        Insert: {
+          avatar_path?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name: string
+          profile_id: string
+        }
+        Update: {
+          avatar_path?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       podcast_feeds: {
         Row: {
           created_at: string
@@ -2891,7 +2923,7 @@ export type Database = {
           avatar_path: string | null
           bio: string | null
           created_at: string
-          display_name: string
+          display_name: string | null
           profile_id: string
           space_id: string
         }
@@ -2899,7 +2931,7 @@ export type Database = {
           avatar_path?: string | null
           bio?: string | null
           created_at?: string
-          display_name: string
+          display_name?: string | null
           profile_id: string
           space_id: string
         }
@@ -2907,11 +2939,18 @@ export type Database = {
           avatar_path?: string | null
           bio?: string | null
           created_at?: string
-          display_name?: string
+          display_name?: string | null
           profile_id?: string
           space_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "space_profiles_person_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "person_profiles"
+            referencedColumns: ["profile_id"]
+          },
           {
             foreignKeyName: "space_profiles_profile_id_fkey"
             columns: ["profile_id"]

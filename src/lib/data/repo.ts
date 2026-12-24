@@ -77,6 +77,7 @@ import type {
   SpaceBranding,
   SpaceDomain,
   NewSpaceProfile,
+  PersonProfile,
   SpaceProfile,
   Step,
   Episode,
@@ -219,17 +220,18 @@ export interface Repo {
   member(spaceId: string, profileId: string): Promise<Member | null>;
   /** Staff of a space. */
   members(spaceId: string): Promise<Member[]>;
+  /** People of a space. */
   spaceProfiles(spaceId: string): Promise<SpaceProfile[]>;
-  /** One member's row in this space, else null. */
-  spaceProfile(spaceId: string, profileId: string): Promise<SpaceProfile | null>;
+  /** Null for someone never named. */
+  personProfile(profileId: string): Promise<PersonProfile | null>;
   /** Email compared lowercased (citext in SQL). */
   profileByEmail(email: string): Promise<Profile | null>;
   /** OWES: Supabase auth.admin.createUser (profile row follows by trigger). */
   createProfile(email: string): Promise<Profile>;
-  /** Insert if missing; keeps an existing display name. */
+  /** Puts a person in a space. displayName counts only for someone with no name yet. */
   ensureSpaceProfile(row: NewSpaceProfile): Promise<void>;
-  /** Update an existing row. Throws ConstraintError(FILE_OUTSIDE_FOLDER) for an avatar outside the member's folder. */
-  saveSpaceProfile(row: SpaceProfile): Promise<SpaceProfile>;
+  /** Insert or update. Throws ConstraintError(FILE_OUTSIDE_FOLDER) for an avatar outside the person's folder. */
+  savePersonProfile(row: PersonProfile): Promise<PersonProfile>;
   /** Everything the member wrote or holds in the space (G25 export). */
   memberSpaceData(spaceId: string, profileId: string): Promise<MemberSpaceData>;
   /** Removes the member from the space; orders and subscriptions stay without the profile. Owner throws. */

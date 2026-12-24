@@ -5,6 +5,7 @@ import { grantIsActive } from '../grants';
 import { CERTIFICATE_NEEDS_NAME, CERTIFICATE_NOT_EARNED, CERTIFICATES_OFF, ConstraintError } from '../errors';
 import type { Repo } from '../repo';
 import type { Db } from './db';
+import { personIn } from './fakePeopleRepo';
 
 type CertificateRepo = Pick<Repo, 'issueCertificate' | 'certificate' | 'setCertificateSharing' | 'sharedCertificate'>;
 
@@ -41,7 +42,7 @@ export function createFakeCertificateRepo(db: Db, id: (prefix: string) => string
       if (!cert) throw new Error('certificate not found');
       const program = db.products.find((p) => p.id === programId);
       if (!program?.certificates) throw new ConstraintError(CERTIFICATES_OFF);
-      if (shared && !db.spaceProfiles.some((p) => p.spaceId === program.spaceId && p.profileId === profileId)) {
+      if (shared && !personIn(db, program.spaceId, profileId)) {
         throw new ConstraintError(CERTIFICATE_NEEDS_NAME);
       }
       cert.shareToken = shared ? (cert.shareToken ?? newShareToken()) : null;
@@ -52,7 +53,7 @@ export function createFakeCertificateRepo(db: Db, id: (prefix: string) => string
       const cert = db.certificates.find((c) => c.shareToken === token);
       const program = cert && db.products.find((p) => p.id === cert.programId);
       if (!cert || !program || program.spaceId !== spaceId || !program.certificates) return null;
-      const profile = db.spaceProfiles.find((p) => p.spaceId === spaceId && p.profileId === cert.profileId);
+      const profile = personIn(db, spaceId, cert.profileId);
       if (!profile) return null;
       return { memberName: profile.displayName, programTitle: program.title, issuedAt: cert.issuedAt, serial: cert.id };
     },

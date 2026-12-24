@@ -137,5 +137,7 @@ describe('deleteAccount', () => {
   it('removes the profile', async () => {
     await repo.deleteAccount(student);
     expect(await repo.profile(student)).toBeNull();
+    expect(await repo.personProfile(student)).toBeNull();
+    expect(await repo.spaceProfiles(alexander)).not.toContainEqual(expect.objectContaining({ profileId: student }));
   });
 });

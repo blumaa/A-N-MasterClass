@@ -20,10 +20,11 @@ begin
   perform tests.create_supabase_user('stranger');
   insert into public.spaces (id, slug, name, status) values (a, 'alexander', 'Alexander', 'live');
   insert into public.space_members values (a, tests.get_supabase_uid('owner'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (a, tests.get_supabase_uid('owner'), 'Owner'),
-    (a, tests.get_supabase_uid('member'), 'Member'),
-    (a, tests.get_supabase_uid('vip'), 'Vip');
+  insert into public.person_profiles (profile_id, display_name) values
+    (tests.get_supabase_uid('owner'), 'Owner'),
+    (tests.get_supabase_uid('member'), 'Member'),
+    (tests.get_supabase_uid('vip'), 'Vip');
+  insert into public.space_profiles (space_id, profile_id) values (a, tests.get_supabase_uid('owner')), (a, tests.get_supabase_uid('member')), (a, tests.get_supabase_uid('vip'));
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, a, 'community', 'community', 'Community', 'published'),
     (prog, a, 'program', 'rope-1', 'Rope 1', 'published');

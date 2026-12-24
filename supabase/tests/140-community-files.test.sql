@@ -17,8 +17,11 @@ begin
   b := tests.get_supabase_uid('other');
   insert into public.spaces (id, slug, name, status) values (s, 'sqltest-community-files', 'SQL test', 'live');
   insert into public.space_members values (s, tests.get_supabase_uid('owner'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('owner'), 'Owner'), (s, a, 'Author'), (s, b, 'Other');
+  insert into public.person_profiles (profile_id, display_name) values
+    (tests.get_supabase_uid('owner'), 'Owner'),
+    (a, 'Author'),
+    (b, 'Other');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('owner')), (s, a), (s, b);
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, s, 'community', 'community', 'Community', 'published');
   insert into public.grants (product_id, profile_id, source) values (comm, a, 'manual'), (comm, b, 'manual');

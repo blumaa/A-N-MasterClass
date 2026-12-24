@@ -16,11 +16,11 @@ describe('studio team (SQL space_staff, add_staff)', () => {
     ]);
   });
 
-  it('adds an existing account with a space profile; null for an unknown email; once only', async () => {
+  it('adds an existing account under their own name; null for an unknown email; once only', async () => {
     const row = { spaceId: SEED_IDS.natasha, email: 'ASSISTANT@example.test', role: 'support' as const, displayName: 'Sam' };
     expect(await repo.addStaff(row)).toBe(SEED_IDS.assistant);
     expect(await repo.member(SEED_IDS.natasha, SEED_IDS.assistant)).toMatchObject({ role: 'support' });
-    expect((await repo.spaceProfiles(SEED_IDS.natasha)).find((p) => p.profileId === SEED_IDS.assistant)?.displayName).toBe('Sam');
+    expect((await repo.spaceProfiles(SEED_IDS.natasha)).find((p) => p.profileId === SEED_IDS.assistant)?.displayName).toBe('Sam (assistant)');
     await expect(repo.addStaff(row)).rejects.toThrow(new ConstraintError(ALREADY_MEMBER));
     expect(await repo.addStaff({ ...row, email: 'nobody@example.test' })).toBeNull();
   });

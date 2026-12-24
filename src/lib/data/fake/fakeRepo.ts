@@ -24,7 +24,7 @@ import { createFakePushRepo } from './fakePushRepo';
 import { createFakeQuizRepo, removeQuizParts } from './fakeQuizRepo';
 import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
-import { createFakePeopleRepo } from './fakePeopleRepo';
+import { createFakePeopleRepo, ensureNamed } from './fakePeopleRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
 import { checkSlug, insertSpace } from './fakeSpaces';
@@ -118,9 +118,11 @@ export function createFakeRepo(db: Db): FakeRepo {
     member: async (spaceId, profileId) =>
       db.members.find((m) => m.spaceId === spaceId && m.profileId === profileId) ?? null,
     members: async (spaceId) => db.members.filter((m) => m.spaceId === spaceId),
-    spaceProfiles: async (spaceId) => db.spaceProfiles.filter((sp) => sp.spaceId === spaceId),
-    spaceProfile: async (spaceId, profileId) =>
-      db.spaceProfiles.find((sp) => sp.spaceId === spaceId && sp.profileId === profileId) ?? null,
+    spaceProfiles: async (spaceId) =>
+      db.spaceProfiles
+        .filter((sp) => sp.spaceId === spaceId)
+        .flatMap((sp) => db.personProfiles.filter((p) => p.profileId === sp.profileId).map((p) => ({ spaceId, ...p }))),
+    personProfile: async (profileId) => db.personProfiles.find((p) => p.profileId === profileId) ?? null,
     profileByEmail: async (email) => db.profiles.find((p) => p.email === email.toLowerCase()) ?? null,
     async createProfile(email) {
       const key = email.toLowerCase();
@@ -130,17 +132,11 @@ export function createFakeRepo(db: Db): FakeRepo {
       return row;
     },
     async ensureSpaceProfile(row) {
-      if (!db.spaceProfiles.some((sp) => sp.spaceId === row.spaceId && sp.profileId === row.profileId)) {
-        db.spaceProfiles.push({ ...row, avatarPath: null, bio: null });
-      }
+      ensureNamed(db, row.spaceId, row.profileId, row.displayName);
     },
-    async saveSpaceProfile(row) {
-      const i = db.spaceProfiles.findIndex((sp) => sp.spaceId === row.spaceId && sp.profileId === row.profileId);
-      if (i < 0) throw new Error(`space profile not found: ${row.spaceId}/${row.profileId}`);
-      if (row.avatarPath && !isAvatarPath(row.avatarPath, row.spaceId, row.profileId)) {
-        throw new ConstraintError(FILE_OUTSIDE_FOLDER);
-      }
-      db.spaceProfiles[i] = { ...row };
+    async savePersonProfile(row) {
+      if (row.avatarPath && !isAvatarPath(row.avatarPath, row.profileId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
+      db.personProfiles = [...db.personProfiles.filter((p) => p.profileId !== row.profileId), { ...row }];
       return { ...row };
     },
 

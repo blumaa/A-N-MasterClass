@@ -41,7 +41,7 @@ describe('own spaces (SQL create_own_space)', () => {
     await repo.setPlatformRole({ email: 'student@example.test', role: 'creator', actorId });
     const id = await repo.createOwnSpace({ slug: 'banjo', name: 'Banjo', ownerName: 'Robin', actorId: SEED_IDS.student });
     expect(await repo.member(id, SEED_IDS.student)).toMatchObject({ role: 'owner' });
-    expect((await repo.spaceProfiles(id))[0]).toMatchObject({ profileId: SEED_IDS.student, displayName: 'Robin' });
+    expect((await repo.spaceProfiles(id))[0]).toMatchObject({ profileId: SEED_IDS.student, displayName: 'Robin (student)' });
     expect((await repo.ownedSpaces(SEED_IDS.student)).map((s) => [s.slug, s.status])).toEqual([['banjo', 'draft']]);
     expect((await repo.ownedSpaces(SEED_IDS.alexanderOwner)).map((s) => s.slug)).toEqual(['alexander']);
   });

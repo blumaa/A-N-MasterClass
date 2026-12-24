@@ -1,12 +1,12 @@
-// Member's own profile in this space: photo, display name, bio (G2). The page injects
+// Member's own profile, same on every site: photo, display name, bio (G2). The page injects
 // imageSrc (siteImageSrc) so this stays free of server config.
 import { ActionForm, type FormAction } from '@/components/ActionForm/ActionForm';
 import { ImageUpload } from '@/components/ImageUpload/ImageUpload';
 import { Field, Input, Textarea } from '@/components/ui/mds';
-import type { SpaceProfile } from '@/lib/data/types';
+import type { PersonProfile } from '@/lib/data/types';
 import { BIO_MAX, NAME_MAX } from '../api/limits';
 
-type Props = { action: FormAction; profile: SpaceProfile; imageSrc: (path: string) => string };
+type Props = { action: FormAction; profile: PersonProfile; imageSrc: (path: string) => string };
 
 export function ProfileForm({ action, profile, imageSrc }: Props) {
   const current = profile.avatarPath ? { path: profile.avatarPath, src: imageSrc(profile.avatarPath) } : undefined;

@@ -130,7 +130,10 @@ async function main(): Promise<void> {
   const space = await one(db.from('spaces').insert({ ...SPACE, is_test: true }).select('id').single());
   const profileId = await ownerProfileId(db, email);
   await one(db.from('space_members').insert({ space_id: space.id, profile_id: profileId, role: 'owner' }).select('role').single());
-  await one(db.from('space_profiles').insert({ space_id: space.id, profile_id: profileId, display_name: OWNER_NAME }).select('profile_id').single());
+  // Keeps the name of someone who already has one.
+  const person = await db.from('person_profiles').upsert({ profile_id: profileId, display_name: OWNER_NAME }, { ignoreDuplicates: true });
+  if (person.error) throw new Error(person.error.message);
+  await one(db.from('space_profiles').insert({ space_id: space.id, profile_id: profileId }).select('profile_id').single());
 
   const communityId = await seedCommunity(db, space.id);
   await seedProgram(db, space.id, communityId);

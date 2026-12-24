@@ -18,19 +18,20 @@ describe('resolveViewer', () => {
     expect(v?.role).toBeNull();
   });
 
-  it('staff gets role and display name of this space', async () => {
+  it('staff gets role and display name', async () => {
     const v = await resolveViewer(repo(), 'alexander', SEED_IDS.assistant);
     expect(v?.role).toBe('assistant');
     expect(v?.displayName).toBe('Sam (assistant)');
     expect(v?.avatarPath).toBeNull();
   });
 
-  it('carries the member photo of this space', async () => {
+  it('same name and photo in every space (G30)', async () => {
     const r = repo();
     const path = `${SEED_IDS.alexander}/avatars/${SEED_IDS.student}/a.png`;
-    await r.saveSpaceProfile({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
-    expect((await resolveViewer(r, 'alexander', SEED_IDS.student))?.avatarPath).toBe(path);
-    expect((await resolveViewer(r, 'natasha', SEED_IDS.student))?.avatarPath).toBeNull();
+    await r.savePersonProfile({ profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
+    for (const slug of ['alexander', 'natasha', 'discover']) {
+      expect(await resolveViewer(r, slug, SEED_IDS.student)).toMatchObject({ displayName: 'Robin', avatarPath: path });
+    }
   });
 
   it('super admin acts as owner in every space (G1: sees and runs everything)', async () => {
@@ -61,8 +62,8 @@ describe('resolveViewer', () => {
     expect(v?.role).toBeNull();
   });
 
-  // Runs on every page: one wave for space + profile, one for role + own row. Never the whole roster.
-  it('loads space and profile together and reads only the own space profile', async () => {
+  // Runs on every page: one wave for space + profile, one for role + own profile. Never the whole roster.
+  it('loads space and profile together and reads only the own profile', async () => {
     const r = repo();
     const order: string[] = [];
     const spy = <K extends 'spaceBySlug' | 'profile'>(k: K) => {
@@ -96,7 +97,7 @@ describe('viewerInSpace (G30 global inbox)', () => {
     expect(await viewerInSpace(r, v, 'space-nope')).toBeNull();
   });
 
-  it('the same person with role and name of the other space', async () => {
+  it('the same person with their role in the other space', async () => {
     const r = repo();
     const v = (await resolveViewer(r, 'natasha', SEED_IDS.alexanderOwner))!;
     expect(v.role).toBeNull();

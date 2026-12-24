@@ -37,10 +37,10 @@ describe('studioClubs', () => {
 describe('studioClub', () => {
   it('names members by space, then Discover, then a neutral label', async () => {
     await publish();
-    await repo.ensureSpaceProfile({ spaceId: SEED_IDS.hub, profileId: SEED_IDS.assistant, displayName: 'Sam' });
+    await repo.ensureSpaceProfile({ spaceId: SEED_IDS.hub, profileId: SEED_IDS.assistant, displayName: 'Ignored' });
     for (const id of [SEED_IDS.student, SEED_IDS.assistant, SEED_IDS.alexanderOwner]) await repo.joinClub(clubId, id);
     const found = (await studioClub(repo, await owner(), clubId))!;
-    expect(found.members.map((m) => m.name).toSorted()).toEqual(['Member', 'Robin (student)', 'Sam']);
+    expect(found.members.map((m) => m.name).toSorted()).toEqual(['Member', 'Robin (student)', 'Sam (assistant)']);
   });
 
   it('finds no club of another space, and no other product kind', async () => {

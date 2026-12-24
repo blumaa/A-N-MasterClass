@@ -48,12 +48,19 @@ export function seedDb(now: Date = new Date()): Db {
     // Platform admin owns no space; signs in on the platform host only.
     { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true, isCreator: false },
   );
+  const named = (profileId: string, displayName: string) => ({ profileId, displayName, avatarPath: null, bio: null });
+  db.personProfiles.push(
+    named(ids.alexanderOwner, 'Alexander'),
+    named(ids.natashaOwner, 'Natasha'),
+    named(ids.assistant, 'Sam (assistant)'),
+    named(ids.student, 'Robin (student)'),
+  );
   db.spaceProfiles.push(
-    { spaceId: ids.alexander, profileId: ids.alexanderOwner, displayName: 'Alexander', avatarPath: null, bio: null },
-    { spaceId: ids.alexander, profileId: ids.assistant, displayName: 'Sam (assistant)', avatarPath: null, bio: null },
-    { spaceId: ids.alexander, profileId: ids.student, displayName: 'Robin (student)', avatarPath: null, bio: null },
-    { spaceId: ids.natasha, profileId: ids.natashaOwner, displayName: 'Natasha', avatarPath: null, bio: null },
-    { spaceId: ids.natasha, profileId: ids.student, displayName: 'Robin (student)', avatarPath: null, bio: null },
+    { spaceId: ids.alexander, profileId: ids.alexanderOwner },
+    { spaceId: ids.alexander, profileId: ids.assistant },
+    { spaceId: ids.alexander, profileId: ids.student },
+    { spaceId: ids.natasha, profileId: ids.natashaOwner },
+    { spaceId: ids.natasha, profileId: ids.student },
   );
   db.members.push(
     { spaceId: ids.alexander, profileId: ids.alexanderOwner, role: 'owner' },

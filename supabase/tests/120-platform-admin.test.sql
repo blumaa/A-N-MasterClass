@@ -16,19 +16,19 @@ select lives_ok(
   $$ insert into public.space_members values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('owner'), 'owner', now()) $$,
   'platform admin adds the owner');
 select lives_ok(
-  $$ insert into public.space_profiles (space_id, profile_id, display_name)
-     values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('owner'), 'Teacher') $$,
+  $$ insert into public.person_profiles (profile_id, display_name) values (tests.get_supabase_uid('owner'), 'Teacher');
+     insert into public.space_profiles (space_id, profile_id)
+     values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('owner')) $$,
   'platform admin creates the owner''s space profile');
 
 select tests.authenticate_as('stranger');
 select throws_ok(
-  $$ insert into public.space_profiles (space_id, profile_id, display_name)
-     values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('root'), 'Fake') $$,
-  '42501', null, 'others cannot create a space profile for someone else');
+  $$ insert into public.person_profiles (profile_id, display_name) values (tests.get_supabase_uid('root'), 'Fake') $$,
+  '42501', null, 'others cannot create a profile for someone else');
 
 select tests.authenticate_as('owner');
 select results_eq(
-  $$ select display_name from public.space_profiles where profile_id = auth.uid() $$,
+  $$ select display_name from public.person_profiles where profile_id = auth.uid() $$,
   $$ values ('Teacher'::text) $$, 'owner sees the profile');
 
 select * from finish(true);

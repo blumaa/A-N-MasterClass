@@ -7,6 +7,7 @@ import { supabasePublic } from '@/config/supabase';
 import { ConstraintError, INVALID_PUSH_SUBSCRIPTION } from '@/lib/data/errors';
 import type { PushSubscription } from '@/lib/data/types';
 import type { Database } from '@/lib/db/database.types';
+import { createCoreRepo } from './core';
 import { createPushRepo, type PushRepo } from './push';
 import { contractEnabled, createContractSpace, type ContractSpace } from './testing/contractSpace';
 
@@ -42,11 +43,9 @@ describe.skipIf(!contractEnabled)('push repo (Supabase contract)', () => {
     fx = await createContractSpace('push');
     service = createPushRepo({ db: async () => fx.admin, admin: () => fx.admin });
     [a, b] = await Promise.all([fx.newUser('a'), fx.newUser('b')]);
-    const ins = await fx.admin.from('space_profiles').insert([
-      { space_id: fx.spaceId, profile_id: a, display_name: 'A' },
-      { space_id: fx.spaceId, profile_id: b, display_name: 'B' },
-    ]);
-    if (ins.error) throw ins.error;
+    const core = createCoreRepo({ db: async () => fx.admin, admin: () => fx.admin });
+    await core.ensureSpaceProfile({ spaceId: fx.spaceId, profileId: a, displayName: 'A' });
+    await core.ensureSpaceProfile({ spaceId: fx.spaceId, profileId: b, displayName: 'B' });
     [asA, asB] = await Promise.all([signedIn('a', a), signedIn('b', b)]);
   });
 

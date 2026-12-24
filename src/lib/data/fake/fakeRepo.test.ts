@@ -238,26 +238,29 @@ describe('branding', () => {
   });
 });
 
-describe('space profiles', () => {
-  const base = { spaceId: 's1', profileId: 'u1', displayName: 'Robin' };
+describe('profiles', () => {
+  const person = { profileId: 'u1', displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
 
-  it('starts with no avatar or bio, then saves name, bio and avatar', async () => {
-    await repo.ensureSpaceProfile(base);
-    expect(await repo.spaceProfiles('s1')).toEqual([{ ...base, avatarPath: null, bio: null }]);
-    const row = { ...base, displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
-    expect(await repo.saveSpaceProfile(row)).toEqual(row);
-    expect(await repo.spaceProfiles('s1')).toEqual([row]);
+  it('a space row takes name, photo and bio from the person: same in every space', async () => {
+    await repo.ensureSpaceProfile({ spaceId: 's1', profileId: 'u1', displayName: 'Robin' });
+    await repo.ensureSpaceProfile({ spaceId: 's2', profileId: 'u1', displayName: 'Other' });
+    expect(await repo.personProfile('u1')).toEqual({ profileId: 'u1', displayName: 'Robin', avatarPath: null, bio: null });
+    expect(await repo.savePersonProfile(person)).toEqual(person);
+    expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', ...person }]);
+    expect(await repo.spaceProfiles('s2')).toEqual([{ spaceId: 's2', ...person }]);
+  });
+
+  it('saves a first profile without a space', async () => {
+    expect(await repo.personProfile('u1')).toBeNull();
+    await repo.savePersonProfile(person);
+    expect(await repo.personProfile('u1')).toEqual(person);
+    expect(await repo.spaceProfiles('s1')).toEqual([]);
   });
 
   it('refuses an avatar outside the member avatar folder', async () => {
-    await repo.ensureSpaceProfile(base);
-    for (const avatarPath of ['s1/avatars/u2/a.png', 's2/avatars/u1/a.png', 's1/site/a.png', 's1/avatars/u1/x/a.png']) {
-      await expect(repo.saveSpaceProfile({ ...base, bio: null, avatarPath })).rejects.toThrow(FILE_OUTSIDE_FOLDER);
+    for (const avatarPath of ['s1/avatars/u2/a.png', 's1/site/a.png', 's1/avatars/u1/x/a.png']) {
+      await expect(repo.savePersonProfile({ ...person, avatarPath })).rejects.toThrow(FILE_OUTSIDE_FOLDER);
     }
-  });
-
-  it('refuses to save a profile that does not exist', async () => {
-    await expect(repo.saveSpaceProfile({ ...base, bio: null, avatarPath: null })).rejects.toThrow();
   });
 });
 

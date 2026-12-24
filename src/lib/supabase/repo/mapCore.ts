@@ -7,6 +7,7 @@ import type {
   Member,
   Module,
   Part,
+  PersonProfile,
   Product,
   Profile,
   Space,
@@ -40,12 +41,16 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
   isCreator: r.is_creator,
 });
 
-export const toSpaceProfile = (r: Row<'space_profiles'>): SpaceProfile => ({
-  spaceId: r.space_id,
+export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({
   profileId: r.profile_id,
   displayName: r.display_name,
   avatarPath: r.avatar_path,
   bio: r.bio,
+});
+
+export const toSpaceProfile = (r: { space_id: string; person_profiles: Row<'person_profiles'> }): SpaceProfile => ({
+  spaceId: r.space_id,
+  ...toPersonProfile(r.person_profiles),
 });
 
 export const toMember = (r: Row<'space_members'>): Member => ({

@@ -20,11 +20,14 @@ describe('site images', () => {
     expect(avatarPath({ spaceId: SPACE, profileId: 'p1', id: 'u1', fileName: 'Me.PNG' })).toBe(`${SPACE}/avatars/p1/u1-me.png`);
   });
 
-  it('accepts an avatar only in that member folder', () => {
-    expect(isAvatarPath(`${SPACE}/avatars/p1/u1-me.png`, SPACE, 'p1')).toBe(true);
-    expect(isAvatarPath(`${SPACE}/avatars/p2/u1-me.png`, SPACE, 'p1')).toBe(false);
-    expect(isAvatarPath(`${SPACE}/site/u1-me.png`, SPACE, 'p1')).toBe(false);
-    expect(isAvatarPath(`${SPACE}/avatars/p1/x/u1-me.png`, SPACE, 'p1')).toBe(false);
+  it('accepts an avatar only in that member folder, of any space', () => {
+    expect(isAvatarPath(`${SPACE}/avatars/p1/u1-me.png`, 'p1')).toBe(true);
+    expect(isAvatarPath('other/avatars/p1/u1-me.png', 'p1')).toBe(true);
+    expect(isAvatarPath('other/x/avatars/p1/u1-me.png', 'p1')).toBe(false);
+    expect(isAvatarPath('/avatars/p1/u1-me.png', 'p1')).toBe(false);
+    expect(isAvatarPath(`${SPACE}/avatars/p2/u1-me.png`, 'p1')).toBe(false);
+    expect(isAvatarPath(`${SPACE}/site/u1-me.png`, 'p1')).toBe(false);
+    expect(isAvatarPath(`${SPACE}/avatars/p1/x/u1-me.png`, 'p1')).toBe(false);
   });
 
   it('allows jpeg, png and webp up to the size limit', () => {

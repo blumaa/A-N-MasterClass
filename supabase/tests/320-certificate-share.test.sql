@@ -16,8 +16,8 @@ begin
   insert into public.spaces (id, slug, name, status) values
     (sp, 'share-space', 'Share space', 'live'),
     (other, 'share-other', 'Other space', 'live');
-  insert into public.space_profiles (space_id, profile_id, display_name)
-    values (sp, tests.get_supabase_uid('share_student'), 'Ada Student');
+  insert into public.person_profiles (profile_id, display_name) values (tests.get_supabase_uid('share_student'), 'Ada Student');
+  insert into public.space_profiles (space_id, profile_id) values (sp, tests.get_supabase_uid('share_student'));
   insert into public.products (id, space_id, kind, slug, title, status, certificates)
     values (prog, sp, 'program', 'share-prog', 'Share program', 'published', true);
   insert into public.modules (id, program_id, title, status, position) values (m1, prog, 'One', 'published', 0);

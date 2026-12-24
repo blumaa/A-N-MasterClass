@@ -11,8 +11,10 @@ begin
   perform tests.create_supabase_user('mute-b');
   insert into public.spaces (id, slug, name, status) values
     (s, 'sqltest-mute', 'SQL test', 'live'), (other, 'sqltest-mute-other', 'SQL test', 'live');
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('mute-a'), 'A'), (s, tests.get_supabase_uid('mute-b'), 'B');
+  insert into public.person_profiles (profile_id, display_name) values
+    (tests.get_supabase_uid('mute-a'), 'A'),
+    (tests.get_supabase_uid('mute-b'), 'B');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('mute-a')), (s, tests.get_supabase_uid('mute-b'));
 end $$;
 
 create function pg_temp.mutes(who text) returns bigint language sql as $$

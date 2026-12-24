@@ -24,8 +24,10 @@ begin
   member := tests.get_supabase_uid('cov-member');
   friend := tests.get_supabase_uid('cov-friend');
   insert into public.spaces (id, slug, name, status) values (a, 'cov-a', 'A', 'live'), (b, 'cov-b', 'B', 'live');
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (a, member, 'Member'), (a, friend, 'Friend'), (b, member, 'Member B');
+  insert into public.person_profiles (profile_id, display_name) values
+    (member, 'Member'),
+    (friend, 'Friend');
+  insert into public.space_profiles (space_id, profile_id) values (a, member), (a, friend), (b, member);
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, a, 'community', 'community', 'Community A', 'published'),
     (pod, a, 'podcast', 'pod', 'Podcast A', 'published'),

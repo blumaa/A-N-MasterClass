@@ -17,8 +17,8 @@ begin
     (s, tests.get_supabase_uid('team-owner'), 'owner', now()),
     (s, tests.get_supabase_uid('team-admin'), 'admin', now()),
     (s, tests.get_supabase_uid('team-assistant'), 'assistant', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('team-owner'), 'Owner Name');
+  insert into public.person_profiles (profile_id, display_name) values (tests.get_supabase_uid('team-owner'), 'Owner Name');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('team-owner'));
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, s, 'community', 'community', 'C', 'published');
   insert into public.space_member_communities values (comm, tests.get_supabase_uid('team-assistant'));
@@ -57,8 +57,8 @@ delete from public.space_members
 reset role;
 select is((select role from public.space_members where space_id = '38000000-0000-4000-8000-00000000000a'
   and profile_id = tests.get_supabase_uid('team-owner')), 'owner', 'admin cannot demote the owner');
-select is((select display_name from public.space_profiles where space_id = '38000000-0000-4000-8000-00000000000a'
-  and profile_id = tests.get_supabase_uid('team-new')), 'New Person', 'new staff gets a space profile');
+select is((select pp.display_name from public.space_profiles sp join public.person_profiles pp using (profile_id)
+  where sp.space_id = '38000000-0000-4000-8000-00000000000a' and profile_id = tests.get_supabase_uid('team-new')), 'New Person', 'new staff gets a space profile');
 select is_empty($$ select 1 from public.space_member_communities where profile_id = tests.get_supabase_uid('team-assistant') $$,
   'removed staff lose their community ticks');
 

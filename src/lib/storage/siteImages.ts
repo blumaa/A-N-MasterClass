@@ -22,12 +22,15 @@ const avatarFolder = (spaceId: string, profileId: string) => `${spaceId}/avatars
 
 export type AvatarPathInput = { spaceId: string; profileId: string; id: string; fileName: string };
 
-/** Member photo: same public bucket, one folder per member per space. */
+/** Member photo: same public bucket, in the space it was uploaded from. */
 export const avatarPath = ({ spaceId, profileId, id, fileName }: AvatarPathInput): string =>
   `${avatarFolder(spaceId, profileId)}${id}-${safeFileName(fileName)}`;
 
-export const isAvatarPath = (path: string, spaceId: string, profileId: string): boolean =>
-  inFolder(path, avatarFolder(spaceId, profileId));
+/** The person's folder in any space: one photo is used on every site (G30). */
+export const isAvatarPath = (path: string, profileId: string): boolean => {
+  const spaceId = path.split('/')[0];
+  return spaceId !== '' && inFolder(path, avatarFolder(spaceId, profileId));
+};
 
 export function siteImageProblem({ fileName, sizeBytes }: { fileName: string; sizeBytes: number }): string | null {
   if (sizeBytes < 1) return 'The file is empty.';

@@ -14,11 +14,12 @@ begin
   perform tests.create_supabase_user('stranger280');
   insert into public.spaces (id, slug, name, status) values (s, 'sqltest-moderation-review', 'SQL test', 'live');
   insert into public.space_members values (s, tests.get_supabase_uid('owner280'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('owner280'), 'Owner'),
-    (s, tests.get_supabase_uid('mod280'), 'Mod'),
-    (s, tests.get_supabase_uid('student280'), 'Student'),
-    (s, tests.get_supabase_uid('other280'), 'Other');
+  insert into public.person_profiles (profile_id, display_name) values
+    (tests.get_supabase_uid('owner280'), 'Owner'),
+    (tests.get_supabase_uid('mod280'), 'Mod'),
+    (tests.get_supabase_uid('student280'), 'Student'),
+    (tests.get_supabase_uid('other280'), 'Other');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('owner280')), (s, tests.get_supabase_uid('mod280')), (s, tests.get_supabase_uid('student280')), (s, tests.get_supabase_uid('other280'));
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, s, 'community', 'community', 'Community', 'published');
   insert into public.grants (product_id, profile_id, source) values

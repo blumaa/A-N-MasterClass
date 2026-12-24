@@ -51,6 +51,7 @@ import type {
   Post,
   PostPhoto,
   Product,
+  PersonProfile,
   Profile,
   PushMute,
   PushSubscription,
@@ -60,7 +61,6 @@ import type {
   Space,
   SpaceDomain,
   SpaceBranding,
-  SpaceProfile,
   Step,
   StepProgress,
 } from '../types';
@@ -71,7 +71,9 @@ export type Db = {
   spaces: Space[];
   spaceDomains: SpaceDomain[];
   profiles: Profile[];
-  spaceProfiles: SpaceProfile[];
+  personProfiles: PersonProfile[];
+  /** Who belongs to a space; names are in personProfiles. */
+  spaceProfiles: { spaceId: string; profileId: string }[];
   branding: SpaceBranding[];
   members: Member[];
   products: Product[];
@@ -147,6 +149,7 @@ export const emptyDb = (): Db => ({
   spaces: [],
   spaceDomains: [],
   profiles: [],
+  personProfiles: [],
   spaceProfiles: [],
   branding: [],
   members: [],

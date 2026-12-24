@@ -15,8 +15,8 @@ begin
   insert into public.space_members values
     (s, tests.get_supabase_uid('people-support'), 'support', now()),
     (s, tests.get_supabase_uid('people-assistant'), 'assistant', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('people-known'), 'Known Name');
+  insert into public.person_profiles (profile_id, display_name) values (tests.get_supabase_uid('people-known'), 'Known Name');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('people-known'));
 end $$;
 
 select tests.authenticate_as('people-assistant');
@@ -33,10 +33,10 @@ select is(public.add_person('39000000-0000-4000-8000-00000000000a', 'people-know
 
 reset role;
 select results_eq(
-  $$ select display_name from public.space_profiles
+  $$ select pp.display_name from public.space_profiles sp join public.person_profiles pp using (profile_id)
      where space_id = '39000000-0000-4000-8000-00000000000a' and profile_id in
        (select tests.get_supabase_uid('people-new') union all select tests.get_supabase_uid('people-known'))
-     order by display_name $$,
+     order by pp.display_name $$,
   $$ values ('Known Name'), ('New Name') $$,
   'new person named; known person keeps their name');
 

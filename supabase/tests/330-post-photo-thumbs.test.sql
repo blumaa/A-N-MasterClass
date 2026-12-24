@@ -15,7 +15,8 @@ begin
   a := tests.get_supabase_uid('thumb-author');
   insert into public.spaces (id, slug, name, status) values (s, 'sqltest-thumbs', 'SQL test', 'live');
   insert into public.space_members values (s, tests.get_supabase_uid('thumb-owner'), 'owner', now());
-  insert into public.space_profiles (space_id, profile_id, display_name) values (s, a, 'Author');
+  insert into public.person_profiles (profile_id, display_name) values (a, 'Author');
+  insert into public.space_profiles (space_id, profile_id) values (s, a);
   insert into public.products (id, space_id, kind, slug, title, status) values (comm, s, 'community', 'community', 'C', 'published');
   insert into public.grants (product_id, profile_id, source) values (comm, a, 'manual');
   insert into public.channels (id, community_id, title, kind) values

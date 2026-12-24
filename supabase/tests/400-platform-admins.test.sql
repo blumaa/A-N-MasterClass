@@ -36,7 +36,7 @@ select lives_ok($$ select public.create_own_space('pa-mine', 'Mine', 'Other') $$
 select is((select role from public.space_members m join public.spaces s on s.id = m.space_id
             where s.slug = 'pa-mine' and m.profile_id = auth.uid()), 'owner', 'creator owns it');
 select is((select status from public.spaces where slug = 'pa-mine'), 'draft', 'starts as draft');
-select is((select display_name from public.space_profiles p join public.spaces s on s.id = p.space_id
+select is((select pp.display_name from public.space_profiles p join public.person_profiles pp using (profile_id) join public.spaces s on s.id = p.space_id
             where s.slug = 'pa-mine'), 'Other', 'owner name set');
 
 select tests.authenticate_as('pa-admin');

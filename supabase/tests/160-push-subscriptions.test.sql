@@ -12,8 +12,10 @@ begin
   perform tests.create_supabase_user('push-stranger');
   insert into public.spaces (id, slug, name, status) values
     (s, 'sqltest-push', 'SQL test', 'live'), (other, 'sqltest-push-other', 'SQL test', 'live');
-  insert into public.space_profiles (space_id, profile_id, display_name) values
-    (s, tests.get_supabase_uid('push-a'), 'A'), (s, tests.get_supabase_uid('push-b'), 'B');
+  insert into public.person_profiles (profile_id, display_name) values
+    (tests.get_supabase_uid('push-a'), 'A'),
+    (tests.get_supabase_uid('push-b'), 'B');
+  insert into public.space_profiles (space_id, profile_id) values (s, tests.get_supabase_uid('push-a')), (s, tests.get_supabase_uid('push-b'));
 end $$;
 
 create function pg_temp.rows(what text) returns bigint language sql as $$
