@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimPath, handoffPath, safeNext, signInFor } from './routes';
+import { claimPath, handoffPath, isHandoffLink, safeNext, signInFor } from './routes';
 
 describe('claimPath', () => {
   it('encodes the token', () => {
@@ -10,6 +10,17 @@ describe('claimPath', () => {
 describe('handoffPath', () => {
   it('carries the token and the page to land on', () => {
     expect(handoffPath('a b', '/studio')).toBe('/handoff?token=a%20b&next=%2Fstudio');
+  });
+});
+
+describe('isHandoffLink', () => {
+  it('knows the token-minting routes, not pages with similar names', () => {
+    for (const href of ['/open/natasha?next=%2F', '/open-studio/natasha', '/open-community', '/open-community?next=%2Factivity']) {
+      expect(isHandoffLink(href)).toBe(true);
+    }
+    for (const href of ['/', '/opening', '/programs/open', '/open-communityx', 'https://a.test/open/x']) {
+      expect(isHandoffLink(href)).toBe(false);
+    }
   });
 });
 

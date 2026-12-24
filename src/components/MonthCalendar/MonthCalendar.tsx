@@ -1,7 +1,7 @@
 // One month as a table with links on their dates. Server-rendered: the arrows are links.
 // Phones show the time only; the title stays in the link's accessible name.
-import NextLink from 'next/link';
 import { IconLink } from '@/components/ui/links';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { VisuallyHidden } from '@/components/ui/mds';
 import { WEEKDAYS, type CalendarMonth } from '@/lib/calendar/month';
 import styles from './MonthCalendar.module.css';
@@ -38,9 +38,9 @@ export function MonthCalendar({ month, items, today, prevHref, nextHref }: Props
                 <td key={day} className={styles.cell} aria-current={date === today ? 'date' : undefined}>
                   {date ? <span className={styles.number}>{Number(date.slice(8))}</span> : null}
                   {(date ? (byDate.get(date) ?? []) : []).map((item) => (
-                    <NextLink key={item.key} href={item.href} className={styles.item}>
+                    <SiteLink key={item.key} href={item.href} className={styles.item}>
                       {item.time} <span className={styles.title}>{item.title}</span>
-                    </NextLink>
+                    </SiteLink>
                   ))}
                 </td>
               ))}

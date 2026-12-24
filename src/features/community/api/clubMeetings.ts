@@ -6,8 +6,8 @@ import { localDate, monthGrid, monthParam, monthWindow, type CalendarMonth } fro
 import type { Repo } from '@/lib/data/repo';
 import type { Product } from '@/lib/data/types';
 import { channelHref } from '../paths';
-import { accessInGroup, communityAccess, type CommunityAccess } from './access';
-import { meetupsBetween, meetupSeries, nearMeetups, type MeetupItem, type MeetupList } from './meetups';
+import { accessInGroup, accessInGroups, communityAccess, type CommunityAccess } from './access';
+import { meetupsBetween, meetupSeries, nearMeetups, type MeetupItem, type MeetupList, type MeetupSeries } from './meetups';
 import { hubCommunity } from './studio';
 
 export type ClubScope = { viewer: Viewer; community: Product; access: CommunityAccess; groupId: string };
@@ -44,4 +44,19 @@ export async function clubDates(
   const key = monthParam(month, now, timeZone);
   const { from, to } = monthWindow(key, timeZone);
   return { list: nearMeetups(found), month: monthGrid(key), items: meetupsBetween(found, from, to), timeZone, today: localDate(now, timeZone) };
+}
+
+export type ClubsMeetings = { series: MeetupSeries; /** access group id -> club id */ clubOf: ReadonlyMap<string, string> };
+
+/** Meetings of several clubs of any space at once (My activity, G33). Null when none is in reach. */
+export async function clubsMeetings(repo: Repo, viewer: Viewer, clubIds: readonly string[], now: Date): Promise<ClubsMeetings | null> {
+  if (!viewer.profile || clubIds.length === 0) return null;
+  const community = await hubCommunity(repo);
+  if (!community) return null;
+  const [there, groups] = await Promise.all([viewerInSpace(repo, viewer, community.spaceId), repo.accessGroups(community.id)]);
+  if (!there) return null;
+  const clubOf = new Map(groups.flatMap((g) => (g.clubId && clubIds.includes(g.clubId) ? [[g.id, g.clubId] as const] : [])));
+  const access = accessInGroups(await communityAccess(repo, there, community, now), [...clubOf.keys()]);
+  const series = access && (await meetupSeries(repo, there, community, access, now));
+  return series && { series, clubOf };
 }

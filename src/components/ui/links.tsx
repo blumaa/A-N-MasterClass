@@ -1,8 +1,8 @@
 'use client';
 // MDS polymorphic `as` takes a component; functions cannot cross the server/client
-// boundary, so NextLink is bound here.
-import NextLink from 'next/link';
+// boundary, so SiteLink (next/link, or plain <a> for hand-offs) is bound here.
 import type { ReactNode } from 'react';
+import { SiteLink } from './SiteLink';
 import { Button, Icon, Link, ListItem, SideNavItem, VisuallyHidden } from '@mond-design-system/react';
 
 type Common = { href: string; children: ReactNode };
@@ -19,7 +19,7 @@ export function AppLink({
 }: Common & { variant?: 'inline' | 'standalone' | 'plain'; current?: boolean; newTab?: boolean }) {
   return (
     <Link
-      as={NextLink}
+      as={SiteLink}
       href={href}
       variant={variant}
       aria-current={current ? 'page' : undefined}
@@ -57,7 +57,7 @@ export function ButtonLink({
   const tab = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
     <Button
-      as={download || newTab ? undefined : NextLink}
+      as={download || newTab ? undefined : SiteLink}
       href={href}
       variant={variant}
       size={size}
@@ -77,7 +77,7 @@ export function ButtonLink({
 export function IconLink({ href, icon, label, keepScroll }: { href: string; icon: string; label: string; keepScroll?: boolean }) {
   const scroll = keepScroll ? { scroll: false } : {};
   return (
-    <Button as={NextLink} href={href} {...scroll} variant="ghost" size="sm" iconOnly aria-label={label}>
+    <Button as={SiteLink} href={href} {...scroll} variant="ghost" size="sm" iconOnly aria-label={label}>
       <Icon name={icon} />
     </Button>
   );
@@ -96,7 +96,7 @@ export function BackLink({ href, children }: { href: string; children: string })
 }
 
 export function NavLink({ href, label, active }: { href: string; label: string; active?: boolean }) {
-  return <SideNavItem as={NextLink} href={href} label={label} active={active} />;
+  return <SideNavItem as={SiteLink} href={href} label={label} active={active} />;
 }
 
 export function LinkRow({
@@ -110,5 +110,5 @@ export function LinkRow({
   description?: ReactNode;
   trailing?: ReactNode;
 }) {
-  return <ListItem as={NextLink} href={href} title={title} description={description} trailing={trailing} />;
+  return <ListItem as={SiteLink} href={href} title={title} description={description} trailing={trailing} />;
 }

@@ -1,6 +1,6 @@
 // Photo-led sections: hero, image and text, about me, cards, highlights.
-import NextLink from 'next/link';
 import { Text } from '@/components/ui/mds';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { SectionRefs } from '../api/site';
 import { Body, Cta, Eyebrow, Photo, Title, type Fields, type Ink } from './sectionParts';
 import styles from './Sections.module.css';
@@ -76,9 +76,9 @@ export function Cards({ fields, items, refs, ink }: Props & { items: Fields[] })
           return (
             <li key={i} className={styles.card}>
               {item.href ? (
-                <NextLink href={item.href} className={styles.cardLink}>
+                <SiteLink href={item.href} className={styles.cardLink}>
                   {card}
-                </NextLink>
+                </SiteLink>
               ) : (
                 card
               )}

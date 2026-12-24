@@ -191,6 +191,18 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   const file = await member.request.get(`${new URL(member.url()).pathname}/event.ics`);
   expect(file.headers()['content-type']).toContain('text/calendar');
 
+  // My activity (G33): from the account menu to the platform host, and from there back to the meeting.
+  await member.getByRole('button', { name: /^Account/ }).click();
+  await member.getByRole('link', { name: 'My activity' }).click();
+  await expect(member).toHaveURL(/\/\/localhost:\d+\/activity$/);
+  await expect(member.getByRole('region', { name: 'My clubs' }).getByRole('link', { name: title })).toBeVisible();
+  await member.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Calendar' }).click();
+  await expect(member).toHaveURL(/\/activity\/calendar$/);
+  await member.goto(`${member.url()}?month=2030-01`);
+  await member.getByRole('table', { name: 'January 2030' }).getByRole('link', { name: new RegExp(`Chapter 1 \\(${title}\\)`) }).click();
+  await expect(member).toHaveURL(new RegExp(`//alexander\\.localhost:\\d+${club}/meetings/`));
+  await expect(member.getByRole('button', { name: 'Cancel RSVP' })).toBeVisible();
+
   await member.goto('/library');
   await member.getByRole('link', { name: title }).click();
   await member.getByRole('button', { name: 'Leave club' }).click();

@@ -103,6 +103,24 @@ export async function clientCoaching(
 /** Library section: published coaching products the viewer holds an active grant for. */
 export const myCoaching = (repo: Repo, viewer: Viewer, now: Date): Promise<Product[]> => heldProducts(repo, viewer, 'coaching', now);
 
+export type HeldSession = { session: Pick<CoachingSession, 'id' | 'title' | 'startsAt' | 'endsAt'>; product: Product; timeZone: string };
+
+/** Scheduled sessions (own 1:1, group) of coaching products the person holds, any space (My activity, G33). */
+export async function heldSessions(repo: Repo, profileId: string, held: readonly Product[]): Promise<HeldSession[]> {
+  const found = await Promise.all(
+    held.map(async (product) => {
+      const [sessions, { timeZone }] = await Promise.all([
+        repo.coachingSessions({ spaceId: product.spaceId, productId: product.id }),
+        coachSettingsOf(repo, product.spaceId),
+      ]);
+      return sessions
+        .filter((s) => s.status === 'scheduled' && (s.clientId === null || s.clientId === profileId))
+        .map(({ id, title, startsAt, endsAt }) => ({ session: { id, title, startsAt, endsAt }, product, timeZone }));
+    }),
+  );
+  return found.flat();
+}
+
 /** One session the viewer may see (own 1:1 or a group session of a product they hold). */
 export async function clientSession(repo: Repo, viewer: Viewer, sessionId: string, now: Date): Promise<ClientSession | null> {
   const session = await repo.coachingSession(sessionId);

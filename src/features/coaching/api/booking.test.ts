@@ -3,7 +3,7 @@ import { resolveViewer } from '@/lib/auth/viewer';
 import { ConstraintError } from '@/lib/data/errors';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { clientCoaching, clientSession, editBooking, myCoaching, rescheduleSlots, sessionIcs, type BookingCommand } from './booking';
+import { clientCoaching, clientSession, editBooking, heldSessions, myCoaching, rescheduleSlots, sessionIcs, type BookingCommand } from './booking';
 import { NO_CALENDAR, type CalendarPort } from './schedule';
 
 // Tuesday 12:00 UTC. Coach: Berlin, Mon-Fri 9-17, 12h notice, 24h cutoff, 60 min sessions, 3 included.
@@ -201,5 +201,23 @@ describe('sessionIcs', () => {
     expect(await sessionIcs(repo, await as(null), id, 'https://a.test/', NOW)).toBeNull();
     await repo.updateCoachingSession(id, { status: 'cancelled', cancelledAt: NOW });
     expect(await sessionIcs(repo, await as(SEED_IDS.student), id, 'https://a.test/', NOW)).toBeNull();
+  });
+});
+
+describe('heldSessions', () => {
+  it('own 1:1 and group sessions of the held products; not cancelled, not of other clients', async () => {
+    const product = (await repo.product(SEED_IDS.coaching))!;
+    repo.db.coachingSessions = [];
+    await bookWed();
+    const booked = repo.db.coachingSessions[0]!;
+    repo.db.coachingSessions.push(
+      { ...booked, id: 'group', clientId: null },
+      { ...booked, id: 'theirs', clientId: SEED_IDS.assistant },
+      { ...booked, id: 'off', status: 'cancelled' },
+    );
+    const mine = await heldSessions(repo, SEED_IDS.student, [product]);
+    expect(mine.map((h) => h.session.id).toSorted()).toEqual([booked.id, 'group'].toSorted());
+    expect(mine[0]).toMatchObject({ timeZone: 'Europe/Berlin', product: { id: SEED_IDS.coaching } });
+    expect(await heldSessions(repo, SEED_IDS.student, [])).toEqual([]);
   });
 });

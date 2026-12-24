@@ -1,8 +1,8 @@
 // Product card for library grids: cover (or a lettered placeholder in the brand accent),
 // kind label, title, subtitle and optional extra content. With href the title link stretches over the card.
 import Image from 'next/image';
-import NextLink from 'next/link';
 import type { ReactNode } from 'react';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { Badge, Heading, Text } from '@/components/ui/mds';
 import styles from './ProductCard.module.css';
 
@@ -37,9 +37,9 @@ export function ProductCard({ title, subtitle, kind, coverSrc, href, headingLeve
         ) : null}
         <Heading level={headingLevel} variant="subtitle">
           {href ? (
-            <NextLink href={href} className={styles.link}>
+            <SiteLink href={href} className={styles.link}>
               {title}
-            </NextLink>
+            </SiteLink>
           ) : (
             title
           )}

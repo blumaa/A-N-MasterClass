@@ -1,6 +1,10 @@
 // Platform host routes (proxy rewrites them under /platform). Shared: auth and platform features use them.
 /** Discover Kinbaku: the public umbrella page listing every live space. */
 export const platformHomeHref = '/';
+/** My activity (G33): the person's spaces, programs, clubs and coaching of every space. */
+export const platformActivityHref = '/activity';
+export const platformActivityCalendarHref = `${platformActivityHref}/calendar`;
+export const platformActivityMonthHref = (month: string): string => `${platformActivityCalendarHref}?month=${month}`;
 /** Super admin and creator area. Its root redirects to the spaces list. */
 export const platformAdminHref = '/admin';
 export const platformSpacesHref = '/admin/spaces';

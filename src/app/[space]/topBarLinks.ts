@@ -3,13 +3,13 @@
 // Hub community members also get the sections Community, Events, Members (G30).
 // Space: Community goes into Discover Kinbaku, signed in (G31: one community, the space's channels inside).
 // Clubs (G32) while the space has a published one.
-// Account menu: Library (not hub), Moderation (channel moderators, G30), Studio (staff), Settings.
+// Account menu: My activity (G33, on the platform host), Library (not hub), Moderation (channel moderators, G30), Studio (staff), Settings.
 // Notifications live on the bell, messages on the envelope.
 import { clubsHref } from '@/features/clubs/paths';
-import { communityIndexHref, moderationHref, openCommunityHref } from '@/features/community/paths';
+import { communityIndexHref, moderationHref, openCommunityAt, openCommunityHref } from '@/features/community/paths';
 import { studioHref } from '@/features/studio/paths';
 import type { NavItem } from '@/lib/data/types';
-import { platformJoinHref } from '@/lib/platformPaths';
+import { platformActivityHref, platformJoinHref } from '@/lib/platformPaths';
 import { libraryHref, settingsHref } from '@/lib/routes';
 
 const LIBRARY: NavItem = { label: 'Library', href: libraryHref };
@@ -36,6 +36,7 @@ export function headerLinks({ site, signedIn, studio, hub = false, clubs = false
 type AccountInput = { staff: boolean; hub?: boolean; moderation?: boolean };
 
 export const accountLinks = ({ staff, hub = false, moderation = false }: AccountInput): NavItem[] => [
+  { label: 'My activity', href: hub ? platformActivityHref : openCommunityAt(platformActivityHref) },
   ...(hub ? [] : [LIBRARY]),
   ...(moderation ? [{ label: 'Moderation', href: moderationHref }] : []),
   ...(staff ? [{ label: 'Studio', href: studioHref }] : []),

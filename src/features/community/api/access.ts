@@ -195,9 +195,16 @@ export async function channelScope(repo: Repo, viewer: Viewer, channelId: string
 export const reachesGroup = (access: CommunityAccess, groupId: string): boolean =>
   access.read && (access.staff || access.groupIds.includes(groupId));
 
-/** The same viewer seen through one group only: nothing of other groups. Null when out of reach. */
-export function accessInGroup(access: CommunityAccess, groupId: string): CommunityAccess | null {
-  if (!reachesGroup(access, groupId)) return null;
-  const held = access.staff || access.spaceGroups[groupId];
-  return { ...access, staff: false, groupIds: [groupId], spaceGroups: held === undefined ? {} : { [groupId]: held } };
+/** The same viewer seen through some groups only: nothing of other groups. Null when none is in reach. */
+export function accessInGroups(access: CommunityAccess, ids: readonly string[]): CommunityAccess | null {
+  const groupIds = ids.filter((id) => reachesGroup(access, id));
+  if (groupIds.length === 0) return null;
+  const spaceGroups: Record<string, boolean> = {};
+  for (const id of groupIds) {
+    const held = access.staff || access.spaceGroups[id];
+    if (held !== undefined) spaceGroups[id] = held;
+  }
+  return { ...access, staff: false, groupIds, spaceGroups };
 }
+
+export const accessInGroup = (access: CommunityAccess, groupId: string): CommunityAccess | null => accessInGroups(access, [groupId]);

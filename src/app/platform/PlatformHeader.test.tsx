@@ -24,10 +24,11 @@ describe('PlatformHeader', () => {
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
-  it('buyer: sign out only', () => {
+  it('buyer: My activity (G33) and sign out', () => {
     render(<PlatformHeader account={{ email: 'bo@example.com', roleLabel: null }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Account: bo@example.com' }));
     const panel = screen.getByRole('dialog', { name: 'Account' });
+    expect(within(panel).getByRole('link', { name: 'My activity' })).toHaveAttribute('href', '/activity');
     expect(within(panel).queryByRole('link', { name: 'Change password' })).toBeNull();
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });

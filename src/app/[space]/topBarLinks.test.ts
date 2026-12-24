@@ -76,15 +76,16 @@ describe('hub (platform host, G29)', () => {
   });
 
   it('account: no Library', () => {
-    expect(accountLinks({ staff: true, hub: true }).map((l) => l.label)).toEqual(['Studio', 'Settings']);
-    expect(accountLinks({ staff: false, hub: true }).map((l) => l.label)).toEqual(['Settings']);
+    expect(accountLinks({ staff: true, hub: true }).map((l) => l.label)).toEqual(['My activity', 'Studio', 'Settings']);
+    expect(accountLinks({ staff: false, hub: true }).map((l) => l.href)).toEqual(['/activity', '/settings']);
   });
 });
 
 describe('accountLinks', () => {
   it('Library, Studio for staff, Settings', () => {
-    expect(accountLinks({ staff: true }).map((l) => l.label)).toEqual(['Library', 'Studio', 'Settings']);
+    expect(accountLinks({ staff: true }).map((l) => l.label)).toEqual(['My activity', 'Library', 'Studio', 'Settings']);
     expect(accountLinks({ staff: false })).toEqual([
+      { label: 'My activity', href: '/open-community?next=%2Factivity' },
       { label: 'Library', href: '/library' },
       { label: 'Settings', href: '/settings' },
     ]);
@@ -92,6 +93,7 @@ describe('accountLinks', () => {
 
   it('Moderation for anyone who moderates a channel (G30: out of the forum)', () => {
     expect(accountLinks({ staff: false, moderation: true }).map((l) => [l.label, l.href])).toEqual([
+      ['My activity', '/open-community?next=%2Factivity'],
       ['Library', '/library'],
       ['Moderation', '/moderation'],
       ['Settings', '/settings'],

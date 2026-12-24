@@ -3,7 +3,7 @@ import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import type { NewMeetup } from '@/lib/data/repo';
-import { clubChannelPath, clubDates, clubScope } from './clubMeetings';
+import { clubChannelPath, clubDates, clubScope, clubsMeetings } from './clubMeetings';
 import { meetupCommand, meetupItem, meetupsBetween, meetupSeries, nearMeetups } from './meetups';
 
 // Real clock: leaving a club compares with now.
@@ -111,5 +111,18 @@ describe('clubDates', () => {
     expect(await dates('2030-01', null)).toMatchObject({ timeZone: 'UTC', month: { key: '2030-01' }, items: [{ title: 'Chapter 1' }] });
     expect((await dates('2030-01', 'Europe/Berlin')).items).toEqual([]);
     expect((await dates('2030-02', 'Europe/Berlin')).items).toHaveLength(1);
+  });
+});
+
+describe('clubsMeetings', () => {
+  it('meetings of the given clubs within reach, each traced to its club', async () => {
+    const [mine] = [await meeting(book), await meeting(film)];
+    const found = async (ids: string[]) => clubsMeetings(repo, await as(SEED_IDS.student), ids, NOW);
+    const both = (await found([book, film]))!;
+    const { upcoming } = nearMeetups(both.series);
+    expect(upcoming.map((m) => m.id)).toEqual([mine.id]);
+    expect(both.clubOf.get(upcoming[0]!.accessGroupId)).toBe(book);
+    expect(await found([film])).toBeNull();
+    expect(await found([])).toBeNull();
   });
 });

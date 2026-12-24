@@ -8,14 +8,13 @@ import { PLATFORM_NAME } from '@/config/platform';
 import { coachingHref } from '@/features/coaching/paths';
 import { discoverCatalog, type CatalogKind } from '@/features/platform/api/catalog';
 import { Discover } from '@/features/platform/components/Discover';
-import { PLATFORM_ROLE_LABELS } from '@/features/platform/platformRoles';
 import { programHref } from '@/features/programs/paths';
-import { currentPlatformUser } from '@/lib/auth/currentViewer';
 import { sessionProfileId } from '@/lib/auth/session';
 import { getRepo } from '@/lib/data/getRepo';
 import { platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { headersOrigin } from '@/lib/tenancy/origin';
+import { platformAccount } from '../platformAccount';
 import { PlatformHeader } from '../PlatformHeader';
 import styles from './page.module.css';
 
@@ -30,18 +29,10 @@ const MEMBER_PATHS: Record<CatalogKind, (slug: string) => string> = {
   coaching: coachingHref,
 };
 
-async function account(profileId: string | null) {
-  if (!profileId) return null;
-  const user = await currentPlatformUser();
-  if (user) return { email: user.profile.email, roleLabel: PLATFORM_ROLE_LABELS[user.role] };
-  const profile = await getRepo().profile(profileId);
-  return profile ? { email: profile.email, roleLabel: null } : null;
-}
-
 export default async function DiscoverPage() {
   const profileId = await sessionProfileId();
   const [who, spaces] = await Promise.all([
-    account(profileId),
+    platformAccount(profileId),
     discoverCatalog(getRepo(), {
       platformOrigin: headersOrigin(await headers()),
       profileId,

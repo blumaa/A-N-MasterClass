@@ -19,6 +19,9 @@ export const claimPath = (token: string): string => `/claim/${encodeURIComponent
 /** Hand-off (G2): signs the token's owner in on this site, then opens `next`. */
 export const handoffPath = (token: string, next: string): string =>
   `/handoff?token=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`;
+/** GET routes that mint a one-time sign-in token: `/open/…`, `/open-studio/…` (platform), `/open-community` (space).
+ *  Links to them must be plain <a>: next/link prefetches, and each prefetch would mint one. */
+export const isHandoffLink = (href: string): boolean => /^\/open(-studio|-community)?(?=[/?]|$)/.test(href);
 /** Sign-in page that returns to `next` (a path on this site) after signing in. */
 export const signInFor = (next: string): string => `${signInHref}?next=${encodeURIComponent(next)}`;
 /** A path on this site to return to, else null (never another host: no open redirect). */

@@ -22,6 +22,10 @@ describe('routeFor', () => {
     expect(routeFor({ kind: 'platform' }, '/admin')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/admin` });
   });
 
+  it('My activity is a platform page (G33)', () => {
+    expect(routeFor({ kind: 'platform' }, '/activity/calendar')).toEqual({ rewrite: `/${PLATFORM_SEGMENT}/activity/calendar` });
+  });
+
   it('the hub slug is no subdomain space', () => {
     expect(routeFor({ kind: 'subdomain', slug: HUB_SLUG }, '/')).toEqual({ notFound: true });
   });

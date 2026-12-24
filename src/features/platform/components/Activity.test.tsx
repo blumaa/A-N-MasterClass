@@ -1,0 +1,49 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { Product, Space } from '@/lib/data/types';
+import type { MyThings } from '../api/activity';
+import { Activity, NEXT_DATES, type ActivityDate } from './Activity';
+
+const space: Space = { id: 's', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false };
+const club = { id: 'c', slug: 'book', title: 'Book club', coverPath: null } as Product;
+const none: MyThings = { spaces: [], products: { program: [], coaching: [], club: [] } };
+const things: MyThings = { spaces: [{ space, address: 'https://natasha.example.test', logoPath: null }], products: { ...none.products, club: [{ product: club, space }] } };
+const date: ActivityDate = {
+  key: 'm1',
+  kind: 'club',
+  title: 'Chapter 1',
+  of: 'Book club',
+  space: 'Natasha',
+  startsAt: new Date('2030-01-07T18:00:00Z'),
+  endsAt: new Date('2030-01-07T19:00:00Z'),
+  timeZone: 'UTC',
+  going: true,
+  href: '/open/natasha?next=%2Fx',
+};
+const path = (slug: string) => `/p/${slug}`;
+const show = (t: MyThings, dates: ActivityDate[]) =>
+  render(<Activity things={t} dates={dates} viewerZone="Europe/Berlin" memberPath={{ program: path, coaching: path, club: path }} imageSrc={(p) => p} />);
+
+describe('Activity', () => {
+  it('lists dates in the viewer zone with RSVP state, products and spaces, all opening on the space', () => {
+    show(things, [date]);
+    const row = within(screen.getByRole('list', { name: 'Coming up' })).getByRole('link', { name: /Chapter 1/ });
+    expect(row).toHaveAttribute('href', date.href);
+    expect(row).toHaveTextContent(/7:00.PM/);
+    expect(row).toHaveTextContent('Book club, Natasha · You are going');
+    expect(screen.getByRole('link', { name: 'Book club' })).toHaveAttribute('href', '/open/natasha?next=%2Fp%2Fbook');
+    expect(within(screen.getByRole('list', { name: 'My spaces' })).getByRole('link', { name: /Natasha/ })).toHaveAttribute('href', '/open/natasha?next=%2F');
+    expect(screen.queryByRole('heading', { name: 'My programs' })).toBeNull();
+  });
+
+  it('stops after the next dates and points at the calendar', () => {
+    show(things, Array.from({ length: NEXT_DATES + 1 }, (_, i) => ({ ...date, key: `m${i}` })));
+    expect(screen.getAllByRole('link', { name: /Chapter 1/ })).toHaveLength(NEXT_DATES);
+    expect(screen.getByRole('link', { name: 'See all in the calendar' })).toHaveAttribute('href', '/activity/calendar');
+  });
+
+  it('nothing yet: one way on', () => {
+    show(none, []);
+    expect(screen.getByRole('link', { name: 'Discover spaces' })).toHaveAttribute('href', '/');
+  });
+});
