@@ -127,7 +127,7 @@ test('team: invite, change role, remove', async ({ page }) => {
   await expect(row).toHaveCount(0);
 });
 
-test('club: create, publish, delete', async ({ page }) => {
+test('club: create, publish, meetings, delete', async ({ page }) => {
   const title = unique('Club');
   await page.goto('/studio/clubs');
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
@@ -138,6 +138,18 @@ test('club: create, publish, delete', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Status' }).selectOption('published');
   await page.getByRole('button', { name: 'Save details' }).click();
   await expectSaved(page);
+
+  const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
+  await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
+  await add.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
+  await add.getByLabel('Starts').fill('2030-01-07T18:00');
+  await add.getByLabel('Ends', { exact: true }).fill('2030-01-07T19:00');
+  await add.getByLabel('Repeat', { exact: true }).selectOption('weekly');
+  await add.getByRole('button', { name: 'Add meeting' }).click();
+  await page.getByRole('list', { name: 'Meetings' }).getByRole('link', { name: 'Events in this series' }).click();
+  await expect(page).toHaveURL(/\/studio\/clubs\/[^/]+\/meetings\/[^/]+$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Chapter 1' })).toBeVisible();
+  await page.goBack();
 
   await page.getByRole('button', { name: 'Delete club' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete club' }).click();

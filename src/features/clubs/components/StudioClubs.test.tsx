@@ -26,7 +26,11 @@ describe('ClubList', () => {
 
 describe('ClubEditor', () => {
   const editor = (members: { profileId: string; name: string; joinedAt: Date }[]) =>
-    render(<ClubEditor club={club} members={members} imageSrc={String} locale="en" />);
+    render(
+      <ClubEditor club={club} members={members} imageSrc={String} locale="en">
+        <p>Meetings here</p>
+      </ClubEditor>,
+    );
 
   it('edits details, lists members and offers delete', () => {
     editor([{ profileId: 'p1', name: 'Robin', joinedAt: new Date('2026-12-20T12:00:00Z') }]);
@@ -35,6 +39,7 @@ describe('ClubEditor', () => {
     const members = within(screen.getByRole('list', { name: 'Members' }));
     expect(members.getByText('Robin')).toBeInTheDocument();
     expect(members.getByRole('button', { name: 'Remove Robin' })).toBeInTheDocument();
+    expect(screen.getByText('Meetings here')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
   });
 

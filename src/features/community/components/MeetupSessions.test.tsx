@@ -60,7 +60,7 @@ describe('MeetupSessions', () => {
 
 describe('MeetupEditor', () => {
   it('prefills the repeat and links to the events of a series', () => {
-    render(<MeetupEditor communityId="c1" groups={[]} channels={[]} meetups={[{ ...meetup, rsvpCount: 4 }]} />);
+    render(<MeetupEditor communityId="c1" groups={[]} channels={[]} meetups={[{ ...meetup, rsvpCount: 4 }]} sessionHref={(id) => `/studio/communities/c1/events/${id}`} />);
     const row = within(screen.getByRole('list', { name: 'Meetups' }));
     expect(row.getByLabelText('Repeat')).toHaveValue('weekly');
     expect(row.getByLabelText('Repeat ends')).toHaveValue('count');
@@ -69,5 +69,18 @@ describe('MeetupEditor', () => {
     expect(row.getByRole('checkbox', { name: 'Mon' })).not.toBeChecked();
     expect(row.getByRole('link', { name: 'Events in this series' })).toHaveAttribute('href', '/studio/communities/c1/events/m1');
     expect(row.queryByText('4 going')).toBeNull();
+  });
+
+  it('club: group and channel are fixed, not picked; wording says meeting', () => {
+    const { container } = render(
+      <MeetupEditor communityId="c1" fixed={{ accessGroupId: 'g1', channelId: 'ch1' }} meetups={[{ ...meetup, rsvpCount: 0 }]} noun="meeting" sessionHref={(id) => `/x/${id}`} />,
+    );
+    expect(screen.getByRole('heading', { name: 'Meetings' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Access group')).toBeNull();
+    expect(screen.queryByLabelText('Discussion channel')).toBeNull();
+    expect(container.querySelector('input[name="accessGroupId"]')).toHaveValue('g1');
+    expect(container.querySelector('input[name="channelId"]')).toHaveValue('ch1');
+    expect(screen.getByRole('link', { name: 'Events in this series' })).toHaveAttribute('href', '/x/m1');
+    expect(screen.getByRole('button', { name: 'Add meeting' })).toBeInTheDocument();
   });
 });

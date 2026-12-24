@@ -55,7 +55,7 @@ export async function editable(repo: Repo, viewer: Viewer, communityId: string):
 }
 
 /** The hub community (Discover), null when not set up. */
-async function hubCommunity(repo: Repo): Promise<Product | null> {
+export async function hubCommunity(repo: Repo): Promise<Product | null> {
   const hub = await repo.spaceBySlug(HUB_SLUG);
   return hub ? ((await repo.products(hub.id)).find((p) => p.kind === 'community') ?? null) : null;
 }
@@ -156,11 +156,14 @@ async function communityOfChannel(repo: Repo, channelId: string): Promise<string
 /** Channel ops a space's staff may run on its own hub channels (G31). */
 const SPACE_CHANNEL_OPS = new Set<StudioCommunityCommand['op']>(['updateChannel', 'deleteChannel', 'moveChannel']);
 
-/** The channel is in the viewer's space group in the hub. */
+/** The group is the viewer's space group or one of its club groups. SQL: can_edit_space_group. */
+export async function isOwnSpaceGroup(repo: Repo, viewer: Viewer, groupId: string): Promise<boolean> {
+  return (await repo.accessGroup(groupId))?.spaceId === viewer.space.id;
+}
+
 async function inOwnSpaceGroup(repo: Repo, viewer: Viewer, channelId: string): Promise<boolean> {
   const channel = await repo.channel(channelId);
-  const group = channel && (await repo.accessGroup(channel.accessGroupId));
-  return group?.spaceId === viewer.space.id;
+  return channel !== null && isOwnSpaceGroup(repo, viewer, channel.accessGroupId);
 }
 
 /** Owning community id of each op; null = the viewer's own space group (createSpaceChannel). */

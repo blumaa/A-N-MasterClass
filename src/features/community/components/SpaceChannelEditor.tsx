@@ -8,6 +8,32 @@ import { CommunityForm } from './CommunityForm';
 import { KIND_LABELS } from './labels';
 import styles from './community.module.css';
 
+function ChannelForm({ channel }: { channel: Channel }) {
+  return (
+    <CommunityForm inline fields={{ op: 'updateChannel', channelId: channel.id }} submit="Save">
+      <Field label="Channel title">
+        <Input name="title" defaultValue={channel.title} required />
+      </Field>
+      <YesNoSelect name="readOnly" label="Who can write" value={channel.readOnly} yes="Staff only" no="All who see it" />
+    </CommunityForm>
+  );
+}
+
+/** Channel of a club (G32). It comes and goes with the club, so no add, move or delete. */
+export function ClubChannelEditor({ channels }: { channels: readonly Channel[] }) {
+  return (
+    <Stack gap="base">
+      <Heading level={2} variant="subtitle">
+        Private channel
+      </Heading>
+      <Text tone="muted">It lives inside Discover Kinbaku. Only club members and your staff see it.</Text>
+      {channels.map((c) => (
+        <ChannelForm key={c.id} channel={c} />
+      ))}
+    </Stack>
+  );
+}
+
 function ChannelRow({ channel, first, last }: { channel: Channel; first: boolean; last: boolean }) {
   const id = { channelId: channel.id };
   return (
@@ -16,12 +42,7 @@ function ChannelRow({ channel, first, last }: { channel: Channel; first: boolean
         <div className={styles.rowActions}>
           <Badge tone="neutral">{KIND_LABELS[channel.kind]}</Badge>
         </div>
-        <CommunityForm inline fields={{ op: 'updateChannel', ...id }} submit="Save">
-          <Field label="Channel title">
-            <Input name="title" defaultValue={channel.title} required />
-          </Field>
-          <YesNoSelect name="readOnly" label="Who can write" value={channel.readOnly} yes="Staff only" no="All who see it" />
-        </CommunityForm>
+        <ChannelForm channel={channel} />
       </Stack>
       <div className={styles.rowActions}>
         <MoveButtons form={CommunityForm} fields={{ op: 'moveChannel', ...id }} first={first} last={last} />

@@ -1,20 +1,26 @@
 // Studio side of challenges and meetups: list them per community with entry/RSVP counts and
 // create, edit or delete them. Same gate as the rest of Studio: products.edit + a community
-// the viewer reaches as staff. Occurrences of a repeating meetup: ./meetupSessions.
+// the viewer reaches as staff. Meetups also open to staff of the space that owns their group: club
+// meetings (G32) are hub meetups in the club's group. Occurrences of a repeating meetup: ./meetupSessions.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';
 import type { ChallengePatch, MeetupPatch, NewChallenge, NewMeetup, Repo } from '@/lib/data/repo';
 import type { AccessGroup, Challenge, Channel, Meetup } from '@/lib/data/types';
 import { meetupSessions, runOccurrenceCommand, type OccurrenceCommand, type StudioSession } from './meetupSessions';
-import { editable } from './studio';
+import { editable, hubCommunity, isOwnSpaceGroup } from './studio';
+
+type MeetupRow = Meetup & { rsvpCount: number };
 
 export type StudioEvents = {
   groups: AccessGroup[];
   channels: Channel[];
   challenges: (Challenge & { entryCount: number })[];
-  meetups: (Meetup & { rsvpCount: number })[];
+  meetups: MeetupRow[];
 };
+
+const withRsvps = (repo: Repo, meetups: readonly Meetup[]): Promise<MeetupRow[]> =>
+  Promise.all(meetups.map(async (m) => ({ ...m, rsvpCount: (await repo.meetupRsvps(m.id)).length })));
 
 export async function studioEvents(repo: Repo, viewer: Viewer, communityId: string): Promise<StudioEvents | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
@@ -26,15 +32,32 @@ export async function studioEvents(repo: Repo, viewer: Viewer, communityId: stri
     repo.challenges(community.id),
     repo.meetups(community.id),
   ]);
-  const [entries, rsvps] = await Promise.all([
+  const [entries, meetupRows] = await Promise.all([
     Promise.all(challenges.map((c) => repo.challengeEntries(c.id))),
-    Promise.all(meetups.map((m) => repo.meetupRsvps(m.id))),
+    withRsvps(repo, meetups),
   ]);
   return {
     groups,
     channels,
     challenges: challenges.map((c, i) => ({ ...c, entryCount: entries[i].length })),
-    meetups: meetups.map((m, i) => ({ ...m, rsvpCount: rsvps[i].length })),
+    meetups: meetupRows,
+  };
+}
+
+export type StudioClubEvents = { communityId: string; groupId: string; channels: Channel[]; meetups: MeetupRow[] };
+
+/** Discover side of one club of the viewer's space: its channel and meetings. */
+export async function studioClubEvents(repo: Repo, viewer: Viewer, clubId: string): Promise<StudioClubEvents | null> {
+  if (!viewerCan(viewer, 'products.edit')) return null;
+  const hub = await hubCommunity(repo);
+  const group = hub && (await repo.accessGroups(hub.id)).find((g) => g.clubId === clubId && g.spaceId === viewer.space.id);
+  if (!hub || !group) return null;
+  const [channels, meetups] = await Promise.all([repo.channels(hub.id), repo.meetups(hub.id)]);
+  return {
+    communityId: hub.id,
+    groupId: group.id,
+    channels: channels.filter((c) => c.accessGroupId === group.id),
+    meetups: await withRsvps(repo, meetups.filter((m) => m.accessGroupId === group.id)),
   };
 }
 
@@ -44,7 +67,7 @@ export type StudioMeetup = { meetup: Meetup; past: StudioSession[]; upcoming: St
 export async function studioMeetup(repo: Repo, viewer: Viewer, meetupId: string, now: Date): Promise<StudioMeetup | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
   const meetup = await repo.meetup(meetupId);
-  if (!meetup || !(await editable(repo, viewer, meetup.communityId))) return null;
+  if (!meetup || !(await mayEdit(repo, viewer, meetupTarget(meetup)))) return null;
   return { meetup, ...(await meetupSessions(repo, meetup, now)) };
 }
 
@@ -60,20 +83,35 @@ export type EventsCommand =
 const FORBIDDEN: CommandResult = { ok: false, error: 'forbidden' };
 const NOT_FOUND: CommandResult = { ok: false, error: 'not_found' };
 
-/** Owning community id of each op; null = target row missing. */
-async function targetOf(repo: Repo, c: EventsCommand): Promise<string | null> {
+/** Owner of a row: its community, and for meetups the group whose space may edit too. */
+type Target = { communityId: string; groupId?: string };
+const meetupTarget = (m: Pick<Meetup, 'communityId' | 'accessGroupId'>): Target => ({ communityId: m.communityId, groupId: m.accessGroupId });
+
+/** SQL: can_edit_community or can_edit_space_group (policy meetups_write). */
+async function mayEdit(repo: Repo, viewer: Viewer, { communityId, groupId }: Target): Promise<boolean> {
+  if (await editable(repo, viewer, communityId)) return true;
+  return groupId !== undefined && isOwnSpaceGroup(repo, viewer, groupId);
+}
+
+/** Null = target row missing. */
+async function targetOf(repo: Repo, c: EventsCommand): Promise<Target | null> {
   switch (c.op) {
     case 'createChallenge':
+      return { communityId: c.communityId };
     case 'createMeetup':
-      return c.communityId;
+      return meetupTarget(c);
     case 'updateChallenge':
-    case 'deleteChallenge':
-      return (await repo.challenge(c.challengeId))?.communityId ?? null;
+    case 'deleteChallenge': {
+      const challenge = await repo.challenge(c.challengeId);
+      return challenge && { communityId: challenge.communityId };
+    }
     case 'updateMeetup':
     case 'deleteMeetup':
     case 'editOccurrence':
-    case 'cancelOccurrence':
-      return (await repo.meetup(c.meetupId))?.communityId ?? null;
+    case 'cancelOccurrence': {
+      const meetup = await repo.meetup(c.meetupId);
+      return meetup && meetupTarget(meetup);
+    }
   }
 }
 
@@ -103,8 +141,8 @@ async function run(repo: Repo, c: EventsCommand, now: Date): Promise<string | un
 
 export async function editEvents(repo: Repo, viewer: Viewer, c: EventsCommand, now: Date): Promise<CommandResult> {
   if (!viewer.profile || !viewerCan(viewer, 'products.edit')) return FORBIDDEN;
-  const communityId = await targetOf(repo, c);
-  if (!communityId || !(await editable(repo, viewer, communityId))) return NOT_FOUND;
+  const target = await targetOf(repo, c);
+  if (!target || !(await mayEdit(repo, viewer, target))) return NOT_FOUND;
   try {
     return { ok: true, id: await run(repo, c, now) };
   } catch (e) {

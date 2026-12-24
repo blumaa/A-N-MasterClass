@@ -28,6 +28,23 @@ beforeEach(async () => {
   community = (await repo.product(SEED_IDS.community))!;
 });
 
+it('staff of the owning space always see the join link of a club meeting; members only near the start (G32)', async () => {
+  const club = await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'club', slug: 'book-club', title: 'Book club' });
+  await repo.updateProduct(club.id, { status: 'published' });
+  await repo.joinClub(club.id, SEED_IDS.student);
+  const hub = (await repo.product(SEED_IDS.hubCommunity))!;
+  const group = (await repo.accessGroups(hub.id)).find((g) => g.clubId === club.id)!;
+  const m = await meetup({ communityId: hub.id, accessGroupId: group.id });
+  const link = async (who: string, now: Date) => {
+    const viewer = (await resolveViewer(repo, 'discover', who))!;
+    return (await meetupItem(repo, viewer, hub, await communityAccess(repo, viewer, hub, now), m.id, now))?.joinUrl;
+  };
+  expect(await link(SEED_IDS.natashaOwner, NOW)).toBe('https://zoom.us/j/1');
+  expect(await link(SEED_IDS.student, NOW)).toBeNull();
+  expect(await link(SEED_IDS.student, at(45))).toBe('https://zoom.us/j/1');
+  expect(await link(SEED_IDS.assistant, NOW)).toBeUndefined();
+});
+
 const meetup = (extra: Partial<NewMeetup> = {}) =>
   repo.createMeetup({
     communityId: SEED_IDS.community,

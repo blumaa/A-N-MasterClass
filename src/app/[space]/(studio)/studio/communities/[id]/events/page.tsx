@@ -6,7 +6,7 @@ import { Heading, Stack } from '@/components/ui/mds';
 import { studioEvents } from '@/features/community/api/studioEvents';
 import { ChallengeEditor } from '@/features/community/components/ChallengeEditor';
 import { MeetupEditor } from '@/features/community/components/MeetupEditor';
-import { studioCommunityHref } from '@/features/community/paths';
+import { studioCommunityHref, studioMeetupHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -26,7 +26,13 @@ export default async function StudioEventsPage({ params }: PageProps<'/[space]/s
         <BackLink href={studioCommunityHref(id)}>community settings</BackLink>
       </div>
       <ChallengeEditor communityId={id} groups={view.groups} challenges={view.challenges} />
-      <MeetupEditor communityId={id} groups={view.groups} channels={view.channels} meetups={view.meetups} />
+      <MeetupEditor
+        communityId={id}
+        groups={view.groups}
+        channels={view.channels}
+        meetups={view.meetups}
+        sessionHref={(meetup) => studioMeetupHref(id, meetup)}
+      />
     </Stack>
   );
 }

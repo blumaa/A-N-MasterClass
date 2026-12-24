@@ -110,8 +110,8 @@ select is((select count(*)::int from public.club_members where profile_id = test
 
 -- Delete
 insert into public.posts (channel_id, author_id, body) values ((select chan from book), tests.get_supabase_uid('cl-staff'), 'hi');
-insert into public.meetups (community_id, access_group_id, title, starts_at, ends_at)
-  values ((select hub from ids), (select grp from book), 'Chapter 1', now() + interval '1 day', now() + interval '25 hours');
+insert into public.meetups (community_id, access_group_id, title, location, starts_at, ends_at)
+  values ((select hub from ids), (select grp from book), 'Chapter 1', 'https://zoom.us/j/1', now() + interval '1 day', now() + interval '25 hours');
 select tests.authenticate_as('cl-staff');
 delete from public.products where id = '51051051-5105-4105-8105-510510510521';
 reset role;

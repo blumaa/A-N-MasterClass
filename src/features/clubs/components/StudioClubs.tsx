@@ -1,5 +1,6 @@
 // Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club:
-// details, members, delete.
+// details, meetings and channel (children: community feature, composed by the page), members, delete.
+import type { ReactNode } from 'react';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { BackLink, LinkRow } from '@/components/ui/links';
@@ -70,7 +71,9 @@ function Members({ clubId, members, locale }: { clubId: string; members: ClubPer
   );
 }
 
-export function ClubEditor({ club, members, imageSrc, locale }: StudioClub & { imageSrc: ImageSrc; locale: string }) {
+type EditorProps = StudioClub & { imageSrc: ImageSrc; locale: string; children: ReactNode };
+
+export function ClubEditor({ club, members, imageSrc, locale, children }: EditorProps) {
   return (
     <Stack gap="loose">
       <Stack gap="tight">
@@ -82,6 +85,7 @@ export function ClubEditor({ club, members, imageSrc, locale }: StudioClub & { i
       <ClubForm fields={{ op: 'updateProduct', productId: club.id }} submit="Save details">
         <ProductFields product={club} imageSrc={imageSrc} />
       </ClubForm>
+      {children}
       <Stack gap="base">
         <Heading level={2} variant="subtitle">
           Members

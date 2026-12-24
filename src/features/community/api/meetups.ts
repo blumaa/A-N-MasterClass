@@ -2,7 +2,7 @@
 // external join link. A meetup may repeat (Launch 6 item 8); each occurrence is computed, has its
 // own URL key, RSVPs and calendar entry, and can be edited or cancelled on its own. Members RSVP
 // until it ends, see the link from JOIN_OPENS_MINUTES before the start until the end, and the
-// replay (Vimeo) afterwards. Staff always see the link. The calendar file points at the meetup
+// replay (Vimeo) afterwards. Staff always see the link, also staff of the space that owns the group. The calendar file points at the meetup
 // page, so the link never leaks early.
 import type { Viewer } from '@/lib/auth/viewer';
 import { icsFor } from '@/lib/calendar/ics';
@@ -56,7 +56,7 @@ function toItem(m: Meetup, o: Occurrence, rsvps: readonly MeetupRsvp[], { access
     endsAt: o.endsAt,
     replayVimeoId: state === 'past' ? o.replayVimeoId : null,
     state,
-    joinUrl: access.staff || joinable ? location : null,
+    joinUrl: access.staff || access.spaceGroups[m.accessGroupId] || joinable ? location : null,
     rsvpCount: mine.length,
     going: mine.some((r) => r.profileId === me),
   };
