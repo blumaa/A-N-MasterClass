@@ -21,4 +21,5 @@ export const PRODUCT_KIND_LABELS: Record<ProductKind, string> = {
   coaching: 'Coaching',
   podcast: 'Podcast',
   download: 'Download',
+  club: 'Club',
 };

@@ -60,9 +60,9 @@ async function hubCommunity(repo: Repo): Promise<Product | null> {
   return hub ? ((await repo.products(hub.id)).find((p) => p.kind === 'community') ?? null) : null;
 }
 
-/** The space's group in the hub (G31), null until its first channel. */
+/** The space's own group in the hub (G31), null until its first channel. Club groups are not it. */
 async function spaceGroup(repo: Repo, hub: Product, spaceId: string): Promise<AccessGroup | null> {
-  return (await repo.accessGroups(hub.id)).find((g) => g.spaceId === spaceId) ?? null;
+  return (await repo.accessGroups(hub.id)).find((g) => g.spaceId === spaceId && g.clubId === null) ?? null;
 }
 
 export type StudioSpaceChannels = { channels: Channel[] };

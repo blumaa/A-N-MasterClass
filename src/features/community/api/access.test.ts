@@ -232,6 +232,45 @@ describe('hub space groups (G31)', () => {
   });
 });
 
+describe('club groups (G32)', () => {
+  let hub: Product;
+  let club: Product;
+  let clubGroup: string;
+  let channel: Channel;
+
+  beforeEach(async () => {
+    hub = (await repo.product(SEED_IDS.hubCommunity))!;
+    club = await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'club', slug: 'book-club', title: 'Book club' });
+    await repo.updateProduct(club.id, { status: 'published' });
+    clubGroup = (await repo.accessGroups(hub.id)).find((g) => g.clubId === club.id)!.id;
+    channel = (await repo.channels(hub.id)).find((c) => c.accessGroupId === clubGroup)!;
+  });
+
+  const rules = async (profileId: string) =>
+    channelAccess(repo, await communityAccess(repo, await as(profileId, HUB_SLUG), hub, NOW), channel, profileId);
+
+  it('a purchase in the space is not club membership; joining opens, leaving closes', async () => {
+    expect(await rules(SEED_IDS.student)).toEqual(R(false, false));
+    await repo.joinClub(club.id, SEED_IDS.student);
+    expect(await rules(SEED_IDS.student)).toEqual(R(true, true));
+    await repo.leaveClub(club.id, SEED_IDS.student);
+    expect(await rules(SEED_IDS.student)).toEqual(R(false, false));
+  });
+
+  it('members of a draft club are out; staff of the space stay and moderate', async () => {
+    await repo.joinClub(club.id, SEED_IDS.student);
+    await repo.updateProduct(club.id, { status: 'draft' });
+    expect(await rules(SEED_IDS.student)).toEqual(R(false, false));
+    expect(await rules(SEED_IDS.alexanderOwner)).toEqual(R(true, true, true));
+  });
+
+  it('owners of other spaces join as plain members', async () => {
+    expect(await rules(SEED_IDS.natashaOwner)).toEqual(R(false, false));
+    await repo.joinClub(club.id, SEED_IDS.natashaOwner);
+    expect(await rules(SEED_IDS.natashaOwner)).toEqual(R(true, true));
+  });
+});
+
 describe('readableChannels', () => {
   it('keeps the order and drops channels the viewer cannot read', async () => {
     const vip = await repo.createAccessGroup({ communityId: community.id, title: 'VIP' });

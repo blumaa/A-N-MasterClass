@@ -51,6 +51,15 @@ describe('channelSections (G31)', () => {
     expect((await shown()).map(([label]) => label)).toEqual(['Public', 'Hidden space', 'VIP']);
   });
 
+  it('club channels sit under their space heading, once (G32)', async () => {
+    await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'club', slug: 'book-club', title: 'Book club' });
+    expect(await shown()).toEqual([['Public', ['General']], [nameOf(SEED_IDS.alexander), ['Book club']]]);
+    await add(await group('A', SEED_IDS.alexander), 'Porch');
+    expect(await shown()).toEqual([['Public', ['General']], [nameOf(SEED_IDS.alexander), ['Book club', 'Porch']]]);
+    repo.db.spaces = repo.db.spaces.filter((s) => s.id !== SEED_IDS.alexander);
+    expect((await shown()).map(([label]) => label)).toEqual(['Public', 'A']);
+  });
+
   it('no channels: no sections; groups without a readable channel get no heading', async () => {
     await group('Empty', SEED_IDS.alexander);
     expect(await channelSections(repo, HUB, [])).toEqual([]);

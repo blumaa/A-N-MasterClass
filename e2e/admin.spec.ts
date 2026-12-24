@@ -126,3 +126,31 @@ test('team: invite, change role, remove', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
   await expect(row).toHaveCount(0);
 });
+
+test('club: create, publish, delete', async ({ page }) => {
+  const title = unique('Club');
+  await page.goto('/studio/clubs');
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('button', { name: 'Create club' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText('Nobody joined yet')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Status' }).selectOption('published');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expectSaved(page);
+
+  await page.getByRole('button', { name: 'Delete club' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete club' }).click();
+  await expect(page).toHaveURL(/\/studio\/clubs$/);
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
+});
+
+test('studio menu: last link stays inside the side column on a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto('/studio');
+  const side = page.getByRole('complementary').filter({ has: page.getByRole('navigation', { name: 'Studio' }) });
+  const last = side.getByRole('link').last();
+  await last.scrollIntoViewIfNeeded();
+  const [column, link] = [await side.boundingBox(), await last.boundingBox()];
+  expect(link!.y + link!.height).toBeLessThanOrEqual(column!.y + column!.height);
+});

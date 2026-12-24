@@ -74,11 +74,11 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
         const home = db.spaces.find((s) => s.id === community.spaceId);
         if (!home || !isHubSpace(home)) throw new ConstraintError('space group needs the hub community');
         if (isDefault) throw new ConstraintError('the default group has no space');
-        if (db.accessGroups.some((g) => g.communityId === input.communityId && g.spaceId === spaceId)) {
+        if (db.accessGroups.some((g) => g.communityId === input.communityId && g.spaceId === spaceId && g.clubId === null)) {
           throw new ConstraintError('one group per space');
         }
       }
-      const row: AccessGroup = { ...input, id: id('group'), isDefault, spaceId, ...ALL_GROUP_FEATURES };
+      const row: AccessGroup = { ...input, id: id('group'), isDefault, spaceId, clubId: null, ...ALL_GROUP_FEATURES };
       db.accessGroups.push(row);
       return row;
     },

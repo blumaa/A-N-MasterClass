@@ -9,6 +9,7 @@ import { HEADER_DISPLAYS, PART_ALT_MAX } from '../types';
 import type { Db } from './db';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
 import { createFakeChatRepo, DEFAULT_GROUP_TITLE } from './fakeChatRepo';
+import { clubTriggers, createFakeClubRepo } from './fakeClubRepo';
 import { createFakeCommerceRepo } from './fakeCommerceRepo';
 import { createFakeCouponRepo } from './fakeCouponRepo';
 import { createFakeSubscriptionRepo } from './fakeSubscriptionRepo';
@@ -81,6 +82,10 @@ export function createFakeRepo(db: Db): FakeRepo {
   }
 
   const chat = createFakeChatRepo(db, id);
+  const community = createFakeCommunityRepo(db, id);
+  const events = createFakeEventsRepo(db, id);
+  const hubContent = { ...community, ...events };
+  const clubs = clubTriggers(db, id, hubContent);
 
   return withPoints(db, {
     db,
@@ -89,9 +94,10 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCommerceRepo(db, id),
     ...createFakeCouponRepo(db, id),
     ...createFakeSubscriptionRepo(db, id),
-    ...createFakeCommunityRepo(db, id),
+    ...community,
+    ...createFakeClubRepo(db, hubContent),
     ...createFakeCommunityFiles(db, id),
-    ...createFakeEventsRepo(db, id),
+    ...events,
     ...createFakeCoachingRepo(db, id),
     ...createFakeMediaRepo(db, id),
     ...createFakeModerationRepo(db, id),
@@ -222,6 +228,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       db.products.push(row);
       // SQL: trigger on products insert.
       if (row.kind === 'community') await chat.createAccessGroup({ communityId: row.id, title: DEFAULT_GROUP_TITLE, isDefault: true });
+      if (row.kind === 'club') await clubs.created(row);
       return row;
     },
     async updateProduct(pid, patch) {
@@ -235,6 +242,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       if (patch.certificates && row.kind !== 'program') throw new ConstraintError(CERTIFICATES_PROGRAM_ONLY);
       // SQL: products_cover_path check.
       if (patch.coverPath && !isSiteImagePath(patch.coverPath, row.spaceId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
+      if (row.kind === 'club' && patch.title !== undefined) clubs.renamed(row.id, row.title, patch.title);
       return Object.assign(row, patch);
     },
 

@@ -11,7 +11,7 @@ import {
   type TermsError,
 } from '@/lib/commerce/recurring';
 import type { CommandResult } from '@/lib/data/commandResult';
-import { COMMUNITY_NOT_SOLD, ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
+import { CLUB_NOT_SOLD, COMMUNITY_NOT_SOLD, ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import type { Offer, OfferItem, ProductKind } from '@/lib/data/types';
 
@@ -65,7 +65,7 @@ export async function studioOffer(repo: Repo, viewer: Viewer, offerId: string): 
   return {
     offer,
     items,
-    products: products.filter((p) => p.kind !== 'community').map(({ id, title, kind }) => ({ id, title, kind })),
+    products: products.filter((p) => p.kind !== 'community' && p.kind !== 'club').map(({ id, title, kind }) => ({ id, title, kind })),
     others: offers
       .filter((o) => o.id !== offer.id)
       .map(({ id, title, currency, status, kind }) => ({ id, title, currency, status, kind })),
@@ -163,6 +163,7 @@ function constraintMessage(e: ConstraintError): string {
   if (/price/.test(e.message)) return 'Enter a price between 0 and 99,999.99.';
   if (/orders/.test(e.message)) return 'This offer has orders and cannot be deleted. Unpublish it instead.';
   if (e.message === COMMUNITY_NOT_SOLD) return 'Communities come free with any purchase in this site. Pick programs or coaching.';
+  if (e.message === CLUB_NOT_SOLD) return 'Clubs are free to join. Pick programs or coaching.';
   if (e.message === OFFER_LINK_SELF) return 'An offer cannot be its own bump or upsell.';
   if (e.message === OFFER_LINK_SPACE) return 'Pick offers of this site only.';
   if (/space/.test(e.message)) return 'Pick products of this site only.';

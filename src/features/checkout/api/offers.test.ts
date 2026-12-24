@@ -53,6 +53,18 @@ describe('studioOffer', () => {
     expect(detail?.products.map((p) => p.id)).not.toContain(SEED_IDS.community);
   });
 
+  it('leaves clubs out, and refuses one: free to join (G32)', async () => {
+    const club = await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'club', slug: 'book-club', title: 'Book club' });
+    const id = await created();
+    expect((await studioOffer(repo, await owner(), id))?.products.map((p) => p.id)).not.toContain(club.id);
+    const items = [{ productId: club.id, accessGroupId: null }];
+    expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toEqual({
+      ok: false,
+      error: 'invalid',
+      message: 'Clubs are free to join. Pick programs or coaching.',
+    });
+  });
+
   it('hides an offer of another space', async () => {
     const id = await created();
     expect(await studioOffer(repo, await as(SEED_IDS.natashaOwner, 'natasha'), id)).toBeNull();

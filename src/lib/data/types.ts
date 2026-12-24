@@ -68,7 +68,7 @@ export type NewPerson = { spaceId: string; email: string; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
 export type RosterEntry = { profileId: string; role: Role | null };
 
-export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'podcast', 'download'] as const;
+export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'podcast', 'download', 'club'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 export type Product = {
@@ -449,6 +449,8 @@ export type AccessGroup = {
   isDefault: boolean;
   /** Hub only (G31): the space whose buyers and staff hold this group; null for other groups. */
   spaceId: string | null;
+  /** Hub only (G32): the club whose members and staff hold this group; null for other groups. Made with the club. */
+  clubId: string | null;
   directory: boolean;
   dms: boolean;
   challenges: boolean;
@@ -485,6 +487,9 @@ export type Channel = {
   readOnly: boolean;
   position: number;
 };
+
+/** Someone who joined a club (G32). */
+export type ClubMember = { clubId: string; profileId: string; joinedAt: Date };
 
 /** Invited members of a private channel. */
 export type ChannelMember = { channelId: string; profileId: string };

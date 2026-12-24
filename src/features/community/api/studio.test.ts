@@ -182,6 +182,13 @@ describe('space channels in the hub (G31)', () => {
     expect(await listed()).toEqual(['Porch', 'Jam']);
   });
 
+  it('club channels are not space channels (G32)', async () => {
+    await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'club', slug: 'book-club', title: 'Book club' });
+    expect(await listed()).toEqual([]);
+    await asNatasha(porch);
+    expect(await listed()).toEqual(['Porch']);
+  });
+
   it('staff rename, reorder and delete their own channels', async () => {
     const one = createdId(await asNatasha(porch));
     const two = createdId(await asNatasha({ ...porch, title: 'Jam' }));

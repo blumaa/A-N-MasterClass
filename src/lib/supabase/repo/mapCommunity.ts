@@ -17,6 +17,7 @@ export const toAccessGroup = (r: Row<'access_groups'>): AccessGroup => ({
   title: r.title,
   isDefault: r.is_default,
   spaceId: r.space_id,
+  clubId: r.club_id,
   directory: r.directory,
   dms: r.dms,
   challenges: r.challenges,

@@ -28,6 +28,7 @@ import type {
   Message,
   OfferItem,
   ClaimToken,
+  ClubMember,
   Comment,
   CommentTarget,
   Contact,
@@ -461,6 +462,17 @@ export interface Repo {
   revokeClaimTokens(profileId: string, spaceId: string | null): Promise<void>;
   /** Marks a valid (unused, unexpired, same space; null = platform link) token used and returns it; else null. Atomic in SQL. */
   consumeClaimToken(spaceId: string | null, tokenHash: string, now: Date): Promise<ClaimToken | null>;
+
+  // clubs (G32): products of kind 'club'. createProduct also makes the club's hub group and channel.
+  /** Oldest first. RLS: own row, or staff with products.edit. */
+  clubMembers(clubId: string): Promise<ClubMember[]>;
+  /** Clubs of every space this profile joined, oldest first. */
+  clubsJoined(profileId: string): Promise<ClubMember[]>;
+  /** Published clubs only (constraint). Joining twice keeps the first row. */
+  joinClub(clubId: string, profileId: string): Promise<void>;
+  leaveClub(clubId: string, profileId: string): Promise<void>;
+  /** With members, hub group, channels and meetings. Other product kinds stay. */
+  deleteClub(id: string): Promise<void>;
 
   // community (G12): access groups, default first then by title
   accessGroups(communityId: string): Promise<AccessGroup[]>;

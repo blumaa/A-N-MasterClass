@@ -1,6 +1,7 @@
 // Studio side nav SSOT: one entry per section, gated by capability (G15).
 // The layout renders it; /studio redirects viewers without programs access to the first entry.
 import { studioCouponsHref, studioCustomersHref, studioOffersHref, studioPaymentsHref } from '@/features/checkout/paths';
+import { studioClubsHref } from '@/features/clubs/paths';
 import { studioCoachingHref } from '@/features/coaching/paths';
 import { studioCommunitiesHref } from '@/features/community/paths';
 import { studioDownloadsHref } from '@/features/downloads/paths';
@@ -17,6 +18,7 @@ type NavItem = { href: string; label: string; cap: Capability };
 const NAV: readonly NavItem[] = [
   { href: studioHref, label: 'Programs', cap: 'products.edit' },
   { href: studioCommunitiesHref, label: 'Community', cap: 'products.edit' },
+  { href: studioClubsHref, label: 'Clubs', cap: 'products.edit' },
   { href: studioCoachingHref, label: 'Coaching', cap: 'products.edit' },
   { href: studioPodcastsHref, label: 'Podcasts', cap: 'products.edit' },
   { href: studioDownloadsHref, label: 'Downloads', cap: 'products.edit' },

@@ -1,6 +1,6 @@
 // Member data export and per-space erase (G25), fake part. Same scope as member_space_data and
 // erase_member_space in supabase/migrations/20261113000000_member_data.sql and
-// 20261120000000_member_data_coverage.sql. The fake has no video positions, so that key is always empty.
+// 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql. The fake has no video positions, so that key is always empty.
 import type { Repo } from '../repo';
 import type { Db } from './db';
 
@@ -74,6 +74,10 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
     reports: db.reports
       .filter((r) => r.reporterId === profileId && s.products.has(r.communityId))
       .map((r) => ({ target_type: r.targetType, target_id: r.targetId, reason: r.reason, status: r.status, created_at: r.createdAt })),
+    clubs: db.clubMembers
+      .filter((m) => m.profileId === profileId && s.products.has(m.clubId))
+      .toSorted((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
+      .map((m) => ({ club: productTitle(m.clubId), joined_at: m.joinedAt })),
     podcast_feeds: db.podcastFeeds
       .filter((f) => f.profileId === profileId && s.products.has(f.productId))
       .map((f) => ({ podcast: productTitle(f.productId), created_at: f.createdAt })),
@@ -166,6 +170,7 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
       db.stepProgress = db.stepProgress.filter((p) => !(me(p.profileId) && s.steps.has(p.stepId)));
       db.quizAttempts = db.quizAttempts.filter((q) => !(me(q.profileId) && s.parts.has(q.partId)));
       db.certificates = db.certificates.filter((c) => !(me(c.profileId) && s.products.has(c.programId)));
+      db.clubMembers = db.clubMembers.filter((m) => !(me(m.profileId) && s.products.has(m.clubId)));
       db.podcastFeeds = db.podcastFeeds.filter((f) => !(me(f.profileId) && s.products.has(f.productId)));
       db.coachingSessions = db.coachingSessions.filter((x) => !(x.spaceId === spaceId && me(x.clientId)));
       db.grants = db.grants.filter((g) => !(me(g.profileId) && s.products.has(g.productId)));
@@ -180,7 +185,7 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
       db.spaceProfiles = db.spaceProfiles.filter((p) => !(p.spaceId === spaceId && me(p.profileId)));
 
       const remaining =
-        db.spaceProfiles.some((p) => me(p.profileId)) || db.members.some((m) => me(m.profileId)) || db.grants.some((g) => me(g.profileId));
+        db.spaceProfiles.some((p) => me(p.profileId)) || db.members.some((m) => me(m.profileId)) || db.grants.some((g) => me(g.profileId)) || db.clubMembers.some((m) => me(m.profileId));
       return { lastSpace: !remaining };
     },
 

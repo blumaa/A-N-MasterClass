@@ -37,8 +37,8 @@ const view = (over: Partial<StudioCommunity> = {}): StudioCommunity => ({
   community,
   channels: [channel('g', 'General', 0), channel('w', 'Wins', 1, { privacy: 'private', kind: 'chat' })],
   groups: [
-    { id: 'members', communityId: 'c1', title: 'Members', isDefault: true, spaceId: null, ...ALL_GROUP_FEATURES },
-    { id: 'vip', communityId: 'c1', title: 'VIP', isDefault: false, spaceId: null, ...ALL_GROUP_FEATURES, dms: false },
+    { id: 'members', communityId: 'c1', title: 'Members', isDefault: true, spaceId: null, clubId: null, ...ALL_GROUP_FEATURES },
+    { id: 'vip', communityId: 'c1', title: 'VIP', isDefault: false, spaceId: null, clubId: null, ...ALL_GROUP_FEATURES, dms: false },
   ],
   settings: { communityId: 'c1', ...DEFAULT_COMMUNITY_SETTINGS },
   members: [

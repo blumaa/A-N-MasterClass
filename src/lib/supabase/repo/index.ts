@@ -3,6 +3,7 @@
 import type { Repo } from '@/lib/data/repo';
 import { createCertificateRepo } from './certificate';
 import { createChatRepo } from './chat';
+import { createClubRepo } from './club';
 import { createCoachingRepo } from './coaching';
 import { createCommerceRepo } from './commerce';
 import { createCommunityRepo } from './community';
@@ -34,6 +35,7 @@ export function createSupabaseRepo(ctx: RepoCtx): Repo {
     ...createCommunityRepo(ctx),
     ...createCommunityFilesRepo(ctx),
     ...createChatRepo(ctx),
+    ...createClubRepo(ctx),
     ...createEventsRepo(ctx),
     ...createCoachingRepo(ctx),
     ...createMediaRepo(ctx),

@@ -57,6 +57,8 @@
   .edge .side {
     top: var(--space-header-h);
     block-size: calc(100dvh - var(--space-header-h));
+    /* Menu longer than the window scrolls inside the column. */
+    overflow-y: auto;
     background: var(--mds-surface-sunken);
     border-inline-end: 1px solid var(--mds-border-subtle);
   }

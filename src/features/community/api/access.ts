@@ -6,6 +6,7 @@
 // ones they are ticked for (space_member_communities). Staff read every channel.
 // Hub space groups (G31, SQL member_groups_of / can_moderate_channel_of): buyers and staff of a space hold
 // its group; its channels are moderated by that space's community.moderate staff, not by other hub moderators.
+// Club groups (G32) work the same, held by staff and by members of the published club, not by buyers.
 import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH, can } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
@@ -20,7 +21,7 @@ export type CommunityAccess = {
   moderateComments: boolean;
   /** Access groups the member holds (empty for staff). */
   groupIds: string[];
-  /** Hub space groups held (G31): group id -> moderates its channels. */
+  /** Hub space and club groups held (G31, G32): group id -> moderates its channels. */
   spaceGroups: Record<string, boolean>;
 } & Record<GroupFeature, boolean>; // feature toggles: union over the member's groups; staff always
 
@@ -90,13 +91,19 @@ export async function communityAccess(
   };
 }
 
-/** Space groups of the hub the profile holds: active grant in the space, or staff there. Value: moderates. */
+/** Space and club groups of the hub the profile holds. Staff of the space hold both. Value: moderates. */
 async function heldSpaceGroups(repo: Repo, groups: readonly AccessGroup[], profileId: string, now: Date) {
+  const joined = new Set((await repo.clubsJoined(profileId)).map((m) => m.clubId));
+  const inClub = async (clubId: string) => joined.has(clubId) && (await repo.product(clubId))?.status === 'published';
+  const bought = async (spaceId: string) => (await repo.grants(spaceId, profileId, now)).length > 0;
   const held = await Promise.all(
     groups.map(async (g) => {
       if (g.spaceId === null) return null;
-      const [grants, member] = await Promise.all([repo.grants(g.spaceId, profileId, now), repo.member(g.spaceId, profileId)]);
-      if (grants.length === 0 && !member) return null;
+      const [entered, member] = await Promise.all([
+        g.clubId === null ? bought(g.spaceId) : inClub(g.clubId),
+        repo.member(g.spaceId, profileId),
+      ]);
+      if (!entered && !member) return null;
       return [g.id, member !== null && can(member.role, 'community.moderate')] as const;
     }),
   );

@@ -26,6 +26,7 @@ import type {
   PointsEntry,
   Channel,
   ChannelMember,
+  ClubMember,
   ModerationLogEntry,
   CommunitySettings,
   DmRead,
@@ -100,6 +101,7 @@ export type Db = {
   paymentSecrets: { spaceId: string; env: PaymentEnv; secret: string }[];
   contacts: Contact[];
   claimTokens: ClaimToken[];
+  clubMembers: ClubMember[];
   accessGroups: AccessGroup[];
   channels: Channel[];
   channelMembers: ChannelMember[];
@@ -172,6 +174,7 @@ export const emptyDb = (): Db => ({
   paymentSecrets: [],
   contacts: [],
   claimTokens: [],
+  clubMembers: [],
   accessGroups: [],
   channels: [],
   channelMembers: [],

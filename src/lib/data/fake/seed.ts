@@ -194,6 +194,7 @@ export function seedDb(now: Date = new Date()): Db {
     title: 'Members',
     isDefault: true,
     spaceId: null,
+    clubId: null,
     ...ALL_GROUP_FEATURES,
   });
   const channel = (id: string, title: string, position: number, extra: Partial<Channel> = {}): Channel => ({
@@ -221,7 +222,7 @@ export function seedDb(now: Date = new Date()): Db {
     certificates: false,
     coverPath: null,
   });
-  db.accessGroups.push({ id: ids.hubMembers, communityId: ids.hubCommunity, title: 'Members', isDefault: true, spaceId: null, ...ALL_GROUP_FEATURES });
+  db.accessGroups.push({ id: ids.hubMembers, communityId: ids.hubCommunity, title: 'Members', isDefault: true, spaceId: null, clubId: null, ...ALL_GROUP_FEATURES });
   db.channels.push(channel(ids.hubGeneral, 'General', 0, { communityId: ids.hubCommunity, accessGroupId: ids.hubMembers }));
   db.channels.push(
     channel(ids.general, 'General', 0),

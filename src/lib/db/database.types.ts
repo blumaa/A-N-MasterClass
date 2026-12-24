@@ -42,6 +42,7 @@ export type Database = {
       access_groups: {
         Row: {
           challenges: boolean
+          club_id: string | null
           community_id: string
           created_at: string
           directory: boolean
@@ -55,6 +56,7 @@ export type Database = {
         }
         Insert: {
           challenges?: boolean
+          club_id?: string | null
           community_id: string
           created_at?: string
           directory?: boolean
@@ -68,6 +70,7 @@ export type Database = {
         }
         Update: {
           challenges?: boolean
+          club_id?: string | null
           community_id?: string
           created_at?: string
           directory?: boolean
@@ -80,6 +83,13 @@ export type Database = {
           title?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "access_groups_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "access_groups_community_id_fkey"
             columns: ["community_id"]
@@ -503,6 +513,39 @@ export type Database = {
             columns: ["space_id"]
             isOneToOne: false
             referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_members: {
+        Row: {
+          club_id: string
+          joined_at: string
+          profile_id: string
+        }
+        Insert: {
+          club_id: string
+          joined_at?: string
+          profile_id: string
+        }
+        Update: {
+          club_id?: string
+          joined_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_members_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

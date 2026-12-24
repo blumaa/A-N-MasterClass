@@ -1,0 +1,45 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { Product } from '@/lib/data/types';
+import { ClubEditor, ClubList } from './StudioClubs';
+
+vi.mock('../actions', () => ({ editClubsAction: vi.fn() }));
+vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
+
+const club = { id: 'c1', slug: 'book-club', title: 'Book club', subtitle: null, status: 'draft', coverPath: null } as Product;
+
+describe('ClubList', () => {
+  it('links each club to its page with status and member count', () => {
+    render(<ClubList clubs={[{ club, memberCount: 1 }, { club: { ...club, id: 'c2', title: 'Film club' }, memberCount: 3 }]} />);
+    const list = within(screen.getByRole('list', { name: 'Clubs' }));
+    expect(list.getByRole('link', { name: /Book club/ })).toHaveAttribute('href', '/studio/clubs/c1');
+    expect(list.getByText('1 member')).toBeInTheDocument();
+    expect(list.getByText('3 members')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create club' })).toBeInTheDocument();
+  });
+
+  it('says when there are none', () => {
+    render(<ClubList clubs={[]} />);
+    expect(screen.getByText('No clubs yet')).toBeInTheDocument();
+  });
+});
+
+describe('ClubEditor', () => {
+  const editor = (members: { profileId: string; name: string; joinedAt: Date }[]) =>
+    render(<ClubEditor club={club} members={members} imageSrc={String} locale="en" />);
+
+  it('edits details, lists members and offers delete', () => {
+    editor([{ profileId: 'p1', name: 'Robin', joinedAt: new Date('2026-12-20T12:00:00Z') }]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Book club')).toBeInTheDocument();
+    const members = within(screen.getByRole('list', { name: 'Members' }));
+    expect(members.getByText('Robin')).toBeInTheDocument();
+    expect(members.getByRole('button', { name: 'Remove Robin' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
+  });
+
+  it('says when nobody joined', () => {
+    editor([]);
+    expect(screen.getByText('Nobody joined yet')).toBeInTheDocument();
+  });
+});

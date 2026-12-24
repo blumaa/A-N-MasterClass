@@ -1,4 +1,5 @@
 // Row -> view shaping shared by feed, post page and step comments. Pure.
+import { UNKNOWN_NAME } from '@/lib/data/names';
 import type { Comment, Message, Reaction, ReactionEmoji } from '@/lib/data/types';
 import { isImageType } from '@/lib/storage/communityFiles';
 import { attachmentHref } from '../paths';
@@ -36,9 +37,6 @@ export type MessageItem = {
 
 /** Chat and DM views load the latest messages only, oldest first. */
 export const CHAT_LIMIT = 100;
-
-/** Fallback when a space profile is missing (account deleted or never named). */
-export const UNKNOWN_NAME = 'Member';
 
 export type Names = ReadonlyMap<string, string>;
 
