@@ -3,13 +3,15 @@
 import type { ReactNode } from 'react';
 import { LiveRefresh } from '@/components/LiveRefresh/LiveRefresh';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
-import type { Channel, Product } from '@/lib/data/types';
+import type { Product } from '@/lib/data/types';
 import { liveTopic } from '@/lib/realtime/topics';
+import type { ChannelSection } from '../api/channelSections';
 import { ChannelNav } from './ChannelNav';
 
 type Props = {
   community: Product;
-  channels: Channel[];
+  /** Channels the viewer reads, by access group. */
+  sections: readonly ChannelSection[];
   /** The open channel's id. */
   activeId: string;
   /** Signed-out viewers get no realtime. */
@@ -21,9 +23,9 @@ type Props = {
 
 const NONE: readonly string[] = [];
 
-export function CommunityFrame({ community, channels, activeId, signedIn, live = NONE, children }: Props) {
+export function CommunityFrame({ community, sections, activeId, signedIn, live = NONE, children }: Props) {
   return (
-    <SectionLayout label={community.title} nav={<ChannelNav title={community.title} community={community.slug} channels={channels} activeId={activeId} />}>
+    <SectionLayout label={community.title} nav={<ChannelNav title={community.title} community={community.slug} sections={sections} activeId={activeId} />}>
       {signedIn ? <LiveRefresh topics={[liveTopic.community(community.id), ...live]} /> : null}
       {children}
     </SectionLayout>

@@ -6,6 +6,7 @@ import type { Channel, Post, PostStatus, Product } from '@/lib/data/types';
 import type { MentionOption } from '@/lib/mentions/markup';
 import { postPhotoHref } from '../paths';
 import { channelAccess, communityAccess, readableChannels, type ChannelAccess, type CommunityAccess } from './access';
+import { channelSections, type ChannelSection } from './channelSections';
 import {
   authorOf,
   buildThread,
@@ -48,7 +49,8 @@ export type CommunityPage =
       kind: 'open';
       community: Product;
       access: CommunityAccess;
-      channels: Channel[];
+      /** Side nav: channels the viewer reads, by access group (G31). */
+      sections: ChannelSection[];
       channel: Channel;
       /** The viewer's rules in this channel (post = post in a feed, send in a chat). */
       rules: ChannelAccess;
@@ -62,8 +64,8 @@ export type CommunityPage =
 export type PostPage = {
   community: Product;
   access: CommunityAccess;
-  /** Channels the viewer reads (side nav). */
-  channels: Channel[];
+  /** Side nav: channels the viewer reads, by access group (G31). */
+  sections: ChannelSection[];
   channel: Channel;
   rules: ChannelAccess;
   post: PostItem;
@@ -135,6 +137,9 @@ export async function postItems(
 
 const mentionOptions = (entries: readonly DirectoryEntry[]): MentionOption[] => entries.map(({ id, name }) => ({ id, name }));
 
+const readableSections = async (repo: Repo, access: CommunityAccess, communityId: string, me: string): Promise<ChannelSection[]> =>
+  channelSections(repo, communityId, await readableChannels(repo, access, await repo.channels(communityId), me));
+
 export async function communityPage(
   repo: Repo,
   viewer: Viewer,
@@ -147,7 +152,8 @@ export async function communityPage(
   const { community, access } = found;
   if (!access.read) return { kind: 'locked', community };
   const me = viewer.profile!.id;
-  const channels = await readableChannels(repo, access, await repo.channels(community.id), me);
+  const sections = await readableSections(repo, access, community.id, me);
+  const channels = sections.flatMap((s) => s.channels);
   const channel = channelId === null ? channels[0] : channels.find((c) => c.id === channelId);
   if (!channel) return null;
   const isChat = channel.kind === 'chat';
@@ -161,7 +167,7 @@ export async function communityPage(
     kind: 'open',
     community,
     access,
-    channels,
+    sections,
     channel,
     rules,
     posts,
@@ -195,17 +201,17 @@ export async function postPage(repo: Repo, viewer: Viewer, slug: string, postId:
   const commentsWithReactions = repo
     .comments('post', [row.id])
     .then(async (cs) => ({ cs, reactions: await repo.reactions('comment', cs.map((c) => c.id)) }));
-  const [[post], { cs: comments, reactions }, who, members, channels] = await Promise.all([
+  const [[post], { cs: comments, reactions }, who, members, sections] = await Promise.all([
     postItems(repo, viewer, community, [row], rules),
     commentsWithReactions,
     spaceNames(repo, viewer.space.id),
     directory(repo, community),
-    repo.channels(community.id).then((all) => readableChannels(repo, access, all, me)),
+    readableSections(repo, access, community.id, me),
   ]);
   return {
     community,
     access,
-    channels,
+    sections,
     channel,
     rules,
     post: post!,

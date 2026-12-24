@@ -38,10 +38,10 @@ export default async function PostRoute({ params }: Props) {
   const data = await load(params);
   if (!data) notFound();
   const { page, viewer } = data;
-  const { community, rules, channels, channel, post, open, comments, members } = page;
+  const { community, rules, sections, channel, post, open, comments, members } = page;
   const signedIn = viewer.profile !== null;
   return (
-    <CommunityFrame community={community} channels={channels} activeId={channel.id} signedIn={signedIn} live={[liveTopic.post(post.id)]}>
+    <CommunityFrame community={community} sections={sections} activeId={channel.id} signedIn={signedIn} live={[liveTopic.post(post.id)]}>
       <Stack gap="loose">
         <PostCard
           post={post}

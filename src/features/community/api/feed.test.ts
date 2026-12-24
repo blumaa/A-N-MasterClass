@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
+import type { ChannelSection } from './channelSections';
 import { communityPage, directory, myCommunities, postPage, spaceCommunitySlug } from './feed';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -13,6 +14,8 @@ beforeEach(() => {
 
 const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer> =>
   (await resolveViewer(repo, space, profileId))!;
+
+const titlesOf = (sections: readonly ChannelSection[]) => sections.flatMap((s) => s.channels.map((c) => c.title));
 
 const post = (channelId: string, authorId: string, body: string, minutesAgo = 0) =>
   repo.createPost({ channelId, authorId, body, createdAt: new Date(NOW.getTime() - minutesAgo * 60_000) });
@@ -62,7 +65,7 @@ describe('communityPage', () => {
     await repo.setReaction({ targetType: 'post', targetId: p.id, profileId: SEED_IDS.student, emoji: '🔥', createdAt: NOW }, true);
     const page = await communityPage(repo, await as(SEED_IDS.student), 'community', null, NOW);
     if (page?.kind !== 'open') throw new Error('expected open');
-    expect(page.channels.map((c) => c.title)).toEqual(['General', 'Announcements', 'Lounge']);
+    expect(titlesOf(page.sections)).toEqual(['General', 'Announcements', 'Lounge']);
     expect(page.channel.id).toBe(SEED_IDS.general);
     expect(page.rules.post).toBe(true);
     expect(page.posts).toEqual([
@@ -152,8 +155,18 @@ describe('communityPage: groups, privacy and chat', () => {
     const student = await communityPage(repo, await as(SEED_IDS.student), 'community', null, NOW);
     const owner = await communityPage(repo, await as(SEED_IDS.alexanderOwner), 'community', null, NOW);
     if (student?.kind !== 'open' || owner?.kind !== 'open') throw new Error('expected open');
-    expect(student.channels.map((c) => c.title)).not.toContain('Backstage');
-    expect(owner.channels.map((c) => c.title)).toContain('Backstage');
+    expect(titlesOf(student.sections)).not.toContain('Backstage');
+    expect(titlesOf(owner.sections)).toContain('Backstage');
+  });
+
+  it('hub: opens the first Public channel, even when a space channel comes first by position (G31)', async () => {
+    const mine = await repo.createAccessGroup({ communityId: SEED_IDS.hubCommunity, title: 'A', spaceId: SEED_IDS.alexander });
+    const porch = await repo.createChannel({ communityId: SEED_IDS.hubCommunity, accessGroupId: mine.id, title: 'Porch', kind: 'feed', privacy: 'public', readOnly: false });
+    repo.db.channels.find((c) => c.id === porch.id)!.position = -1;
+    const page = await communityPage(repo, await as(SEED_IDS.student, 'discover'), 'discover-kinbaku', null, NOW);
+    if (page?.kind !== 'open') throw new Error('expected open');
+    expect(page.channel.id).toBe(SEED_IDS.hubGeneral);
+    expect(titlesOf(page.sections)).toEqual(['General', 'Porch']);
   });
 
   it('returns null for a channel the member cannot read', async () => {
@@ -210,7 +223,7 @@ describe('postPage', () => {
       privacy: 'private',
       readOnly: false,
     });
-    const titles = (await postPage(repo, await as(SEED_IDS.student), 'community', p.id, NOW))?.channels.map((c) => c.title);
+    const titles = titlesOf((await postPage(repo, await as(SEED_IDS.student), 'community', p.id, NOW))!.sections);
     expect(titles).not.toContain('Secret');
     expect(titles).toContain('General');
   });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listenStale } from '@/lib/realtime/privateChannel';
 import type { Channel, Product } from '@/lib/data/types';
@@ -20,7 +20,7 @@ describe('CommunityFrame', () => {
   it('signed in: listens on the community and the page topics in one set', () => {
     vi.stubEnv('DATA_SOURCE', 'supabase');
     render(
-      <CommunityFrame community={community} channels={[]} activeId="ch1" signedIn live={['post:p1']}>
+      <CommunityFrame community={community} sections={[]} activeId="ch1" signedIn live={['post:p1']}>
         <p>body</p>
       </CommunityFrame>,
     );
@@ -30,7 +30,7 @@ describe('CommunityFrame', () => {
   it('signed out: listens to nothing', () => {
     vi.stubEnv('DATA_SOURCE', 'supabase');
     render(
-      <CommunityFrame community={community} channels={[]} activeId="ch1" signedIn={false}>
+      <CommunityFrame community={community} sections={[]} activeId="ch1" signedIn={false}>
         <p>body</p>
       </CommunityFrame>,
     );
@@ -39,7 +39,7 @@ describe('CommunityFrame', () => {
 
   it('side nav holds channels only (G30: forum only)', () => {
     render(
-      <CommunityFrame community={community} channels={[channel]} activeId="ch1" signedIn={false}>
+      <CommunityFrame community={community} sections={[{ id: 'g', label: null, channels: [channel] }]} activeId="ch1" signedIn={false}>
         <p>body</p>
       </CommunityFrame>,
     );
@@ -47,5 +47,26 @@ describe('CommunityFrame', () => {
     for (const gone of ['Messages', 'Members', 'Challenges', 'Meetups', 'Leaderboard', 'Reports']) {
       expect(screen.queryByRole('link', { name: gone })).toBeNull();
     }
+  });
+
+  it('one named group per section (G31)', () => {
+    const porch = { ...channel, id: 'ch2', title: 'Porch' };
+    render(
+      <CommunityFrame
+        community={community}
+        sections={[
+          { id: 'g', label: 'Public', channels: [channel] },
+          { id: 'h', label: 'Fiddle', channels: [porch] },
+        ]}
+        activeId="ch2"
+        signedIn={false}
+      >
+        <p>body</p>
+      </CommunityFrame>,
+    );
+    const fiddle = within(screen.getAllByRole('group', { name: 'Fiddle' })[0]!);
+    expect(fiddle.getByRole('link', { name: 'Porch' })).toHaveAttribute('aria-current', 'page');
+    expect(fiddle.queryByRole('link', { name: 'Lounge' })).toBeNull();
+    expect(screen.getAllByRole('group', { name: 'Public' }).length).toBeGreaterThan(0);
   });
 });

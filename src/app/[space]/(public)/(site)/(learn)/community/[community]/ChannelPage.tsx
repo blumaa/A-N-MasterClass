@@ -35,7 +35,7 @@ export async function ChannelPage({ space, community, channelId }: { space: stri
   return (
     <CommunityFrame
       community={page.community}
-      channels={page.channels}
+      sections={page.sections}
       activeId={page.channel.id}
       signedIn={signedIn}
       live={[liveTopic.channel(page.channel.id)]}
