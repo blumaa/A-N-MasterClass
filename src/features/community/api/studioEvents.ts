@@ -8,7 +8,7 @@ import { ConstraintError } from '@/lib/data/errors';
 import type { ChallengePatch, MeetupPatch, NewChallenge, NewMeetup, Repo } from '@/lib/data/repo';
 import type { AccessGroup, Challenge, Channel, Meetup } from '@/lib/data/types';
 import { meetupSessions, runOccurrenceCommand, type OccurrenceCommand, type StudioSession } from './meetupSessions';
-import { editable, hubCommunity, isOwnSpaceGroup } from './studio';
+import { editable, isOwnSpaceGroup } from './studio';
 
 type MeetupRow = Meetup & { rsvpCount: number };
 
@@ -41,23 +41,6 @@ export async function studioEvents(repo: Repo, viewer: Viewer, communityId: stri
     channels,
     challenges: challenges.map((c, i) => ({ ...c, entryCount: entries[i].length })),
     meetups: meetupRows,
-  };
-}
-
-export type StudioClubEvents = { communityId: string; groupId: string; channels: Channel[]; meetups: MeetupRow[] };
-
-/** Discover side of one club of the viewer's space: its channel and meetings. */
-export async function studioClubEvents(repo: Repo, viewer: Viewer, clubId: string): Promise<StudioClubEvents | null> {
-  if (!viewerCan(viewer, 'products.edit')) return null;
-  const hub = await hubCommunity(repo);
-  const group = hub && (await repo.accessGroups(hub.id)).find((g) => g.clubId === clubId && g.spaceId === viewer.space.id);
-  if (!hub || !group) return null;
-  const [channels, meetups] = await Promise.all([repo.channels(hub.id), repo.meetups(hub.id)]);
-  return {
-    communityId: hub.id,
-    groupId: group.id,
-    channels: channels.filter((c) => c.accessGroupId === group.id),
-    meetups: await withRsvps(repo, meetups.filter((m) => m.accessGroupId === group.id)),
   };
 }
 

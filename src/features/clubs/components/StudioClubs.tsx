@@ -1,13 +1,15 @@
-// Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club:
-// details, draft notice, link to its automatic Discover channel, meetings (children: community feature, composed by the page), members, delete.
-import type { ReactNode } from 'react';
+// Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club in
+// tabs: ClubHead (title, draft notice, link to its automatic group) over Meetings (community feature,
+// composed by the page), ClubMembers and ClubSettings.
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
+import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ButtonLink, LinkRow } from '@/components/ui/links';
 import { EmptyState, Field, Heading, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
-import type { ClubPerson, ClubSummary, StudioClub } from '../api/studio';
-import { studioClubHref, studioClubsHref } from '../paths';
+import type { Product } from '@/lib/data/types';
+import type { ClubPerson, ClubSummary } from '../api/studio';
+import { studioClubHref, studioClubMembersHref, studioClubsHref, studioClubSettingsHref } from '../paths';
 import { ClubForm } from './forms';
 
 const memberLabel = (n: number): string => (n === 1 ? '1 member' : `${n} members`);
@@ -47,7 +49,7 @@ export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
   );
 }
 
-function Members({ clubId, members, locale }: { clubId: string; members: ClubPerson[]; locale: string }) {
+export function ClubMembers({ clubId, members, locale }: { clubId: string; members: ClubPerson[]; locale: string }) {
   if (members.length === 0) return <EmptyState title="Nobody joined yet" description="People join a published club for free." />;
   return (
     <ListGroup aria-label="Members">
@@ -72,11 +74,10 @@ function Members({ clubId, members, locale }: { clubId: string; members: ClubPer
   );
 }
 
-type EditorProps = StudioClub & { imageSrc: ImageSrc; locale: string; /** The club's channel; null once staff deleted it. */ channelHref: string | null; children: ReactNode };
-
-export function ClubEditor({ club, members, imageSrc, locale, channelHref, children }: EditorProps) {
+/** `channelHref`: the club's group; null once staff deleted it. */
+export function ClubHead({ club, channelHref }: { club: Product; channelHref: string | null }) {
   return (
-    <Stack gap="loose">
+    <Stack gap="base">
       <PageHeader
         title={club.title}
         crumbs={[{ label: 'Clubs', href: studioClubsHref }]}
@@ -101,16 +102,24 @@ export function ClubEditor({ club, members, imageSrc, locale, channelHref, child
           />
         </Stack>
       ) : null}
+      <SectionTabs
+        label="Club"
+        tabs={[
+          { href: studioClubHref(club.id), label: 'Meetings' },
+          { href: studioClubMembersHref(club.id), label: 'Members' },
+          { href: studioClubSettingsHref(club.id), label: 'Settings' },
+        ]}
+      />
+    </Stack>
+  );
+}
+
+export function ClubSettings({ club, imageSrc }: { club: Product; imageSrc: ImageSrc }) {
+  return (
+    <Stack gap="loose">
       <ClubForm fields={{ op: 'updateProduct', productId: club.id }} submit="Save details">
         <ProductFields product={club} imageSrc={imageSrc} />
       </ClubForm>
-      {children}
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          Members
-        </Heading>
-        <Members clubId={club.id} members={members} locale={locale} />
-      </Stack>
       <ClubForm
         inline
         variant="danger"

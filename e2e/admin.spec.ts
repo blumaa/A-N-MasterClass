@@ -150,29 +150,44 @@ test('team: invite, change role, remove', async ({ page }) => {
   await expect(row).toHaveCount(0);
 });
 
+/** Adds "Chapter 1" on 7 January 2030 from the club's calendar. */
+async function addMeeting(page: Page, { repeat }: { repeat?: string } = {}) {
+  await page.goto(`${new URL(page.url()).pathname}?month=2030-01`);
+  await page.getByRole('link', { name: 'Add meeting, January 7, 2030' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New meeting' });
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
+  await dialog.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
+  if (repeat) await dialog.getByLabel('Repeat', { exact: true }).selectOption(repeat);
+  await dialog.getByRole('button', { name: 'Add meeting' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'January 2030' }).getByRole('link', { name: /Chapter 1/ }).first()).toBeVisible();
+}
+
 test('club: create, publish, meetings, delete', async ({ page }) => {
   const title = unique('Club');
   await page.goto('/studio/clubs');
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   await page.getByRole('button', { name: 'Create club' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText('Nobody joined yet')).toBeVisible();
-
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
 
-  const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
-  await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
-  await add.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
-  await add.getByLabel('Starts').fill('2030-01-07T18:00');
-  await add.getByLabel('Ends', { exact: true }).fill('2030-01-07T19:00');
-  await add.getByLabel('Repeat', { exact: true }).selectOption('weekly');
-  await add.getByRole('button', { name: 'Add meeting' }).click();
-  await page.getByRole('list', { name: 'Meetings' }).getByRole('link', { name: 'Events in this series' }).click();
-  await expect(page).toHaveURL(/\/studio\/clubs\/[^/]+\/meetings\/[^/]+$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Chapter 1' })).toBeVisible();
-  await page.goBack();
+  // Calendar: a day adds a meeting, a meeting opens to change it.
+  await addMeeting(page, { repeat: 'weekly' });
+  const calendar = page.getByRole('table', { name: 'January 2030' });
+  await expect(calendar.getByRole('link', { name: /Chapter 1/ })).toHaveCount(4);
+  await calendar.getByRole('link', { name: /Chapter 1/ }).nth(1).click();
+  const edit = page.getByRole('dialog', { name: 'Edit meeting' });
+  await edit.getByRole('textbox', { name: 'Title' }).fill('Chapter 2');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(calendar.getByRole('link', { name: /Chapter 2/ })).toHaveCount(1);
+  await expect(calendar.getByRole('link', { name: /Chapter 1/ })).toHaveCount(3);
 
+  const tabs = page.getByRole('navigation', { name: 'Club', exact: true });
+  await tabs.getByRole('link', { name: 'Members' }).click();
+  await expect(page.getByText('Nobody joined yet')).toBeVisible();
+  await tabs.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Delete club' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete club' }).click();
   await expect(page).toHaveURL(/\/studio\/clubs$/);
@@ -186,13 +201,7 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Create club' }).click();
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
-  const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
-  await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
-  await add.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
-  await add.getByLabel('Starts').fill('2030-01-07T18:00');
-  await add.getByLabel('Ends', { exact: true }).fill('2030-01-07T19:00');
-  await add.getByRole('button', { name: 'Add meeting' }).click();
-  await expect(page.getByRole('list', { name: 'Meetings' })).toBeVisible();
+  await addMeeting(page);
 
   const context = await browser.newContext();
   const member = await context.newPage();

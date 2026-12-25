@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/lib/data/types';
-import { ClubEditor, ClubList } from './StudioClubs';
+import { ClubHead, ClubList, ClubMembers, ClubSettings } from './StudioClubs';
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/studio/clubs/c1/members', useRouter: () => ({}) }));
 vi.mock('../actions', () => ({ editClubsAction: vi.fn() }));
 vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
 
@@ -24,50 +25,57 @@ describe('ClubList', () => {
   });
 });
 
-describe('ClubEditor', () => {
-  const editor = (members: { profileId: string; name: string; joinedAt: Date }[], over: Partial<Product> = {}, channelHref: string | null = '/open-community?next=x') =>
-    render(
-      <ClubEditor club={{ ...club, ...over }} channelHref={channelHref} members={members} imageSrc={String} locale="en">
-        <p>Meetings here</p>
-      </ClubEditor>,
-    );
-
-  it('edits details, lists members and offers delete', () => {
-    editor([{ profileId: 'p1', name: 'Robin', joinedAt: new Date('2026-12-20T12:00:00Z') }]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Book club')).toBeInTheDocument();
-    const members = within(screen.getByRole('list', { name: 'Members' }));
-    expect(members.getByText('Robin')).toBeInTheDocument();
-    expect(members.getByRole('button', { name: 'Remove Robin' })).toBeInTheDocument();
-    expect(screen.getByText('Meetings here')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
-  });
+describe('ClubHead', () => {
+  const head = (over: Partial<Product> = {}, channelHref: string | null = '/open-community?next=x') =>
+    render(<ClubHead club={{ ...club, ...over }} channelHref={channelHref} />);
 
   it('draft: says members cannot see it and offers Publish', () => {
-    editor([]);
+    head();
+    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeInTheDocument();
     expect(screen.getByText(/Only staff see this club/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish club' })).toBeInTheDocument();
   });
 
   it('published: no draft notice', () => {
-    editor([], { status: 'published' });
+    head({ status: 'published' });
     expect(screen.queryByText(/Only staff see this club/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publish club' })).toBeNull();
   });
 
-  it('links to the automatic channel, no channel form', () => {
-    editor([]);
-    expect(screen.getByRole('link', { name: 'Open club group' })).toHaveAttribute('href', '/open-community?next=x');
-    expect(screen.queryByLabelText('Group title')).toBeNull();
+  it('has a tab per page, the open one current', () => {
+    head();
+    const tabs = within(screen.getByRole('navigation', { name: 'Club' }));
+    expect(tabs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/studio/clubs/c1', '/studio/clubs/c1/members', '/studio/clubs/c1/settings']);
+    expect(tabs.getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('no channel link once staff deleted the channel', () => {
-    editor([], {}, null);
+  it('links to the automatic group; none once staff deleted it', () => {
+    head();
+    expect(screen.getByRole('link', { name: 'Open club group' })).toHaveAttribute('href', '/open-community?next=x');
+    cleanup();
+    head({}, null);
     expect(screen.queryByRole('link', { name: 'Open club group' })).toBeNull();
+  });
+});
+
+describe('ClubMembers', () => {
+  it('lists members with remove', () => {
+    render(<ClubMembers clubId="c1" members={[{ profileId: 'p1', name: 'Robin', joinedAt: new Date('2026-12-20T12:00:00Z') }]} locale="en" />);
+    const members = within(screen.getByRole('list', { name: 'Members' }));
+    expect(members.getByText('Robin')).toBeInTheDocument();
+    expect(members.getByRole('button', { name: 'Remove Robin' })).toBeInTheDocument();
   });
 
   it('says when nobody joined', () => {
-    editor([]);
+    render(<ClubMembers clubId="c1" members={[]} locale="en" />);
     expect(screen.getByText('Nobody joined yet')).toBeInTheDocument();
+  });
+});
+
+describe('ClubSettings', () => {
+  it('edits details and offers delete', () => {
+    render(<ClubSettings club={club} imageSrc={String} />);
+    expect(screen.getByDisplayValue('Book club')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
   });
 });

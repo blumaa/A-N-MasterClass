@@ -1,6 +1,6 @@
 // Student journeys: space page, lesson progress, comment, community post.
 import { expect, test } from '@playwright/test';
-import { signInAs, unique, WHO } from './fixtures';
+import { send, signInAs, unique, WHO } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await signInAs(page, WHO.student);
@@ -19,8 +19,7 @@ test('space page opens a lesson @mobile', async ({ page }) => {
 test('comment on a step', async ({ page }) => {
   await page.goto('/programs/shibari-101/step-intro');
   const text = unique('Step comment');
-  await page.getByRole('combobox', { name: 'Write a comment' }).fill(text);
-  await page.getByRole('button', { name: 'Comment', exact: true }).click();
+  await send(page, { box: 'Write a comment', text: text, button: 'Comment' });
   await expect(page.getByRole('region', { name: 'Comments' }).getByText(text)).toBeVisible();
 });
 
@@ -34,8 +33,7 @@ test('Complete & Continue marks progress and moves on', async ({ page }) => {
 test('post in community @mobile', async ({ page }) => {
   await page.goto('/community/community');
   const text = unique('Community post');
-  await page.getByRole('combobox', { name: 'Write in General' }).fill(text);
-  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await send(page, { box: 'Write in General', text: text, button: 'Post' });
   await expect(page.getByText(text)).toBeVisible();
 });
 

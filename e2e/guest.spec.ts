@@ -1,6 +1,6 @@
 // Guest journeys (signed out): public site, free checkout, claim link. Plus role gating for staff.
 import { expect, test, type Browser } from '@playwright/test';
-import { signInAs, unique, WHO } from './fixtures';
+import { send, signInAs, unique, WHO } from './fixtures';
 
 /** Owner makes a published free offer with one product; returns its checkout path. */
 async function publishedFreeOffer(browser: Browser): Promise<string> {
@@ -84,8 +84,7 @@ test('a visitor reads a public group: first names, an invitation to join, no pri
   const writer = await (await browser.newContext()).newPage();
   await signInAs(writer, WHO.student);
   await writer.goto('/open-community');
-  await writer.getByRole('combobox', { name: 'Write in General' }).fill(text);
-  await writer.getByRole('button', { name: 'Post', exact: true }).click();
+  await send(writer, { box: 'Write in General', text: text, button: 'Post' });
   await expect(writer.getByText(text)).toBeVisible();
   await writer.context().close();
 
