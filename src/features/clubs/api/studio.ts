@@ -1,20 +1,31 @@
 // Studio side of clubs (G32): club products and who joined. Gate: products.edit (G15).
 // The club's Discover group and channel come and go with the product (DB triggers).
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
+import { cheapestOffers } from '@/lib/commerce/cheapestOffers';
+import { FREE_LABEL, priceTermsLabel } from '@/lib/commerce/recurring';
 import type { CommandResult } from '@/lib/data/commandResult';
-import { ConstraintError } from '@/lib/data/errors';
+import { CLUB_IN_USE, ConstraintError } from '@/lib/data/errors';
 import { spaceOrHubNames, UNKNOWN_NAME } from '@/lib/data/names';
 import type { ProductPatch, Repo } from '@/lib/data/repo';
 import type { Product } from '@/lib/data/types';
 
-export type ClubSummary = { club: Product; memberCount: number };
+/** price: "Free", or the cheapest published offer that sells it. */
+export type ClubSummary = { club: Product; memberCount: number; price: string };
 export type ClubPerson = { profileId: string; name: string; joinedAt: Date };
 export type StudioClub = { club: Product; members: ClubPerson[] };
 
 export async function studioClubs(repo: Repo, viewer: Viewer): Promise<ClubSummary[] | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
-  const clubs = (await repo.products(viewer.space.id)).filter((p) => p.kind === 'club');
-  return Promise.all(clubs.map(async (club) => ({ club, memberCount: (await repo.clubMembers(club.id)).length })));
+  const [products, offers] = await Promise.all([repo.products(viewer.space.id), cheapestOffers(repo, viewer.space.id)]);
+  return Promise.all(
+    products
+      .filter((p) => p.kind === 'club')
+      .map(async (club) => {
+        const offer = offers.get(club.id);
+        const price = offer ? priceTermsLabel(offer, viewer.space.locale) : FREE_LABEL;
+        return { club, price, memberCount: (await repo.clubMembers(club.id)).length };
+      }),
+  );
 }
 
 /** The club when it belongs to the space, else null. */
@@ -50,6 +61,9 @@ async function run(repo: Repo, spaceId: string, c: ClubCommand): Promise<string 
   }
 }
 
+const constraintMessage = (e: ConstraintError): string =>
+  e.message === CLUB_IN_USE ? 'This club is in an offer, or someone has paid access to it. Unpublish it instead.' : e.message;
+
 export async function editClubs(repo: Repo, viewer: Viewer, c: ClubCommand): Promise<CommandResult> {
   if (!viewer.profile || !viewerCan(viewer, 'products.edit')) return { ok: false, error: 'forbidden' };
   const spaceId = viewer.space.id;
@@ -58,7 +72,7 @@ export async function editClubs(repo: Repo, viewer: Viewer, c: ClubCommand): Pro
     const id = await run(repo, spaceId, c);
     return id === undefined ? { ok: true } : { ok: true, id };
   } catch (e) {
-    if (e instanceof ConstraintError) return { ok: false, error: 'invalid', message: e.message };
+    if (e instanceof ConstraintError) return { ok: false, error: 'invalid', message: constraintMessage(e) };
     throw e;
   }
 }

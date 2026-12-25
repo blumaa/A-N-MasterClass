@@ -444,7 +444,15 @@ export type Channel = {
 };
 
 /** Someone who joined a club (G32), with the emails they want from it. */
-export type ClubMember = { clubId: string; profileId: string; joinedAt: Date; emailReminders: boolean; emailMessages: boolean };
+export type ClubMember = {
+  clubId: string;
+  profileId: string;
+  joinedAt: Date;
+  emailReminders: boolean;
+  emailMessages: boolean;
+  /** Joined through a grant (paid club, G44): counts only while a grant is active. */
+  byGrant: boolean;
+};
 export type ClubEmailChoices = Pick<ClubMember, 'emailReminders' | 'emailMessages'>;
 
 /** An email staff sent to the members of a club. Counts stay null until the sending has ended. */

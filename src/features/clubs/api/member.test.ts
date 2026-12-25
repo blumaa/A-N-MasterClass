@@ -61,6 +61,13 @@ describe('clubMembership', () => {
     expect((await clubBySlug(repo, await as(null), 'book-club'))?.emails).toBeNull();
   });
 
+  it('a paid club is bought, not joined (G44)', async () => {
+    const offer = await repo.createOffer({ spaceId: SEED_IDS.natasha, slug: 'o', title: 'O', priceCents: 100, currency: 'EUR' });
+    await repo.setOfferItems(offer.id, [{ productId: clubId, accessGroupId: null }]);
+    await repo.updateOffer(offer.id, { status: 'published' });
+    expect(await run('join')).toEqual({ ok: false, error: 'invalid', message: 'This club is paid. Buy it to join.' });
+  });
+
   it('refuses visitors, other spaces and drafts', async () => {
     expect(await run('join', null)).toEqual({ ok: false, error: 'forbidden' });
     expect(await run('join', SEED_IDS.student, 'alexander')).toEqual({ ok: false, error: 'not_found' });

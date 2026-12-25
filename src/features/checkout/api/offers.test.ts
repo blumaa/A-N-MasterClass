@@ -53,16 +53,12 @@ describe('studioOffer', () => {
     expect(detail?.products.map((p) => p.id)).not.toContain(SEED_IDS.community);
   });
 
-  it('leaves clubs out, and refuses one: free to join (G32)', async () => {
+  it('sells a club (G44)', async () => {
     const club = await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'club', slug: 'book-club', title: 'Book club' });
     const id = await created();
-    expect((await studioOffer(repo, await owner(), id))?.products.map((p) => p.id)).not.toContain(club.id);
+    expect((await studioOffer(repo, await owner(), id))?.products.map((p) => p.id)).toContain(club.id);
     const items = [{ productId: club.id, accessGroupId: null }];
-    expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toEqual({
-      ok: false,
-      error: 'invalid',
-      message: 'Clubs are free to join. Pick programs or coaching.',
-    });
+    expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toMatchObject({ ok: true });
   });
 
   it('hides an offer of another space', async () => {
@@ -153,7 +149,7 @@ describe('editOffers', () => {
     expect(await editOffers(repo, await owner(), { op: 'setProducts', offerId: id, items })).toEqual({
       ok: false,
       error: 'invalid',
-      message: 'Communities come free with any purchase in this site. Pick programs or coaching.',
+      message: 'Communities come free with any purchase in this site. Pick programs, coaching or clubs.',
     });
   });
 

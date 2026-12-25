@@ -11,7 +11,7 @@ import { createFakeContentRepo } from './fakeContentRepo';
 import { byPosition, must, nextPosition, type Positioned } from './rows';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
 import { createFakeChatRepo, DEFAULT_GROUP_TITLE } from './fakeChatRepo';
-import { clubTriggers, createFakeClubRepo } from './fakeClubRepo';
+import { clubTriggers, createFakeClubRepo, grantJoinsClub } from './fakeClubRepo';
 import { createFakeCommerceRepo } from './fakeCommerceRepo';
 import { createFakeCouponRepo } from './fakeCouponRepo';
 import { createFakeSubscriptionRepo } from './fakeSubscriptionRepo';
@@ -245,11 +245,15 @@ export function createFakeRepo(db: Db): FakeRepo {
         expiresAt: null,
       };
       db.grants.push(row);
+      grantJoinsClub(db, row, false);
       return row;
     },
     grantsForSubscription: async (subscriptionId) => db.grants.filter((g) => g.subscriptionId === subscriptionId),
     async setGrantExpiry(gid, expiresAt) {
-      must(db.grants.find((g) => g.id === gid), 'grant').expiresAt = expiresAt;
+      const grant = must(db.grants.find((g) => g.id === gid), 'grant');
+      const wasActive = grantIsActive(grant, new Date());
+      grant.expiresAt = expiresAt;
+      grantJoinsClub(db, grant, wasActive);
     },
     async revokeGrant(gid) {
       must(db.grants.find((g) => g.id === gid), 'grant').status = 'revoked';

@@ -6,14 +6,14 @@ test.beforeEach(async ({ page }) => {
   await signInAs(page, WHO.owner);
 });
 
-async function createOffer(page: Page): Promise<string> {
+async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Promise<string> {
   const title = unique('Offer');
   await page.goto('/studio/offers');
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   await page.getByRole('textbox', { name: 'Price' }).fill('0');
   await page.getByRole('button', { name: 'Create offer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Pattern Pack (Program)' }).check();
+  await page.getByRole('checkbox', { name: product }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
   await expectSaved(page);
   return title;
@@ -192,6 +192,34 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete club' }).click();
   await expect(page).toHaveURL(/\/studio\/clubs$/);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
+});
+
+test('club: paid, joined by buying', async ({ page, browser }) => {
+  const title = unique('Paid club');
+  await page.goto('/studio/clubs');
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('button', { name: 'Create club' }).click();
+  await page.getByRole('button', { name: 'Publish club' }).click();
+  await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
+  await createOffer(page, `${title} (Club)`);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeHidden();
+
+  const member = await (await browser.newContext()).newPage();
+  await signInAs(member, WHO.student);
+  await member.goto(new URL('/', page.url()).href);
+  await member.getByRole('region', { name: 'Also available' }).getByRole('link', { name: title }).click();
+  await expect(member.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(member.getByRole('button', { name: 'Join club' })).toHaveCount(0);
+  const clubPage = member.url();
+  await member.locator('a[href*="/checkout/"]').first().click();
+  await member.getByRole('checkbox', { name: /right of withdrawal/ }).check();
+  await member.getByRole('button', { name: 'Get access' }).click();
+  await expect(member.getByRole('heading', { level: 1, name: 'Thank you!' })).toBeVisible();
+  await member.getByRole('link', { name: 'Open what you bought' }).click();
+  await expect(member).toHaveURL(clubPage);
+  await expect(member.getByRole('button', { name: 'Leave club' })).toBeVisible();
+  await member.context().close();
 });
 
 test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {

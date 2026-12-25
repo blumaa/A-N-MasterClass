@@ -1,9 +1,10 @@
-// Clubs part of the fake repo (G32). Same rules as supabase/migrations/*_clubs.sql.
+// Clubs part of the fake repo (G32, G44). Same rules as supabase/migrations/*_clubs.sql.
 import { isHubSpace } from '@/config/platform';
 import { occurrenceOf } from '@/lib/calendar/recurrence';
-import { CLUB_NEEDS_HUB, CLUB_NOT_OPEN, ConstraintError } from '../errors';
+import { CLUB_IN_USE, CLUB_NEEDS_HUB, CLUB_NOT_OPEN, CLUB_PAID, ConstraintError } from '../errors';
+import { grantIsActive } from '../grants';
 import type { Repo } from '../repo';
-import { ALL_GROUP_FEATURES, type AccessGroup, type ClubEmail, type ClubMember, type Product } from '../types';
+import { ALL_GROUP_FEATURES, type AccessGroup, type ClubEmail, type ClubMember, type Grant, type Product } from '../types';
 import type { Db } from './db';
 
 type ClubRepo = Pick<
@@ -12,6 +13,7 @@ type ClubRepo = Pick<
   | 'clubsJoined'
   | 'joinClub'
   | 'leaveClub'
+  | 'dropEndedClubMembers'
   | 'deleteClub'
   | 'setClubEmails'
   | 'clubEmails'
@@ -55,8 +57,34 @@ export function clubTriggers(db: Db, id: (prefix: string) => string, hub: HubCon
   };
 }
 
+const isRow = (clubId: string, profileId: string) => (m: ClubMember) => m.clubId === clubId && m.profileId === profileId;
+
+const holds = (db: Db, productId: string, profileId: string): boolean =>
+  db.grants.some((g) => g.productId === productId && g.profileId === profileId && grantIsActive(g, new Date()));
+
+/** SQL: view active_club_members. */
+const counts = (db: Db) => (m: ClubMember): boolean => !m.byGrant || holds(db, m.clubId, m.profileId);
+
+const newMember = (clubId: string, profileId: string, byGrant: boolean): ClubMember => ({
+  clubId,
+  profileId,
+  joinedAt: new Date(),
+  emailReminders: true,
+  emailMessages: true,
+  byGrant,
+});
+
+/** SQL: trigger grants_join_club. wasActive: before this change; a renewal in time changes nothing. */
+export function grantJoinsClub(db: Db, grant: Grant, wasActive: boolean): void {
+  const { productId, profileId } = grant;
+  if (wasActive || !grantIsActive(grant, new Date()) || db.products.find((p) => p.id === productId)?.kind !== 'club') return;
+  if (!db.clubMembers.some(isRow(productId, profileId))) db.clubMembers.push(newMember(productId, profileId, true));
+}
+
 export function createFakeClubRepo(db: Db, id: (prefix: string) => string, hub: HubContent): ClubRepo {
-  const isRow = (clubId: string, profileId: string) => (m: ClubMember) => m.clubId === clubId && m.profileId === profileId;
+  /** SQL: club_is_sold. */
+  const isSold = (clubId: string) =>
+    db.offerProducts.some((op) => op.productId === clubId && db.offers.some((o) => o.id === op.offerId && o.status === 'published'));
   /** SQL: trigger club_members_left. RSVPs to dates not over yet go; past ones stay as history. */
   const dropRsvps = (clubId: string, profileId: string, now: Date) => {
     const group = db.accessGroups.find((g) => g.clubId === clubId);
@@ -68,22 +96,37 @@ export function createFakeClubRepo(db: Db, id: (prefix: string) => string, hub: 
       return !o || o.endsAt < now;
     });
   };
+  const drop = (clubId: string, profileId: string) => {
+    const mine = isRow(clubId, profileId);
+    db.clubMembers = db.clubMembers.filter((m) => !mine(m));
+    db.clubRemindersSent = db.clubRemindersSent.filter((r) => !(r.clubId === clubId && r.profileId === profileId));
+    dropRsvps(clubId, profileId, new Date());
+  };
   return {
-    clubMembers: async (clubId) => db.clubMembers.filter((m) => m.clubId === clubId).toSorted(byJoined),
-    clubsJoined: async (profileId) => db.clubMembers.filter((m) => m.profileId === profileId).toSorted(byJoined),
+    clubMembers: async (clubId) => db.clubMembers.filter((m) => m.clubId === clubId && counts(db)(m)).toSorted(byJoined),
+    clubsJoined: async (profileId) => db.clubMembers.filter((m) => m.profileId === profileId && counts(db)(m)).toSorted(byJoined),
     async joinClub(clubId, profileId) {
       const club = db.products.find((p) => p.id === clubId);
       if (club?.kind !== 'club' || club.status !== 'published') throw new ConstraintError(CLUB_NOT_OPEN);
-      if (!db.clubMembers.some(isRow(clubId, profileId))) db.clubMembers.push({ clubId, profileId, joinedAt: new Date(), emailReminders: true, emailMessages: true });
+      const sold = isSold(clubId);
+      if (sold && !holds(db, clubId, profileId)) throw new ConstraintError(CLUB_PAID);
+      const row = db.clubMembers.find(isRow(clubId, profileId));
+      if (row && counts(db)(row)) return;
+      if (row) drop(clubId, profileId);
+      db.clubMembers.push(newMember(clubId, profileId, sold));
     },
     async leaveClub(clubId, profileId) {
-      const mine = isRow(clubId, profileId);
-      db.clubMembers = db.clubMembers.filter((m) => !mine(m));
-      db.clubRemindersSent = db.clubRemindersSent.filter((r) => !(r.clubId === clubId && r.profileId === profileId));
-      dropRsvps(clubId, profileId, new Date());
+      drop(clubId, profileId);
+    },
+    async dropEndedClubMembers() {
+      const ended = db.clubMembers.filter((m) => !counts(db)(m));
+      for (const m of ended) drop(m.clubId, m.profileId);
+      return ended.length;
     },
     async deleteClub(clubId) {
       if (db.products.find((p) => p.id === clubId)?.kind !== 'club') return;
+      const held = db.grants.some((g) => g.productId === clubId && grantIsActive(g, new Date()));
+      if (held || db.offerProducts.some((op) => op.productId === clubId)) throw new ConstraintError(CLUB_IN_USE);
       const group = db.accessGroups.find((g) => g.clubId === clubId);
       const inGroup = (row: { accessGroupId: string | null }) => row.accessGroupId === group?.id;
       for (const m of db.meetups.filter(inGroup)) await hub.deleteMeetup(m.id);

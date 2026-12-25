@@ -21,12 +21,12 @@ export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
         <EmptyState title="No clubs yet" description="Create your first club below." />
       ) : (
         <ListGroup aria-label="Clubs">
-          {clubs.map(({ club, memberCount }) => (
+          {clubs.map(({ club, memberCount, price }) => (
             <LinkRow
               key={club.id}
               href={studioClubHref(club.id)}
               title={club.title}
-              description={memberLabel(memberCount)}
+              description={`${price} · ${memberLabel(memberCount)}`}
               trailing={<PublishStatusBadge status={club.status} />}
             />
           ))}
@@ -36,6 +36,9 @@ export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
         <Heading level={2} variant="subtitle">
           New club
         </Heading>
+        <Text variant="note" tone="muted">
+          A club is free to join. To charge for it, put it in an offer under Sales.
+        </Text>
         <ClubForm fields={{ op: 'createClub' }} submit="Create club" done="Created">
           <Field label="Title">
             <Input name="title" required />
@@ -50,7 +53,7 @@ export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
 }
 
 export function ClubMembers({ clubId, members, locale }: { clubId: string; members: ClubPerson[]; locale: string }) {
-  if (members.length === 0) return <EmptyState title="Nobody joined yet" description="People join a published club for free." />;
+  if (members.length === 0) return <EmptyState title="Nobody joined yet" description="People join a published club on its page. If it is in an offer, they buy it first." />;
   return (
     <ListGroup aria-label="Members">
       {members.map((m) => (
@@ -64,7 +67,7 @@ export function ClubMembers({ clubId, members, locale }: { clubId: string; membe
               variant="ghost"
               submit={`Remove ${m.name}`}
               done="Removed"
-              confirm={{ title: `Remove ${m.name}?`, description: 'They can join again.' }}
+              confirm={{ title: `Remove ${m.name}?`, description: 'They can join again. A paid subscription goes on until they cancel it in Settings, Billing.' }}
               fields={{ op: 'removeMember', productId: clubId, profileId: m.profileId }}
             />
           }

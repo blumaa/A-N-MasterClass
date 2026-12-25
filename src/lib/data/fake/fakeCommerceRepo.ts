@@ -11,7 +11,6 @@ import { MAX_PRICE_CENTS } from '@/lib/commerce/money';
 import { recurringTermsError } from '@/lib/commerce/recurring';
 import { SLUG_PATTERN } from '@/lib/tenancy/slug';
 import {
-  CLUB_NOT_SOLD,
   COMMUNITY_NOT_SOLD,
   ConstraintError,
   OFFER_HAS_SUBSCRIPTIONS,
@@ -142,7 +141,6 @@ export function createFakeCommerceRepo(db: Db, id: (prefix: string) => string): 
         const product = db.products.find((p) => p.id === item.productId);
         if (!product || product.spaceId !== row.spaceId) throw new ConstraintError('product not in offer space');
         if (product.kind === 'community') throw new ConstraintError(COMMUNITY_NOT_SOLD);
-        if (product.kind === 'club') throw new ConstraintError(CLUB_NOT_SOLD);
         if (item.accessGroupId !== null && db.accessGroups.find((g) => g.id === item.accessGroupId)?.communityId !== product.id) {
           throw new ConstraintError('access group must belong to its community');
         }

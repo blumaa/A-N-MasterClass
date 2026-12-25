@@ -1,8 +1,10 @@
 // Supabase Repo: clubs (G32). Semantics mirror src/lib/data/fake/fakeClubRepo.ts; rules live in
-// *_clubs.sql (club_members policies, club_members_published, group and channel triggers).
+// *_clubs.sql (club_members policies, club_members_published, group and channel triggers). Members are
+// read from active_club_members, never from the table: an ended paid membership (G44) stays there a while.
+import { CLUB_PAID, ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import type { ClubEmail, ClubMember } from '@/lib/data/types';
-import { check, toDate, unwrap, type RepoCtx, type Row } from './context';
+import { check, present, toDate, unwrap, type RepoCtx, type Row, type ViewRow } from './context';
 
 export type ClubRepo = Pick<
   Repo,
@@ -10,6 +12,7 @@ export type ClubRepo = Pick<
   | 'clubsJoined'
   | 'joinClub'
   | 'leaveClub'
+  | 'dropEndedClubMembers'
   | 'deleteClub'
   | 'setClubEmails'
   | 'clubEmails'
@@ -18,12 +21,16 @@ export type ClubRepo = Pick<
   | 'claimClubReminders'
 >;
 
-const toClubMember = (r: Row<'club_members'>): ClubMember => ({
-  clubId: r.club_id,
-  profileId: r.profile_id,
-  joinedAt: toDate(r.joined_at),
-  emailReminders: r.email_reminders,
-  emailMessages: r.email_messages,
+/** Postgres: insufficient_privilege, here the policy club_members_join. */
+const REFUSED = '42501';
+
+const toClubMember = (r: ViewRow<'active_club_members'>): ClubMember => ({
+  clubId: present(r.club_id, 'club_id'),
+  profileId: present(r.profile_id, 'profile_id'),
+  joinedAt: toDate(present(r.joined_at, 'joined_at')),
+  emailReminders: present(r.email_reminders, 'email_reminders'),
+  emailMessages: present(r.email_messages, 'email_messages'),
+  byGrant: present(r.by_grant, 'by_grant'),
 });
 
 const toClubEmail = (r: Row<'club_emails'>): ClubEmail => ({
@@ -39,16 +46,21 @@ const toClubEmail = (r: Row<'club_emails'>): ClubEmail => ({
 
 export function createClubRepo({ db }: RepoCtx): ClubRepo {
   const rows = async (column: 'club_id' | 'profile_id', value: string) =>
-    unwrap(await (await db()).from('club_members').select('*').eq(column, value).order('joined_at')).map(toClubMember);
+    unwrap(await (await db()).from('active_club_members').select('*').eq(column, value).order('joined_at')).map(toClubMember);
   return {
     clubMembers: (clubId) => rows('club_id', clubId),
     clubsJoined: (profileId) => rows('profile_id', profileId),
     async joinClub(clubId, profileId) {
       const row = { club_id: clubId, profile_id: profileId };
-      check(await (await db()).from('club_members').upsert(row, { onConflict: 'club_id,profile_id', ignoreDuplicates: true }));
+      const result = await (await db()).from('club_members').upsert(row, { onConflict: 'club_id,profile_id', ignoreDuplicates: true });
+      if (result.error?.code === REFUSED) throw new ConstraintError(CLUB_PAID);
+      check(result);
     },
     async leaveClub(clubId, profileId) {
       check(await (await db()).from('club_members').delete().eq('club_id', clubId).eq('profile_id', profileId));
+    },
+    async dropEndedClubMembers() {
+      return unwrap(await (await db()).rpc('drop_ended_club_members'));
     },
     // Group, channels and meetings go with it (access_groups_drop_content).
     async deleteClub(id) {

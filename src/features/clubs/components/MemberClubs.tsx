@@ -50,13 +50,15 @@ export function ClubEmailSettings({ clubId, emails }: { clubId: string; emails: 
 
 type HeadProps = ClubCard & {
   signedIn: boolean;
+  /** Still to be bought: the page shows the Buy button (G44). */
+  paid: boolean;
   /** Free account, then back to this club. */
   joinHref: string;
   /** Into the club's Discover channel; null when out of reach or deleted. */
   channelHref: string | null;
 };
 
-export function ClubHead({ club, joined, signedIn, joinHref, channelHref }: HeadProps) {
+export function ClubHead({ club, joined, signedIn, paid, joinHref, channelHref }: HeadProps) {
   const membership = { clubId: club.id };
   return (
     <Stack gap="base">
@@ -77,13 +79,13 @@ export function ClubHead({ club, joined, signedIn, joinHref, channelHref }: Head
         ) : null}
         {signedIn ? null : (
           <>
-            <ButtonLink href={joinHref}>Join free</ButtonLink>
+            {paid ? null : <ButtonLink href={joinHref}>Join free</ButtonLink>}
             <ButtonLink href={signInFor(clubHref(club.slug))} variant="secondary">
               Sign in
             </ButtonLink>
           </>
         )}
-        {signedIn && !joined ? (
+        {signedIn && !joined && !paid ? (
           <ActionForm action={clubMembershipAction} inline fields={{ op: 'join', ...membership }} submit="Join club" variant="primary" done="You joined" />
         ) : null}
         {signedIn && joined ? (
@@ -96,7 +98,7 @@ export function ClubHead({ club, joined, signedIn, joinHref, channelHref }: Head
             done="You left"
             confirm={{
               title: `Leave ${club.title}?`,
-              description: 'You lose the club group and your coming RSVPs. You can join again any time.',
+              description: 'You lose the club group and your coming RSVPs. You can join again. A paid subscription goes on until you cancel it in Settings, Billing.',
               tone: 'warning',
             }}
           />

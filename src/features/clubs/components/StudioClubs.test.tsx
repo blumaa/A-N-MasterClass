@@ -10,12 +10,12 @@ vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: v
 const club = { id: 'c1', slug: 'book-club', title: 'Book club', subtitle: null, status: 'draft', coverPath: null } as Product;
 
 describe('ClubList', () => {
-  it('links each club to its page with status and member count', () => {
-    render(<ClubList clubs={[{ club, memberCount: 1 }, { club: { ...club, id: 'c2', title: 'Film club' }, memberCount: 3 }]} />);
+  it('links each club to its page with status, price and member count', () => {
+    render(<ClubList clubs={[{ club, memberCount: 1, price: 'Free' }, { club: { ...club, id: 'c2', title: 'Film club' }, memberCount: 3, price: '€10.00' }]} />);
     const list = within(screen.getByRole('list', { name: 'Clubs' }));
     expect(list.getByRole('link', { name: /Book club/ })).toHaveAttribute('href', '/studio/clubs/c1');
-    expect(list.getByText('1 member')).toBeInTheDocument();
-    expect(list.getByText('3 members')).toBeInTheDocument();
+    expect(list.getByText('Free · 1 member')).toBeInTheDocument();
+    expect(list.getByText('€10.00 · 3 members')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create club' })).toBeInTheDocument();
   });
 

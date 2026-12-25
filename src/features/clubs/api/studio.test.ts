@@ -28,6 +28,16 @@ describe('studioClubs', () => {
     expect(await studioClubs(repo, alexander)).toEqual([]);
   });
 
+  it('shows the price of a sold club, and keeps it from being deleted (G44)', async () => {
+    const price = async () => (await studioClubs(repo, await owner()))![0]!.price;
+    expect(await price()).toBe('Free');
+    const offer = await repo.createOffer({ spaceId: SEED_IDS.natasha, slug: 'o', title: 'O', priceCents: 1000, currency: 'EUR' });
+    await repo.setOfferItems(offer.id, [{ productId: clubId, accessGroupId: null }]);
+    await repo.updateOffer(offer.id, { status: 'published' });
+    expect(await price()).toContain('10');
+    expect(await run({ op: 'deleteClub', productId: clubId })).toMatchObject({ ok: false, error: 'invalid', message: expect.stringContaining('Unpublish it instead') });
+  });
+
   it('is for editors only', async () => {
     expect(await studioClubs(repo, await student())).toBeNull();
     expect(await studioClub(repo, await student(), clubId)).toBeNull();

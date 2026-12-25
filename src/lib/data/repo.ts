@@ -432,14 +432,16 @@ export interface Repo extends ContentRepo {
   consumeClaimToken(spaceId: string | null, tokenHash: string, now: Date): Promise<ClaimToken | null>;
 
   // clubs (G32): products of kind 'club'. createProduct also makes the club's hub group and channel.
-  /** Oldest first. RLS: own row, or staff with products.edit. */
+  /** Oldest first, without paid memberships that ended (G44). RLS: own row, or staff with products.edit. */
   clubMembers(clubId: string): Promise<ClubMember[]>;
-  /** Clubs of every space this profile joined, oldest first. */
+  /** Clubs of every space this profile joined, oldest first. Same rule. */
   clubsJoined(profileId: string): Promise<ClubMember[]>;
-  /** Published clubs only (constraint). Joining twice keeps the first row. */
+  /** Published clubs only; a sold club needs an active grant (constraints). Joining twice keeps the first row. */
   joinClub(clubId: string, profileId: string): Promise<void>;
   leaveClub(clubId: string, profileId: string): Promise<void>;
-  /** With members, hub group, channels, meetings and emails. Other product kinds stay. */
+  /** Service repo only. Deletes paid memberships that ended; returns how many. */
+  dropEndedClubMembers(): Promise<number>;
+  /** With members, hub group, channels, meetings and emails. Other product kinds stay. Refused while in an offer or someone holds a grant. */
   deleteClub(id: string): Promise<void>;
   /** Which emails a member wants. No row (not joined) = nothing happens. */
   setClubEmails(clubId: string, profileId: string, patch: Partial<ClubEmailChoices>): Promise<void>;

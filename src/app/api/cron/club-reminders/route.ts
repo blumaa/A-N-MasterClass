@@ -1,4 +1,5 @@
-// Daily club meeting reminders (vercel.json): GET with `Authorization: Bearer <CRON_SECRET>`.
+// Daily club job (vercel.json): ends paid memberships whose access ended (G44), sends meeting reminders.
+// GET with `Authorization: Bearer <CRON_SECRET>`.
 // Looks 26 hours ahead: the daily call may come up to an hour late. Each date is claimed per person,
 // so the overlap never emails twice.
 import type { NextRequest } from 'next/server';
@@ -17,11 +18,13 @@ const AHEAD_MS = 26 * 60 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
   return runCron(req.headers.get('authorization'), cronSecret(), async () => {
-    const setup = emailSetup();
-    if (!setup) return { sent: 0, failed: 0 };
     const service = getServiceRepo();
+    const ended = await service.dropEndedClubMembers();
+    const setup = emailSetup();
+    if (!setup) return { ended, sent: 0, failed: 0 };
     const now = new Date();
     const dates = await clubMeetingDates(service, now, new Date(now.getTime() + AHEAD_MS));
-    return sendClubReminders(service, { ...setup, origin: platformOrigin(headersOrigin(req.headers), platformHost()) }, dates);
+    const mail = { ...setup, origin: platformOrigin(headersOrigin(req.headers), platformHost()) };
+    return { ended, ...(await sendClubReminders(service, mail, dates)) };
   });
 }

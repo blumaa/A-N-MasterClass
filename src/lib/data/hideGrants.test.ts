@@ -15,6 +15,13 @@ describe('hideGrants', () => {
     expect(await r.activeGrant(program, student, NOW)).toBeNull();
   });
 
+  it('clubs joined through a purchase go too, free ones stay (G44)', async () => {
+    const row = { profileId: student, joinedAt: NOW, emailReminders: true, emailMessages: true };
+    const clubs = { ...repo, clubsJoined: async () => [{ ...row, clubId: 'paid', byGrant: true }, { ...row, clubId: 'free', byGrant: false }] };
+    expect((await hideGrants(clubs, async () => student).clubsJoined(student)).map((c) => c.clubId)).toEqual(['free']);
+    expect(await hideGrants(clubs, async () => null).clubsJoined(student)).toHaveLength(2);
+  });
+
   it('others keep theirs', async () => {
     for (const hidden of [null, SEED_IDS.assistant]) {
       const r = hideGrants(repo, async () => hidden);

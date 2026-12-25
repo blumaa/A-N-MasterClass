@@ -20,10 +20,10 @@ describe('ClubCards', () => {
 });
 
 describe('ClubHead', () => {
-  const head = (joined: boolean, signedIn: boolean, channelHref: string | null = null) =>
+  const head = (joined: boolean, signedIn: boolean, channelHref: string | null = null, paid = false) =>
     render(
       <ToastProvider regionLabel="Notifications" dismissLabel="Dismiss">
-        <ClubHead club={club} joined={joined} signedIn={signedIn} joinHref="/open-community?next=j" channelHref={channelHref} />
+        <ClubHead club={club} joined={joined} signedIn={signedIn} paid={paid} joinHref="/open-community?next=j" channelHref={channelHref} />
       </ToastProvider>,
     );
 
@@ -32,6 +32,14 @@ describe('ClubHead', () => {
     expect(screen.getByRole('link', { name: 'Join free' })).toHaveAttribute('href', '/open-community?next=j');
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login?next=%2Fclubs%2Fbook-club');
     expect(screen.queryByRole('button', { name: 'Join club' })).toBeNull();
+  });
+
+  it('paid: no way to join here, the page has the Buy button; visitors may still sign in', () => {
+    const { unmount } = head(false, false, null, true);
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Sign in']);
+    unmount();
+    head(false, true, null, true);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('signed in: Join, once joined Leave and the channel', () => {

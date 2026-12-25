@@ -1,9 +1,10 @@
 // Clubs Supabase repo against the linked project, as the service client (RLS: supabase/tests/510-clubs).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HUB_SLUG } from '@/config/platform';
-import { CLUB_NOT_OPEN } from '@/lib/data/errors';
+import { CLUB_IN_USE, CLUB_NOT_OPEN, CLUB_PAID } from '@/lib/data/errors';
 import type { Product } from '@/lib/data/types';
 import { createClubRepo, type ClubRepo } from './club';
+import { createCommerceRepo } from './commerce';
 import { createCommunityRepo, type CommunityRepo } from './community';
 import { createCoreRepo, type CoreRepo } from './core';
 import { createEventsRepo, type EventsRepo } from './events';
@@ -82,6 +83,27 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     const date = { clubId: club.id, meetupId: meetup.id, occurrence: 0 };
     expect(await repo.claimClubReminders(date, [member])).toEqual([member]);
     expect(await repo.claimClubReminders(date, [member])).toEqual([]);
+  });
+
+  it('paid club (G44): bought, not joined; ends with access; not deleted while sold or held', async () => {
+    const commerce = createCommerceRepo({ db: async () => fx.admin, admin: () => fx.admin });
+    const paid = await core.createProduct({ spaceId: fx.spaceId, kind: 'club', slug: 'paid-club', title: 'Paid club' });
+    await core.updateProduct(paid.id, { status: 'published' });
+    const offer = await commerce.createOffer({ spaceId: fx.spaceId, slug: 'paid-club', title: 'Paid club', priceCents: 1000, currency: 'EUR' });
+    await commerce.setOfferItems(offer.id, [{ productId: paid.id, accessGroupId: null }]);
+    await commerce.updateOffer(offer.id, { status: 'published' });
+    await expect(repo.joinClub(paid.id, member)).rejects.toThrow(CLUB_PAID);
+    await expect(repo.deleteClub(paid.id)).rejects.toThrow(CLUB_IN_USE);
+
+    const grant = await core.createGrant({ productId: paid.id, profileId: member, source: 'manual' });
+    expect(await repo.clubMembers(paid.id)).toMatchObject([{ profileId: member, byGrant: true }]);
+    await commerce.setOfferItems(offer.id, []);
+    await expect(repo.deleteClub(paid.id)).rejects.toThrow(CLUB_IN_USE);
+    await core.revokeGrant(grant.id);
+    expect(await repo.clubMembers(paid.id)).toEqual([]);
+    expect(await repo.dropEndedClubMembers()).toBeGreaterThanOrEqual(1);
+    await repo.deleteClub(paid.id);
+    expect(await core.product(paid.id)).toBeNull();
   });
 
   it('delete takes the group; other product kinds stay', async () => {

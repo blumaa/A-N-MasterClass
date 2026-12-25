@@ -32,7 +32,7 @@ export function getRepo(): Repo {
 /**
  * Repo with the secret key (bypasses RLS). Only for system paths with no user session:
  * proxy host lookup, payment webhooks, guest checkout fulfil, claim, OAuth callbacks,
- * club emails (addresses and counts, reminder cron, unsubscribe link), and what visitors may read of the public community (G40, only through community/api/visitor.ts).
+ * club emails (addresses and counts, reminder cron, unsubscribe link), ending paid club memberships (G44), and what visitors may read of the public community (G40, only through community/api/visitor.ts).
  */
 export function getServiceRepo(): Repo {
   switch (dataSource()) {

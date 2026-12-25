@@ -567,6 +567,7 @@ export type Database = {
       }
       club_members: {
         Row: {
+          by_grant: boolean
           club_id: string
           email_messages: boolean
           email_reminders: boolean
@@ -574,6 +575,7 @@ export type Database = {
           profile_id: string
         }
         Insert: {
+          by_grant?: boolean
           club_id: string
           email_messages?: boolean
           email_reminders?: boolean
@@ -581,6 +583,7 @@ export type Database = {
           profile_id: string
         }
         Update: {
+          by_grant?: boolean
           club_id?: string
           email_messages?: boolean
           email_reminders?: boolean
@@ -3603,6 +3606,48 @@ export type Database = {
       }
     }
     Views: {
+      active_club_members: {
+        Row: {
+          by_grant: boolean | null
+          club_id: string | null
+          email_messages: boolean | null
+          email_reminders: boolean | null
+          joined_at: string | null
+          profile_id: string | null
+        }
+        Insert: {
+          by_grant?: boolean | null
+          club_id?: string | null
+          email_messages?: boolean | null
+          email_reminders?: boolean | null
+          joined_at?: string | null
+          profile_id?: string | null
+        }
+        Update: {
+          by_grant?: boolean | null
+          club_id?: string | null
+          email_messages?: boolean | null
+          email_reminders?: boolean | null
+          joined_at?: string | null
+          profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_members_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       published_pages: {
         Row: {
           id: string | null
@@ -3793,6 +3838,11 @@ export type Database = {
           starts_at: string
         }[]
       }
+      club_is_sold: { Args: { target_club: string }; Returns: boolean }
+      club_row_counts: {
+        Args: { target_club: string; who: string }
+        Returns: boolean
+      }
       comment_target_space: {
         Args: { t_id: string; t_type: string }
         Returns: string
@@ -3861,6 +3911,7 @@ export type Database = {
         Returns: string
       }
       default_group: { Args: { target_community: string }; Returns: string }
+      drop_ended_club_members: { Args: never; Returns: number }
       erase_member_space: {
         Args: { target_profile: string; target_space: string }
         Returns: Json

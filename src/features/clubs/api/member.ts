@@ -1,6 +1,8 @@
-// Member side of clubs (G32): published clubs of a space. Any signed-in person joins free and may leave.
+// Member side of clubs (G32): published clubs of a space. Any signed-in person joins a free one
+// and may leave; a paid one (G44) is joined by buying it.
 import type { Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
+import { CLUB_PAID, ConstraintError } from '@/lib/data/errors';
 import { ensureHubName } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
 import type { ClubEmailChoices, Product } from '@/lib/data/types';
@@ -48,6 +50,11 @@ export async function clubMembership(repo: Repo, service: Repo, viewer: Viewer, 
     return { ok: true };
   }
   await ensureHubName(service, { id, displayName: viewer.displayName });
-  await repo.joinClub(club.id, id);
-  return { ok: true };
+  try {
+    await repo.joinClub(club.id, id);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ConstraintError && e.message === CLUB_PAID) return { ok: false, error: 'invalid', message: 'This club is paid. Buy it to join.' };
+    throw e;
+  }
 }
