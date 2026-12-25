@@ -47,9 +47,9 @@ describe('ImageUpload', () => {
 
   it('asks for a lesson image ticket into the program folder', async () => {
     ticket.mockResolvedValue({ ok: false, message: 'No.' });
-    render(<form><ImageUpload name="filePath" label="Picture" target={{ lesson: 'prog-1' }} /></form>);
+    render(<form><ImageUpload name="filePath" label="Picture" target="library" /></form>);
     pick(new File(['abc'], 'tie.jpg'));
-    await waitFor(() => expect(ticket).toHaveBeenCalledWith({ lesson: 'prog-1' }, { fileName: 'tie.jpg', sizeBytes: 3 }));
+    await waitFor(() => expect(ticket).toHaveBeenCalledWith('library', { fileName: 'tie.jpg', sizeBytes: 3 }));
   });
 
   it('shows the current image and can remove it', () => {

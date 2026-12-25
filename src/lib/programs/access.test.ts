@@ -6,7 +6,7 @@ const DAY = 86_400_000;
 
 const base: AccessInput = {
   productStatus: 'published',
-  moduleStatus: 'published',
+  lessonStatus: 'published',
   stepStatus: 'published',
   unlockAfterStepId: null,
   unlockQuizPartId: null,
@@ -19,14 +19,14 @@ const base: AccessInput = {
   now: NOW,
 };
 
-describe('stepAccess (mirrors can_read_step)', () => {
+describe('stepAccess (mirrors step_open_in)', () => {
   it('opens published step for grant holder', () => {
     expect(stepAccess(base)).toEqual({ kind: 'open' });
   });
 
-  it('hides unpublished step, module or product', () => {
+  it('hides unpublished step, lesson or product', () => {
     expect(stepAccess({ ...base, stepStatus: 'draft' })).toEqual({ kind: 'hidden' });
-    expect(stepAccess({ ...base, moduleStatus: 'draft' })).toEqual({ kind: 'hidden' });
+    expect(stepAccess({ ...base, lessonStatus: 'draft' })).toEqual({ kind: 'hidden' });
     expect(stepAccess({ ...base, productStatus: 'draft' })).toEqual({ kind: 'hidden' });
   });
 
@@ -34,14 +34,14 @@ describe('stepAccess (mirrors can_read_step)', () => {
     expect(stepAccess({ ...base, grantedAt: null })).toEqual({ kind: 'no_grant' });
   });
 
-  it('locks module until the quiz is passed (G26)', () => {
+  it('locks lesson until the quiz is passed (G26)', () => {
     const locked = { ...base, unlockQuizPartId: 'q1' };
     expect(stepAccess(locked)).toEqual({ kind: 'quiz_locked', quizPartId: 'q1' });
     expect(stepAccess({ ...locked, passedQuizPartIds: new Set(['q1']) })).toEqual({ kind: 'open' });
     expect(stepAccess({ ...locked, isEditor: true })).toEqual({ kind: 'open' });
   });
 
-  it('locks module until unlock step completed (G7)', () => {
+  it('locks lesson until unlock step completed (G7)', () => {
     const locked = { ...base, unlockAfterStepId: 's1' };
     expect(stepAccess(locked)).toEqual({ kind: 'locked', afterStepId: 's1' });
     expect(stepAccess({ ...locked, completedStepIds: new Set(['s1']) })).toEqual({ kind: 'open' });

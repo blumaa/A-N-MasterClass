@@ -1,6 +1,6 @@
 'use server';
 // Upload ticket for images. Space from Host (actionViewer). Site images + avatars: public bucket,
-// checks in requestSiteImageUpload. Lesson images: private program folder, checks in requestUpload.
+// checks in requestSiteImageUpload. Library pictures: private library folder, checks in requestUpload.
 import { randomUUID } from 'node:crypto';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { getRepo } from '@/lib/data/getRepo';
@@ -13,14 +13,14 @@ import {
   type SiteImageRequest,
 } from '@/lib/storage/requestSiteImageUpload';
 
-/** `lesson` = the program id; the picture goes into that program's folder. */
-export type ImageTarget = 'site' | 'avatar' | { lesson: string };
+/** `library` = the space's content library (private). */
+export type ImageTarget = 'site' | 'avatar' | 'library';
 
 export async function requestImageUploadAction(target: ImageTarget, req: SiteImageRequest): Promise<UploadTicket> {
   const viewer = await actionViewer();
   if (!viewer) return { ok: false, message: NO_IMAGE_UPLOAD };
-  if (typeof target === 'object' && target !== null) {
-    const ticket = { productId: target.lesson, kind: 'lessonImage' as const, fileName: req?.fileName, sizeBytes: req?.sizeBytes };
+  if (target === 'library') {
+    const ticket = { kind: 'picture' as const, fileName: req?.fileName, sizeBytes: req?.sizeBytes };
     return requestUpload(getRepo(), getFileStore(), viewer, ticket, randomUUID);
   }
   const request = target === 'avatar' ? requestAvatarUpload : requestSiteImageUpload;

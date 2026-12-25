@@ -1118,6 +1118,77 @@ export type Database = {
           },
         ]
       }
+      lesson_steps: {
+        Row: {
+          id: string
+          lesson_id: string
+          position: number
+          step_id: string
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          position?: number
+          step_id: string
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          position?: number
+          step_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_steps_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_steps_step_fk"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lessons: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          space_id: string
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          space_id: string
+          status?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          space_id?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meetup_occurrences: {
         Row: {
           cancelled: boolean
@@ -1874,10 +1945,11 @@ export type Database = {
           file_path: string | null
           file_size: number | null
           id: string
-          kind: string
+          kind: string | null
           pass_percent: number | null
           position: number
           poster_path: string | null
+          resource_id: string | null
           step_id: string
           title: string | null
           vimeo_id: string | null
@@ -1891,10 +1963,11 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
-          kind: string
+          kind?: string | null
           pass_percent?: number | null
           position?: number
           poster_path?: string | null
+          resource_id?: string | null
           step_id: string
           title?: string | null
           vimeo_id?: string | null
@@ -1908,15 +1981,23 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
-          kind?: string
+          kind?: string | null
           pass_percent?: number | null
           position?: number
           poster_path?: string | null
+          resource_id?: string | null
           step_id?: string
           title?: string | null
           vimeo_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "parts_resource_fk"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "parts_step_id_fkey"
             columns: ["step_id"]
@@ -2331,6 +2412,68 @@ export type Database = {
         }
         Relationships: []
       }
+      program_lessons: {
+        Row: {
+          id: string
+          lesson_id: string
+          position: number
+          program_id: string
+          release_after_days: number | null
+          release_at: string | null
+          unlock_after_step_id: string | null
+          unlock_quiz_part_id: string | null
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          position?: number
+          program_id: string
+          release_after_days?: number | null
+          release_at?: string | null
+          unlock_after_step_id?: string | null
+          unlock_quiz_part_id?: string | null
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          position?: number
+          program_id?: string
+          release_after_days?: number | null
+          release_at?: string | null
+          unlock_after_step_id?: string | null
+          unlock_quiz_part_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_lessons_lesson_fk"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_unlock_after_step_id_fkey"
+            columns: ["unlock_after_step_id"]
+            isOneToOne: false
+            referencedRelation: "steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_unlock_quiz_fk"
+            columns: ["unlock_quiz_part_id"]
+            isOneToOne: false
+            referencedRelation: "parts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       programs: {
         Row: {
           community_product_id: string | null
@@ -2491,6 +2634,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         Insert: {
@@ -2500,6 +2644,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         Update: {
@@ -2509,9 +2654,17 @@ export type Database = {
           part_id?: string
           passed?: boolean
           profile_id?: string
+          program_id?: string
           score?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "quiz_attempts_part_id_fkey"
             columns: ["part_id"]
@@ -2708,6 +2861,62 @@ export type Database = {
             columns: ["resolved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resources: {
+        Row: {
+          alt_text: string | null
+          aspect: number | null
+          body: Json | null
+          created_at: string
+          file_path: string | null
+          file_size: number | null
+          id: string
+          kind: string
+          space_id: string
+          tags: string[]
+          title: string
+          url: string | null
+          vimeo_id: string | null
+        }
+        Insert: {
+          alt_text?: string | null
+          aspect?: number | null
+          body?: Json | null
+          created_at?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          kind: string
+          space_id: string
+          tags?: string[]
+          title: string
+          url?: string | null
+          vimeo_id?: string | null
+        }
+        Update: {
+          alt_text?: string | null
+          aspect?: number | null
+          body?: Json | null
+          created_at?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          kind?: string
+          space_id?: string
+          tags?: string[]
+          title?: string
+          url?: string | null
+          vimeo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resources_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
         ]
@@ -3001,19 +3210,29 @@ export type Database = {
         Row: {
           completed_at: string
           profile_id: string
+          program_id: string
           step_id: string
         }
         Insert: {
           completed_at?: string
           profile_id: string
+          program_id: string
           step_id: string
         }
         Update: {
           completed_at?: string
           profile_id?: string
+          program_id?: string
           step_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "step_progress_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "step_progress_profile_id_fkey"
             columns: ["profile_id"]
@@ -3035,8 +3254,9 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          module_id: string
+          module_id: string | null
           position: number
+          space_id: string
           status: string
           title: string
         }
@@ -3044,8 +3264,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          module_id: string
+          module_id?: string | null
           position?: number
+          space_id: string
           status?: string
           title: string
         }
@@ -3053,8 +3274,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          module_id?: string
+          module_id?: string | null
           position?: number
+          space_id?: string
           status?: string
           title?: string
         }
@@ -3064,6 +3286,13 @@ export type Database = {
             columns: ["module_id"]
             isOneToOne: false
             referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "steps_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
         ]
@@ -3523,6 +3752,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      copy_content: {
+        Args: { target_id: string; target_table: string }
+        Returns: string
+      }
       create_own_space: {
         Args: { owner_name: string; space_name: string; space_slug: string }
         Returns: string
@@ -3596,6 +3829,7 @@ export type Database = {
       is_site_sections: { Args: { s: Json }; Returns: boolean }
       is_space_participant: { Args: { target_space: string }; Returns: boolean }
       is_space_staff: { Args: { target_space: string }; Returns: boolean }
+      lesson_space: { Args: { target_lesson: string }; Returns: string }
       space_staff: {
         Args: { target_space: string }
         Returns: {
@@ -3837,6 +4071,14 @@ export type Database = {
         Args: { split_at: number; target_meetup: string }
         Returns: string
       }
+      step_in_program: {
+        Args: { target_program: string; target_step: string }
+        Returns: boolean
+      }
+      step_open_in: {
+        Args: { target_program: string; target_step: string }
+        Returns: boolean
+      }
       step_space: { Args: { target_step: string }; Returns: string }
       storage_columns: {
         Args: never
@@ -3869,7 +4111,7 @@ export type Database = {
         }[]
       }
       submit_quiz: {
-        Args: { picked: string[]; target_part: string }
+        Args: { picked: string[]; target_part: string; target_program: string }
         Returns: {
           correct_question_ids: string[]
           created_at: string
@@ -3877,6 +4119,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         SetofOptions: {

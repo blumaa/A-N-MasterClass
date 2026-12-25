@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 const finishAll = async () => {
-  for (const s of SEED_STEPS) await repo.setStepComplete(SEED_IDS.student, s, true);
+  for (const s of SEED_STEPS) await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, s, true);
 };
 
 describe('certificates', () => {
@@ -23,14 +23,15 @@ describe('certificates', () => {
     await expect(repo.issueCertificate(SEED_IDS.program, SEED_IDS.student)).rejects.toThrow(CERTIFICATES_OFF);
   });
 
-  it('needs every published step in a published module done', async () => {
+  it('needs every published step in a published lesson done', async () => {
     await repo.updateProduct(SEED_IDS.program, { certificates: true });
-    await repo.setStepComplete(SEED_IDS.student, 'step-intro', true);
+    await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, 'step-intro', true);
     await expect(repo.issueCertificate(SEED_IDS.program, SEED_IDS.student)).rejects.toThrow(CERTIFICATE_NOT_EARNED);
     await finishAll();
-    const draft = await repo.createStep({ moduleId: 'mod-welcome', title: 'Draft step' });
-    await repo.updateModule('mod-live', { status: 'draft' });
-    await repo.setStepComplete(SEED_IDS.student, 'step-replay', false);
+    const draft = await repo.createStep({ spaceId: SEED_IDS.alexander, title: 'Draft step' });
+    await repo.addStep('lesson-welcome', draft.id);
+    await repo.updateLesson('lesson-live', { status: 'draft' });
+    await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, 'step-replay', false);
     expect(draft.status).toBe('draft');
     const cert = await repo.issueCertificate(SEED_IDS.program, SEED_IDS.student);
     expect(cert).toMatchObject({ programId: SEED_IDS.program, profileId: SEED_IDS.student });

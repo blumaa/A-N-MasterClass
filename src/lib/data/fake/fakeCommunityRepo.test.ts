@@ -297,7 +297,8 @@ describe('comments', () => {
 
   it('step comments go when the step goes', async () => {
     await newComment('step-intro', { targetType: 'step' });
-    await repo.deleteStep('step-intro');
+    await repo.removeStep('place-step-intro');
+    await repo.deleteContent('steps', 'step-intro');
     expect(repo.db.comments).toEqual([]);
   });
 });

@@ -90,8 +90,8 @@ export function readInstant(r: Reader, name: string, label: string): Date {
   return at;
 }
 
-export function parser<C extends { op: string }>(table: Record<C['op'], (r: Reader) => C>) {
-  const ops = Object.keys(table) as C['op'][];
+export function parser<C extends { op: string }, Alias extends string = never>(table: Record<C['op'] | Alias, (r: Reader) => C>) {
+  const ops = Object.keys(table) as (C['op'] | Alias)[];
   return (form: FormData): Parsed<C> => {
     const r = formReader(form);
     const parsed = parseForm(() => table[r.oneOf('op', ops)](r));

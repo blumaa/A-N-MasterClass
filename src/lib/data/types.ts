@@ -1,7 +1,6 @@
 // Domain rows. Mirror supabase/migrations (snake_case there, camelCase here).
 import type { Role, StaffRole } from '@/lib/auth/capabilities';
 import type { Currency } from '@/lib/commerce/money';
-import type { Doc } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
 import type { PublishStatus } from '@/lib/programs/access';
 import type { SiteSection } from '@/lib/site/sections';
@@ -90,55 +89,7 @@ export type Product = {
   coverPath: string | null;
 };
 
-export type Module = {
-  id: string;
-  programId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-  unlockAfterStepId: string | null;
-  /** Locked until the member passes this quiz part (G26). */
-  unlockQuizPartId: string | null;
-  releaseAfterDays: number | null;
-  releaseAt: Date | null;
-};
-
-export type Step = {
-  id: string;
-  moduleId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-};
-
-export const PART_KINDS = ['video', 'text', 'download', 'image', 'embed', 'quiz'] as const;
-export type PartKind = (typeof PART_KINDS)[number];
-
-/** Image description for screen readers. SQL: parts_alt_text check. */
-export const PART_ALT_MAX = 500;
-
-export type Part = {
-  id: string;
-  stepId: string;
-  kind: PartKind;
-  title: string | null;
-  position: number;
-  /** Rich text (TipTap document); null when blank. */
-  text: Doc | null;
-  /** Vimeo video ref: "<id>" or "<id>/<hash>" (unlisted). See src/lib/video/vimeo.ts. */
-  vimeoId: string | null;
-  aspect: number | null;
-  /** Download parts: the file. Image parts: the picture. Bucket `resources`, program folder. */
-  filePath: string | null;
-  /** Image parts: description for screen readers. */
-  altText: string | null;
-  /** Bytes as the browser reported at upload (download parts). */
-  fileSize: number | null;
-  /** Quiz pass mark in percent, 1..100. Null: any attempt passes. */
-  passPercent: number | null;
-};
+export * from './contentTypes';
 
 // Quizzes (G26). Options never carry the answer key; editors read it with Repo.quizKey.
 export type QuizOption = { id: string; label: string };
@@ -169,6 +120,7 @@ export type SharedCertificate = {
 
 export type QuizAttempt = {
   id: string;
+  programId: string;
   partId: string;
   profileId: string;
   /** Percent of questions right, 0..100. */
@@ -194,7 +146,6 @@ export type Grant = {
   accessGroupId: string | null;
 };
 
-export type StepProgress = { profileId: string; stepId: string; completedAt: Date };
 
 // Site builder (G11, G25). Sections live in jsonb; see lib/site/sections.ts.
 export const PAGE_KINDS = ['page', 'post'] as const;

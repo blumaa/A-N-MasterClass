@@ -21,20 +21,43 @@ async function createOffer(page: Page): Promise<string> {
 
 const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
 
-test('program: create, add module and lesson', async ({ page }) => {
+test('program: create, add lesson and step', async ({ page }) => {
   const title = unique('Program');
   await page.goto('/studio');
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   await page.getByRole('button', { name: 'Create program' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'New module title' }).fill('Module one');
-  await page.getByRole('button', { name: 'Add module' }).click();
-  await expect(page.getByRole('heading', { level: 3, name: 'Module one' })).toBeVisible();
-
   await page.getByRole('textbox', { name: 'New lesson title' }).fill('Lesson one');
   await page.getByRole('button', { name: 'Add lesson' }).click();
-  await expect(page.getByRole('link', { name: 'Lesson one' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Lesson one' })).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'New step title' }).fill('Step one');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await expect(page.getByRole('link', { name: 'Step one' })).toBeVisible();
+});
+
+test('content library: make a link, use it in a step, delete is off while used', async ({ page }) => {
+  const link = unique('Rope shop');
+  const step = unique('Step');
+  const make = async (type: string, name: string) => {
+    await page.goto('/studio/library');
+    await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: type });
+    await page.getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  };
+  await make('Link', link);
+  await expect(page.getByRole('button', { name: 'Delete for good' })).toBeEnabled();
+  await make('Step', step);
+  await page.getByText('Pick from your library').click();
+  await page.getByRole('button', { name: `Add ${link}` }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^Added$/ }).last()).toBeVisible();
+
+  await page.goto(`/studio/library?q=${encodeURIComponent(link)}`);
+  await page.getByRole('link', { name: link }).click();
+  await expect(page.getByRole('link', { name: step })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete for good' })).toBeDisabled();
 });
 
 test('site page: add section, publish, live', async ({ page }) => {

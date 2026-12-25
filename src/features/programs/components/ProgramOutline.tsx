@@ -1,4 +1,4 @@
-// Sidebar/program-page outline: modules, steps, checkmarks, lock/drip labels, progress (G6–G8).
+// Sidebar/program-page outline: lessons, steps, checkmarks, lock/drip labels, progress (G6–G8).
 // Certificate link (G26) is a plain anchor: full navigation to the PDF route.
 import { Badge, Heading, Link, ProgressBar, Stack, Text } from '@/components/ui/mds';
 import { AppLink } from '@/components/ui/links';
@@ -11,9 +11,9 @@ import styles from './ProgramOutline.module.css';
 type Props = { outline: Outline; currentStepId?: string; now: Date };
 
 export function ProgramOutline({ outline, currentStepId, now }: Props) {
-  const { program, modules, completed, total } = outline;
+  const { program, lessons, completed, total } = outline;
   const pct = percent(completed, total);
-  const summary = `${completed} of ${total} lessons complete`;
+  const summary = `${completed} of ${total} steps complete`;
   return (
     <nav aria-label={`${program.title} outline`} className={styles.outline}>
       <Stack gap="tight">
@@ -28,14 +28,14 @@ export function ProgramOutline({ outline, currentStepId, now }: Props) {
         </Link>
       ) : null}
       <Stack gap="loose" as="ol" className={styles.list}>
-        {modules.map((mod) => {
-          const lock = accessLabel(mod.access, now);
+        {lessons.map((lesson) => {
+          const lock = accessLabel(lesson.access, now);
           return (
-            <li key={mod.id}>
+            <li key={lesson.id}>
               <Stack gap="tight">
                 <div>
                   <Heading level={3} variant="label">
-                    {mod.title}
+                    {lesson.title}
                   </Heading>
                   {lock ? (
                     <Text variant="note" tone="muted">
@@ -44,7 +44,7 @@ export function ProgramOutline({ outline, currentStepId, now }: Props) {
                   ) : null}
                 </div>
                 <ol className={styles.list}>
-                  {mod.steps.map((step) => (
+                  {lesson.steps.map((step) => (
                     <li key={step.id} className={styles.step}>
                       <span className={styles.mark} aria-label={step.done ? 'Complete' : 'Not complete'}>
                         {step.done ? '✓' : '○'}

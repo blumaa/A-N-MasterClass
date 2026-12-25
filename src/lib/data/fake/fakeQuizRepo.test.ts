@@ -7,7 +7,7 @@ let repo: FakeRepo;
 let quiz: string;
 beforeEach(async () => {
   repo = createFakeRepo(seedDb(new Date('2026-11-12T12:00:00Z')));
-  quiz = (await repo.createPart({ stepId: 'step-safety', kind: 'quiz' })).id;
+  quiz = (await repo.addQuiz('step-safety')).id;
 });
 
 const opts = (...rows: [string, boolean][]) => rows.map(([label, correct]) => ({ label, correct }));
@@ -42,8 +42,7 @@ describe('quiz questions', () => {
     await expect(save('Q', opts(['A', false], ['B', false]))).rejects.toThrow(QUIZ_QUESTION_OPTIONS);
     await expect(save(' ', opts(['A', true], ['B', false]))).rejects.toThrow(QUIZ_PROMPT);
     await expect(save('Q', opts(['A', true], [' ', false]))).rejects.toThrow(QUIZ_OPTION_LABEL);
-    const text = await repo.createPart({ stepId: 'step-safety', kind: 'text' });
-    await expect(repo.saveQuizQuestion({ partId: text.id, questionId: null, prompt: 'Q', options: opts(['A', true], ['B', false]) })).rejects.toThrow();
+    await expect(repo.saveQuizQuestion({ partId: 'part-safety-text', questionId: null, prompt: 'Q', options: opts(['A', true], ['B', false]) })).rejects.toThrow();
     await expect(repo.updatePart(quiz, { passPercent: 0 })).rejects.toThrow(QUIZ_PASS_PERCENT);
   });
 });
@@ -54,24 +53,24 @@ describe('quiz attempts', () => {
     await repo.saveQuizQuestion({ partId: quiz, questionId: null, prompt: 'One?', options: opts(['A', true], ['B', false]) });
     await repo.saveQuizQuestion({ partId: quiz, questionId: null, prompt: 'Two?', options: opts(['C', true], ['D', true]) });
     const [one, two] = await repo.quizQuestions([quiz]);
-    const half = await repo.submitQuiz(quiz, SEED_IDS.student, [one!.options[0]!.id, two!.options[0]!.id]);
+    const half = await repo.submitQuiz(SEED_IDS.program, quiz, SEED_IDS.student, [one!.options[0]!.id, two!.options[0]!.id]);
     expect(half).toMatchObject({ score: 50, passed: false, correctQuestionIds: [one!.id] });
-    const all = await repo.submitQuiz(quiz, SEED_IDS.student, [one!.options[0]!.id, ...two!.options.map((o) => o.id)]);
+    const all = await repo.submitQuiz(SEED_IDS.program, quiz, SEED_IDS.student, [one!.options[0]!.id, ...two!.options.map((o) => o.id)]);
     expect(all).toMatchObject({ score: 100, passed: true });
-    expect((await repo.quizAttempts(SEED_IDS.student, [quiz])).length).toBe(2);
-    expect(await repo.quizAttempts(SEED_IDS.alexanderOwner, [quiz])).toEqual([]);
+    expect((await repo.quizAttempts(SEED_IDS.student, SEED_IDS.program, [quiz])).length).toBe(2);
+    expect(await repo.quizAttempts(SEED_IDS.alexanderOwner, SEED_IDS.program, [quiz])).toEqual([]);
   });
 
   it('refuses an empty quiz', async () => {
-    await expect(repo.submitQuiz(quiz, SEED_IDS.student, [])).rejects.toThrow(QUIZ_EMPTY);
+    await expect(repo.submitQuiz(SEED_IDS.program, quiz, SEED_IDS.student, [])).rejects.toThrow(QUIZ_EMPTY);
   });
 
-  it('deleting the quiz drops its rows and the module lock', async () => {
+  it('deleting the quiz drops its rows and the lesson lock', async () => {
     await repo.saveQuizQuestion({ partId: quiz, questionId: null, prompt: 'One?', options: opts(['A', true], ['B', false]) });
-    const mod = await repo.updateModule('mod-week2', { unlockQuizPartId: quiz });
-    expect(mod.unlockQuizPartId).toBe(quiz);
-    await repo.deletePart(quiz);
+    const place = await repo.updateProgramLesson('place-lesson-week2', { unlockQuizPartId: quiz });
+    expect(place.unlockQuizPartId).toBe(quiz);
+    await repo.removePart(quiz);
     expect(await repo.quizQuestions([quiz])).toEqual([]);
-    expect((await repo.module('mod-week2'))?.unlockQuizPartId).toBeNull();
+    expect((await repo.programLesson('place-lesson-week2'))?.unlockQuizPartId).toBeNull();
   });
 });

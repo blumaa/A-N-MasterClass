@@ -8,7 +8,7 @@ import { studioDownloadsHref } from '@/features/downloads/paths';
 import { studioPeopleHref } from '@/features/people/paths';
 import { studioPodcastsHref } from '@/features/podcasts/paths';
 import { studioSiteHref } from '@/features/site/paths';
-import { studioBrandingHref, studioHref } from '@/features/studio/paths';
+import { studioBrandingHref, studioHref, studioLibraryHref } from '@/features/studio/paths';
 import { studioTeamHref } from '@/features/team/paths';
 import { can, type Capability } from '@/lib/auth/capabilities';
 import type { Role } from '@/lib/data/types';
@@ -16,6 +16,7 @@ import type { Role } from '@/lib/data/types';
 type NavItem = { href: string; label: string; cap: Capability };
 
 const NAV: readonly NavItem[] = [
+  { href: studioLibraryHref, label: 'Content library', cap: 'products.edit' },
   { href: studioHref, label: 'Programs', cap: 'products.edit' },
   { href: studioCommunitiesHref, label: 'Community', cap: 'products.edit' },
   { href: studioClubsHref, label: 'Clubs', cap: 'products.edit' },

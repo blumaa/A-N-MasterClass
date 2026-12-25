@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeRepo, type FakeRepo } from './fakeRepo';
 import { emptyDb } from './db';
-import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER, ONE_COMMUNITY } from '../errors';
-import { PART_ALT_MAX } from '../types';
+import { ConstraintError, FILE_OUTSIDE_FOLDER, ONE_COMMUNITY } from '../errors';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
@@ -43,90 +42,6 @@ describe('products', () => {
 
   it('refuses an invalid slug (same check as SQL)', async () => {
     await expect(program('s1', 'Bad Slug')).rejects.toThrow(/slug/);
-  });
-});
-
-describe('tree', () => {
-  it('appends modules, steps and parts at the end', async () => {
-    const p = await program();
-    const a = await repo.createModule({ programId: p.id, title: 'A' });
-    const b = await repo.createModule({ programId: p.id, title: 'B' });
-    expect((await repo.modules(p.id)).map((m) => m.id)).toEqual([a.id, b.id]);
-  });
-
-  it('moves a step up and down among its siblings only', async () => {
-    const p = await program();
-    const m1 = await repo.createModule({ programId: p.id, title: 'M1' });
-    const m2 = await repo.createModule({ programId: p.id, title: 'M2' });
-    const s1 = await repo.createStep({ moduleId: m1.id, title: 'one' });
-    const s2 = await repo.createStep({ moduleId: m1.id, title: 'two' });
-    await repo.createStep({ moduleId: m2.id, title: 'other' });
-
-    await repo.move('steps', s2.id, 'up');
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['two', 'one']);
-
-    await repo.move('steps', s2.id, 'up'); // already first: no-op
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['two', 'one']);
-
-    await repo.move('steps', s1.id, 'up');
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['one', 'two']);
-  });
-
-  it('cascades a module delete to steps, parts and progress', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    await repo.createPart({ stepId: s.id, kind: 'text' });
-    await repo.setStepComplete('u1', s.id, true);
-
-    await repo.deleteModule(m.id);
-
-    expect(repo.db.steps).toHaveLength(0);
-    expect(repo.db.parts).toHaveLength(0);
-    expect(repo.db.stepProgress).toHaveLength(0);
-  });
-
-  it('clears unlock_after_step_id when that step goes (on delete set null)', async () => {
-    const p = await program();
-    const m1 = await repo.createModule({ programId: p.id, title: 'M1' });
-    const s = await repo.createStep({ moduleId: m1.id, title: 'gate' });
-    const m2 = await repo.createModule({ programId: p.id, title: 'M2' });
-    await repo.updateModule(m2.id, { unlockAfterStepId: s.id });
-
-    await repo.deleteStep(s.id);
-
-    expect((await repo.module(m2.id))?.unlockAfterStepId).toBeNull();
-  });
-
-  it('refuses a non-numeric vimeo id (parts check)', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'video' });
-    await expect(repo.updatePart(part.id, { vimeoId: 'abc' })).rejects.toThrow(/vimeo/);
-    expect((await repo.updatePart(part.id, { vimeoId: '123/abc0' })).vimeoId).toBe('123/abc0');
-  });
-
-  it('keeps image alt text up to PART_ALT_MAX (parts_alt_text check)', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'image' });
-    expect(part.altText).toBeNull();
-    expect((await repo.updatePart(part.id, { altText: 'A rope harness' })).altText).toBe('A rope harness');
-    await expect(repo.updatePart(part.id, { altText: 'x'.repeat(PART_ALT_MAX + 1) })).rejects.toThrow(ALT_TEXT_TOO_LONG);
-  });
-
-  it('replaces a part on update (rows read earlier keep their values) and checks file size', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'download' });
-    expect(part).toMatchObject({ filePath: null, fileSize: null });
-    const updated = await repo.updatePart(part.id, { filePath: 'a.pdf', fileSize: 3 });
-    expect(updated).toMatchObject({ filePath: 'a.pdf', fileSize: 3 });
-    expect(part.filePath).toBeNull();
-    await expect(repo.updatePart(part.id, { fileSize: -1 })).rejects.toThrow(/file size/);
   });
 });
 
@@ -179,18 +94,6 @@ describe('grants', () => {
     await repo.createGrant({ productId: a.id, profileId: 'u1', source: 'manual' });
     await repo.createGrant({ productId: b.id, profileId: 'u1', source: 'manual' });
     expect((await repo.grants('s1', 'u1', NOW)).map((g) => g.productId)).toEqual([a.id]);
-  });
-});
-
-describe('progress', () => {
-  it('ticks once and un-ticks', async () => {
-    await repo.setStepComplete('u1', 'st', true);
-    await repo.setStepComplete('u1', 'st', true);
-    expect(repo.db.stepProgress).toHaveLength(1);
-    expect(await repo.completedStepIds('u1', ['st', 'x'])).toEqual(new Set(['st']));
-
-    await repo.setStepComplete('u1', 'st', false);
-    expect(await repo.completedStepIds('u1', ['st'])).toEqual(new Set());
   });
 });
 

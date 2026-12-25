@@ -6,9 +6,9 @@ const labels = (role: Role) => studioNav(role).map((i) => i.label);
 
 describe('studioNav', () => {
   it('shows each section only to roles with its capability (G15)', () => {
-    expect(labels('owner')).toEqual(['Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site', 'Branding', 'Offers', 'Coupons', 'People', 'Customers', 'Team', 'Payments']);
-    expect(labels('admin')).toEqual(['Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site', 'Branding', 'Offers', 'Coupons', 'People', 'Customers', 'Team']);
-    expect(labels('assistant')).toEqual(['Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site']);
+    expect(labels('owner')).toEqual(['Content library', 'Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site', 'Branding', 'Offers', 'Coupons', 'People', 'Customers', 'Team', 'Payments']);
+    expect(labels('admin')).toEqual(['Content library', 'Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site', 'Branding', 'Offers', 'Coupons', 'People', 'Customers', 'Team']);
+    expect(labels('assistant')).toEqual(['Content library', 'Programs', 'Community', 'Clubs', 'Coaching', 'Podcasts', 'Downloads', 'Site']);
     expect(labels('support')).toEqual(['People', 'Customers']);
   });
 

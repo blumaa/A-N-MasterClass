@@ -1,11 +1,11 @@
-// Content blocks of an open step (G6). Video = Vimeo by ref (G9). Download = plain anchor (full
-// navigation) to the route that checks step access and redirects to a short-lived signed URL.
-// Image = <img> loading from that same route.
+// Content blocks of an open step (G6, G35): library resources and quizzes. Video = Vimeo by ref (G9).
+// Document = plain anchor (full navigation) to the route that checks step access and redirects to a
+// short-lived signed URL. Picture and audio load from that same route.
 // Quiz = questions without the key (G26).
 import { Heading, Link, Stack, Text } from '@/components/ui/mds';
 import { DocBody } from '@/components/DocBody/DocBody';
 import { VimeoEmbed } from '@/components/VimeoEmbed/VimeoEmbed';
-import type { Part } from '@/lib/data/types';
+import type { Part, Resource, ResourceKind } from '@/lib/data/types';
 import { fileType, formatBytes } from '@/lib/format/bytes';
 import { vimeoPlayerUrl } from '@/lib/video/vimeo';
 import type { QuizView } from '../api/quizView';
@@ -13,12 +13,12 @@ import { partFileHref } from '../paths';
 import { QuizBlock } from './QuizBlock';
 import styles from './StepParts.module.css';
 
-function DownloadBlock({ part, filePath, programSlug }: { part: Part; filePath: string; programSlug: string }) {
-  const facts = [fileType(filePath), part.fileSize ? formatBytes(part.fileSize) : null].filter(Boolean).join(' · ');
+function DocumentBlock({ label, resource, filePath, href }: { label: string; resource: Resource; filePath: string; href: string }) {
+  const facts = [fileType(filePath), resource.fileSize ? formatBytes(resource.fileSize) : null].filter(Boolean).join(' · ');
   return (
     <div className={styles.download}>
-      <Link variant="standalone" href={partFileHref(programSlug, part.stepId, part.id)}>
-        {part.title ?? 'Download'}
+      <Link variant="standalone" href={href}>
+        {label}
       </Link>
       <Text tone="muted" variant="note">
         {facts}
@@ -27,33 +27,50 @@ function DownloadBlock({ part, filePath, programSlug }: { part: Part; filePath: 
   );
 }
 
-type Quizzes = Record<string, QuizView>;
-
-function PartBlock({ part, programSlug, quizzes }: { part: Part; programSlug: string; quizzes: Quizzes }) {
-  switch (part.kind) {
+/** One library resource inside a step. `href` = its file route (access checked there). */
+function ResourceBlock({ resource, title, href }: { resource: Resource; title: string | null; href: string }) {
+  const label = title ?? resource.title;
+  switch (resource.kind) {
     case 'video':
-      return part.vimeoId ? (
-        <VimeoEmbed src={vimeoPlayerUrl(part.vimeoId)} title={part.title ?? 'Lesson video'} aspect={part.aspect ?? 16 / 9} />
+      return resource.vimeoId ? (
+        <VimeoEmbed src={vimeoPlayerUrl(resource.vimeoId)} title={label} aspect={resource.aspect ?? 16 / 9} />
       ) : null;
-    case 'download':
-      return part.filePath ? <DownloadBlock part={part} filePath={part.filePath} programSlug={programSlug} /> : null;
-    case 'image':
-      return part.filePath ? (
+    case 'document':
+      return resource.filePath ? <DocumentBlock label={label} resource={resource} filePath={resource.filePath} href={href} /> : null;
+    case 'audio':
+      return resource.filePath ? <audio className={styles.audio} controls preload="none" src={href} aria-label={label} /> : null;
+    case 'picture':
+      return resource.filePath ? (
         <figure className={styles.image}>
           {/* Signed redirect to private storage: no next/image optimiser in between. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={partFileHref(programSlug, part.stepId, part.id)} alt={part.altText ?? ''} loading="lazy" className={styles.picture} />
+          <img src={href} alt={resource.altText ?? ''} loading="lazy" className={styles.picture} />
         </figure>
       ) : null;
-    case 'quiz': {
-      const quiz = quizzes[part.id];
-      return quiz ? (
-        <QuizBlock quiz={quiz} passPercent={part.passPercent} programSlug={programSlug} stepId={part.stepId} partId={part.id} />
+    case 'link':
+      return resource.url ? (
+        <Link variant="standalone" href={resource.url} target="_blank" rel="noopener noreferrer">
+          {label}
+        </Link>
       ) : null;
-    }
-    default:
-      return part.text ? <DocBody doc={part.text} /> : null;
+    case 'text':
+      return resource.text ? <DocBody doc={resource.text} /> : null;
   }
+}
+
+/** These print their own label, so no heading above. */
+const LABELLED: ReadonlySet<ResourceKind> = new Set(['document', 'link']);
+
+type Quizzes = Record<string, QuizView>;
+
+function PartBlock({ part, programSlug, quizzes }: { part: Part; programSlug: string; quizzes: Quizzes }) {
+  if (part.resource) {
+    return <ResourceBlock resource={part.resource} title={part.title} href={partFileHref(programSlug, part.stepId, part.id)} />;
+  }
+  const quiz = quizzes[part.id];
+  return quiz ? (
+    <QuizBlock quiz={quiz} passPercent={part.passPercent} programSlug={programSlug} stepId={part.stepId} partId={part.id} />
+  ) : null;
 }
 
 type Props = { parts: Part[]; programSlug: string; quizzes?: Quizzes };
@@ -63,7 +80,7 @@ export function StepParts({ parts, programSlug, quizzes = {} }: Props) {
     <Stack gap="loose">
       {parts.map((part) => (
         <Stack as="section" gap="tight" key={part.id} aria-label={part.title ?? undefined}>
-          {part.title && part.kind !== 'download' ? (
+          {part.title && !(part.resource && LABELLED.has(part.resource.kind)) ? (
             <Heading level={3} variant="subtitle">
               {part.title}
             </Heading>

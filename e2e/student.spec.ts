@@ -16,9 +16,9 @@ test('space page opens a lesson @mobile', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Complete & Continue' })).toBeVisible();
 });
 
-test('comment on a lesson', async ({ page }) => {
+test('comment on a step', async ({ page }) => {
   await page.goto('/programs/shibari-101/step-intro');
-  const text = unique('Lesson comment');
+  const text = unique('Step comment');
   await page.getByRole('combobox', { name: 'Write a comment' }).fill(text);
   await page.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Comments' }).getByText(text)).toBeVisible();
@@ -28,7 +28,7 @@ test('Complete & Continue marks progress and moves on', async ({ page }) => {
   await page.goto('/programs/shibari-101/step-intro');
   await page.getByRole('button', { name: 'Complete & Continue' }).click();
   await expect(page).toHaveURL(/step-safety/);
-  await expect(page.getByText(/1 of 6 lessons complete/)).toBeVisible();
+  await expect(page.getByText(/1 of 6 steps complete/)).toBeVisible();
 });
 
 test('post in community @mobile', async ({ page }) => {

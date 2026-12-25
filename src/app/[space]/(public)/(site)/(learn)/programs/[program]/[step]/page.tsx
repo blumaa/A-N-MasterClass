@@ -1,4 +1,4 @@
-// Step page (G6/G7): outline beside, parts, Complete & Continue, lesson comments, prev/next.
+// Step page (G6/G7): outline beside, parts, Complete & Continue, step comments, prev/next.
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -79,7 +79,7 @@ export default async function StepPage({ params }: Props) {
               ) : null}
             </>
           )}
-          <nav aria-label="Lesson" className={styles.pager}>
+          <nav aria-label="Step" className={styles.pager}>
             {prevStepId ? (
               <ButtonLink href={stepHref(slug, prevStepId)} variant="ghost">
                 Previous

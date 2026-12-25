@@ -44,10 +44,10 @@ describe('FileUpload', () => {
   });
 
   it('shows the refusal and keeps the current file', async () => {
-    ticket.mockResolvedValue({ ok: false, message: 'Podcast audio must be an .mp3 file.' });
+    ticket.mockResolvedValue({ ok: false, message: 'Audio must be an .mp3 file.' });
     renderUpload({ path: 's/p1/old.mp3', bytes: 9 });
     pick(new File(['x'], 'a.mp3'));
-    expect(await screen.findByText('Podcast audio must be an .mp3 file.')).toBeInTheDocument();
+    expect(await screen.findByText('Audio must be an .mp3 file.')).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
     expect(hidden('audioPath')).toBe('s/p1/old.mp3');
     expect(hidden('audioBytes')).toBe('9');

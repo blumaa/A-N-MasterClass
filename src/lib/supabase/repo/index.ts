@@ -9,6 +9,7 @@ import { createCommerceRepo } from './commerce';
 import { createCommunityRepo } from './community';
 import { createCouponRepo } from './coupon';
 import { createCommunityFilesRepo } from './communityFiles';
+import { createContentRepo } from './content';
 import type { RepoCtx } from './context';
 import { createCoreRepo } from './core';
 import { createEventsRepo } from './events';
@@ -28,6 +29,7 @@ export type { RepoCtx };
 export function createSupabaseRepo(ctx: RepoCtx): Repo {
   return {
     ...createCoreRepo(ctx),
+    ...createContentRepo(ctx),
     ...createSiteRepo(ctx),
     ...createCommerceRepo(ctx),
     ...createCouponRepo(ctx),

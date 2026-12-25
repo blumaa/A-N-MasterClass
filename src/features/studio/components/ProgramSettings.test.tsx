@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import type { Product } from '@/lib/data/types';
 import { ProgramSettings } from './ProgramSettings';
 
-vi.mock('../actions', () => ({ editCurriculumAction: vi.fn() }));
+vi.mock('../actions', () => ({ editContentAction: vi.fn() }));
 vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
 
 const program: Product = {

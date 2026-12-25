@@ -28,21 +28,23 @@ describe('requestUpload', () => {
     expect(await ask(MP3)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/${SEED_IDS.podcast}/u1-ep-1.mp3` });
   });
 
-  it('signs an upload into a program folder (download parts)', async () => {
-    expect(await ask({ ...PDF, productId: SEED_IDS.program, kind: 'program' })).toMatchObject({
-      ok: true,
-      path: `${SEED_IDS.alexander}/${SEED_IDS.program}/u1-hip-harness.pdf`,
-    });
-    expect(await ask({ ...PDF, productId: SEED_IDS.program, kind: 'program' }, SEED_IDS.student)).toMatchObject({ ok: false });
-    expect(await ask({ ...PDF, productId: SEED_IDS.program })).toMatchObject({ ok: false });
+  it('signs a document into the content library of the space (G35)', async () => {
+    const DOC: UploadRequest = { kind: 'document', fileName: 'Hip Harness.pdf', sizeBytes: 900 };
+    expect(await ask(DOC)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/library/u1-hip-harness.pdf` });
+    expect(await ask(DOC, SEED_IDS.student)).toMatchObject({ ok: false });
   });
 
-  it('signs a lesson image into the program folder, images only', async () => {
-    const JPG: UploadRequest = { productId: SEED_IDS.program, kind: 'lessonImage', fileName: 'Tie.JPG', sizeBytes: 900 };
-    expect(await ask(JPG)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/${SEED_IDS.program}/u1-tie.jpg` });
+  it('signs audio into the library, mp3 only', async () => {
+    const AUDIO: UploadRequest = { kind: 'audio', fileName: 'Talk.mp3', sizeBytes: 900 };
+    expect(await ask(AUDIO)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/library/u1-talk.mp3` });
+    expect(await ask({ ...AUDIO, fileName: 'talk.wav' })).toEqual({ ok: false, message: 'Audio must be an .mp3 file.' });
+  });
+
+  it('signs a picture into the library, images only', async () => {
+    const JPG: UploadRequest = { kind: 'picture', fileName: 'Tie.JPG', sizeBytes: 900 };
+    expect(await ask(JPG)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/library/u1-tie.jpg` });
     expect(await ask({ ...JPG, fileName: 'notes.pdf' })).toEqual({ ok: false, message: 'Use a JPG, PNG or WebP image.' });
     expect(await ask({ ...JPG, sizeBytes: SITE_IMAGE_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
-    expect(await ask({ ...JPG, productId: SEED_IDS.downloads })).toMatchObject({ ok: false });
     expect(await ask(JPG, SEED_IDS.student)).toMatchObject({ ok: false });
   });
 
@@ -52,6 +54,7 @@ describe('requestUpload', () => {
   });
 
   it('refuses a product of another space or kind', async () => {
+    expect(await ask({ ...PDF, productId: undefined })).toMatchObject({ ok: false });
     expect(await ask({ ...PDF, productId: SEED_IDS.podcast })).toEqual({ ok: false, message: 'Not found. It may have been deleted.' });
     expect(await ask(PDF, SEED_IDS.natashaOwner, 'natasha')).toMatchObject({ ok: false, message: 'Not found. It may have been deleted.' });
   });
@@ -59,7 +62,7 @@ describe('requestUpload', () => {
   it('checks size and the mp3 rule for podcasts', async () => {
     expect(await ask({ ...PDF, sizeBytes: 0 })).toMatchObject({ ok: false, message: 'The file is empty.' });
     expect(await ask({ ...MP3, sizeBytes: EPISODE_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
-    expect(await ask({ ...MP3, fileName: 'ep.wav' })).toEqual({ ok: false, message: 'Podcast audio must be an .mp3 file.' });
+    expect(await ask({ ...MP3, fileName: 'ep.wav' })).toEqual({ ok: false, message: 'Audio must be an .mp3 file.' });
   });
 
   it('rejects a malformed request (action arguments are untrusted)', async () => {

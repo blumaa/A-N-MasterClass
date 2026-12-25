@@ -21,7 +21,7 @@ const addPost = async () => {
 describe('memberSpaceData', () => {
   it('covers this space only', async () => {
     await addPost();
-    await repo.setStepComplete(student, 'step-intro', true);
+    await repo.setStepComplete(student, SEED_IDS.program, 'step-intro', true);
     const data = await repo.memberSpaceData(alexander, student);
     expect(data.account).toEqual({ email: 'student@example.test' });
     expect(data.profile).toMatchObject({ display_name: 'Robin (student)' });

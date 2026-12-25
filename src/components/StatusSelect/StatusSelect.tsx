@@ -1,4 +1,4 @@
-// Draft/published picker shared by program, module and step forms.
+// Draft/published picker shared by program, lesson and step forms.
 import { ChoiceSelect } from '@/components/fields/fields';
 import { PUBLISH_STATUS_LABELS } from '@/lib/labels';
 import { PUBLISH_STATUSES, type PublishStatus } from '@/lib/programs/access';

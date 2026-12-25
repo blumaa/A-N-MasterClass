@@ -13,7 +13,8 @@ import styles from './FileUpload.module.css';
 export type StoredFile = { path: string; bytes: number };
 
 export type FileUploadProps = {
-  productId: string;
+  /** Only for kinds that belong to a product; library files have none. */
+  productId?: string;
   kind: UploadKind;
   label: string;
   /** Hidden input names the form command reads. */

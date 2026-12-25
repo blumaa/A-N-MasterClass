@@ -70,3 +70,11 @@ export const OFFER_TERMS =
 export const OFFER_TRIAL_DAYS = 'trial: 1 to 365 days';
 export const OFFER_HAS_SUBSCRIPTIONS = 'offer has subscriptions';
 export const SUBSCRIPTION_ID_TAKEN = 'provider subscription id taken';
+
+// Content library (G35-G37), shared by the fake repo and constraintMessages.
+export const CONTENT_IN_USE = 'still in use: take it out first';
+export const CONTENT_SPACE = 'content must belong to the same space';
+export const CONTENT_ALREADY_THERE = 'already in there';
+export const RESOURCE_TITLE = 'title: 1 to 200 characters';
+export const RESOURCE_URL = 'use a web address that starts with https:// or http://';
+export const RESOURCE_TAGS = 'use at most 20 tags';

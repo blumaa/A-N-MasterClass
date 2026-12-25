@@ -10,8 +10,7 @@ type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'delet
 /** Ids of the space's products, steps, parts, channels and the member's DM threads. */
 function scope(db: Db, spaceId: string, profileId: string) {
   const products = new Set(db.products.filter((p) => p.spaceId === spaceId).map((p) => p.id));
-  const modules = new Set(db.modules.filter((m) => products.has(m.programId)).map((m) => m.id));
-  const steps = new Set(db.steps.filter((s) => modules.has(s.moduleId)).map((s) => s.id));
+  const steps = new Set(db.steps.filter((s) => s.spaceId === spaceId).map((s) => s.id));
   const parts = new Set(db.parts.filter((p) => steps.has(p.stepId)).map((p) => p.id));
   const channels = new Set(db.channels.filter((c) => products.has(c.communityId)).map((c) => c.id));
   const threads = new Set(
@@ -110,7 +109,7 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
           .map((o) => ({ id: o.id, email: o.email, amount_cents: o.amountCents, currency: o.currency, status: o.status, created_at: o.createdAt })),
         subscriptions: mine(db.subscriptions).filter((x) => x.spaceId === spaceId),
         contact: db.contacts.find((c) => c.spaceId === spaceId && c.profileId === profileId) ?? null,
-        progress: mine(db.stepProgress).filter((p) => s.steps.has(p.stepId)).map((p) => ({ step_id: p.stepId, completed_at: p.completedAt })),
+        progress: mine(db.stepProgress).filter((p) => s.steps.has(p.stepId)).map((p) => ({ program_id: p.programId, step_id: p.stepId, completed_at: p.completedAt })),
         video_positions: [],
         quiz_attempts: mine(db.quizAttempts).filter((q) => s.parts.has(q.partId)),
         certificates: mine(db.certificates).filter((c) => s.products.has(c.programId)),

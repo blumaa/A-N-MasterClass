@@ -62,7 +62,7 @@ export async function siteChrome(repo: Repo, spaceId: string): Promise<SiteChrom
   return { header: nav.header, footer: nav.footer, legal };
 }
 
-export type CurriculumPreview = { title: string; modules: { title: string; steps: string[] }[] };
+export type CurriculumPreview = { title: string; lessons: { title: string; steps: string[] }[] };
 export type OfferPreview = { title: string; description: string | null; price: string; href: string };
 export type SectionRefs = {
   curricula: Record<string, CurriculumPreview>;
@@ -116,11 +116,11 @@ async function offerPreview(repo: Repo, space: Pick<Space, 'id' | 'locale'>, slu
 async function outline(repo: Repo, spaceId: string, slug: string): Promise<CurriculumPreview | null> {
   const program = slug ? await repo.productBySlug(spaceId, slug) : null;
   if (program?.kind !== 'program' || program.status !== 'published') return null;
-  const modules = (await repo.modules(program.id)).filter((m) => m.status === 'published');
-  const steps = (await repo.steps(modules.map((m) => m.id))).filter((s) => s.status === 'published');
+  const lessons = (await repo.programLessons(program.id)).map((p) => p.lesson).filter((l) => l.status === 'published');
+  const steps = (await repo.lessonSteps(lessons.map((l) => l.id))).filter((p) => p.step.status === 'published');
   return {
     title: program.title,
-    modules: modules.map((m) => ({ title: m.title, steps: steps.filter((s) => s.moduleId === m.id).map((s) => s.title) })),
+    lessons: lessons.map((l) => ({ title: l.title, steps: steps.filter((p) => p.lessonId === l.id).map((p) => p.step.title) })),
   };
 }
 

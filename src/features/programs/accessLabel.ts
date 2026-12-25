@@ -1,4 +1,4 @@
-// What a student reads for a non-open step/module. Pure, unit-tested.
+// What a student reads for a non-open step/lesson. Pure, unit-tested.
 import type { StepAccess } from '@/lib/programs/access';
 
 const DAY_MS = 86_400_000;
@@ -12,7 +12,7 @@ export function accessLabel(access: StepAccess, now: Date): string | null {
     case 'no_grant':
       return 'Enrol to unlock';
     case 'locked':
-      return 'Complete the previous lesson to unlock';
+      return 'Complete the previous step to unlock';
     case 'quiz_locked':
       return 'Pass the quiz to unlock';
     case 'drip': {

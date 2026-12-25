@@ -1,7 +1,7 @@
 -- Content library: reuse across programs, progress and locks per program, delete blocked in use,
 -- one-space wall, copies, RLS, space delete.
 begin;
-select plan(40);
+select plan(43);
 
 do $$
 declare
@@ -124,10 +124,16 @@ select results_eq($$ select step_id from public.lesson_steps ls join copies c on
 select results_eq($$ select title, file_path from public.resources r join copies c on c.id = r.id $$,
   $$ values ('Copy of Handout'::text, '55000000-0000-4000-8000-000000000001/library/h.pdf'::text) $$, 'resource copy shares the file');
 
--- A lock whose step left the program is ignored.
+-- Taking a step or lesson out clears the locks that waited for it, in that program only.
 delete from public.program_lessons where program_id = '55a00000-0000-4000-8000-000000000002' and lesson_id = '55b00000-0000-4000-8000-000000000001';
+select is((select unlock_quiz_part_id from public.program_lessons where program_id = '55a00000-0000-4000-8000-000000000002'), null, 'quiz lock cleared with its lesson');
+select is((select unlock_after_step_id from public.program_lessons where program_id = '55a00000-0000-4000-8000-000000000001' and position = 1),
+  '55c00000-0000-4000-8000-000000000001'::uuid, 'the other program keeps its lock');
 select tests.authenticate_as('lib_student');
-select ok(public.step_open_in('55a00000-0000-4000-8000-000000000002', '55c00000-0000-4000-8000-000000000002'), 'lock on a removed quiz is ignored');
+select ok(public.step_open_in('55a00000-0000-4000-8000-000000000002', '55c00000-0000-4000-8000-000000000002'), 'the lesson is open now');
+select tests.authenticate_as('lib_editor');
+delete from public.lesson_steps where lesson_id = '55b00000-0000-4000-8000-000000000001';
+select is((select unlock_after_step_id from public.program_lessons where program_id = '55a00000-0000-4000-8000-000000000001' and position = 1), null, 'step lock cleared with its step');
 
 -- Deleting a program keeps its content.
 select tests.authenticate_as('lib_editor');

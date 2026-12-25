@@ -1,18 +1,18 @@
-// Student view of a program: modules, steps, access state, progress (G6, G7, G8, G26 quiz lock and certificate).
+// Student view of a program: lessons, steps, access state, progress (G6, G7, G8, G26 quiz lock and certificate).
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
-import type { Module, Product, Step } from '@/lib/data/types';
+import type { Lesson, Product, ProgramLesson, Step } from '@/lib/data/types';
 import { stepAccess, type StepAccess } from '@/lib/programs/access';
 
 export type OutlineStep = Pick<Step, 'id' | 'title' | 'status'> & { done: boolean; access: StepAccess };
-export type OutlineModule = Pick<Module, 'id' | 'title' | 'description' | 'status'> & {
+export type OutlineLesson = Pick<Lesson, 'id' | 'title' | 'description' | 'status'> & {
   access: StepAccess;
   steps: OutlineStep[];
   completed: number;
 };
 export type Outline = {
   program: Product;
-  modules: OutlineModule[];
+  lessons: OutlineLesson[];
   completed: number;
   total: number;
   continueStepId: string | null;
@@ -34,29 +34,27 @@ export async function programOutline(
   if (program.status !== 'published' && !isEditor) return null;
 
   const profileId = viewer.profile?.id ?? null;
-  const [modules, grant] = await Promise.all([
-    repo.modules(program.id),
+  const [placed, grant, done] = await Promise.all([
+    repo.programLessons(program.id),
     profileId ? repo.activeGrant(program.id, profileId, now) : null,
+    profileId ? repo.completedStepIds(profileId, program.id) : new Set<string>(),
   ]);
-  const steps = await repo.steps(modules.map((m) => m.id));
-  const gateQuizIds = modules.flatMap((m) => (m.unlockQuizPartId ? [m.unlockQuizPartId] : []));
-  const [done, attempts] = profileId
-    ? await Promise.all([
-        repo.completedStepIds(profileId, steps.map((s) => s.id)),
-        repo.quizAttempts(profileId, gateQuizIds),
-      ])
-    : [new Set<string>(), []];
+  const gateQuizIds = placed.flatMap((p) => (p.unlockQuizPartId ? [p.unlockQuizPartId] : []));
+  const [steps, attempts] = await Promise.all([
+    repo.lessonSteps(placed.map((p) => p.lesson.id)),
+    profileId ? repo.quizAttempts(profileId, program.id, gateQuizIds) : [],
+  ]);
   const passedQuizPartIds = new Set(attempts.filter((a) => a.passed).map((a) => a.partId));
 
-  const accessOf = (m: Module, stepStatus: Step['status']): StepAccess =>
+  const accessOf = (p: ProgramLesson, stepStatus: Step['status']): StepAccess =>
     stepAccess({
       productStatus: program.status,
-      moduleStatus: m.status,
+      lessonStatus: p.lesson.status,
       stepStatus,
-      unlockAfterStepId: m.unlockAfterStepId,
-      unlockQuizPartId: m.unlockQuizPartId,
-      releaseAfterDays: m.releaseAfterDays,
-      releaseAt: m.releaseAt,
+      unlockAfterStepId: p.unlockAfterStepId,
+      unlockQuizPartId: p.unlockQuizPartId,
+      releaseAfterDays: p.releaseAfterDays,
+      releaseAt: p.releaseAt,
       grantedAt: grant?.grantedAt ?? null,
       completedStepIds: done,
       passedQuizPartIds,
@@ -64,32 +62,35 @@ export async function programOutline(
       now,
     });
 
-  const outlineModules: OutlineModule[] = [];
-  for (const m of modules) {
-    if (m.status !== 'published' && !isEditor) continue;
-    const moduleSteps = steps
-      .filter((s) => s.moduleId === m.id && (isEditor || s.status === 'published'))
-      .map((s) => ({ id: s.id, title: s.title, status: s.status, done: done.has(s.id), access: accessOf(m, s.status) }));
-    outlineModules.push({
-      id: m.id,
-      title: m.title,
-      description: m.description,
-      status: m.status,
-      access: accessOf(m, 'published'),
-      steps: moduleSteps,
-      completed: moduleSteps.filter((s) => s.done).length,
+  const lessons: OutlineLesson[] = [];
+  // A step reused in two lessons of one program shows once, at its first place: one step page, one tick.
+  const shown = new Set<string>();
+  for (const p of placed) {
+    if (p.lesson.status !== 'published' && !isEditor) continue;
+    const lessonSteps: OutlineStep[] = [];
+    for (const { lessonId, step } of steps) {
+      if (lessonId !== p.lesson.id || shown.has(step.id) || (step.status !== 'published' && !isEditor)) continue;
+      shown.add(step.id);
+      lessonSteps.push({ id: step.id, title: step.title, status: step.status, done: done.has(step.id), access: accessOf(p, step.status) });
+    }
+    lessons.push({
+      id: p.lesson.id,
+      title: p.lesson.title,
+      description: p.lesson.description,
+      status: p.lesson.status,
+      access: accessOf(p, 'published'),
+      steps: lessonSteps,
+      completed: lessonSteps.filter((s) => s.done).length,
     });
   }
 
-  const flat = outlineModules.flatMap((m) => m.steps);
-  const counted = outlineModules.flatMap((m) =>
-    m.status === 'published' ? m.steps.filter((s) => s.status === 'published') : [],
-  );
+  const flat = lessons.flatMap((l) => l.steps);
+  const counted = lessons.flatMap((l) => (l.status === 'published' ? l.steps.filter((s) => s.status === 'published') : []));
   const completed = counted.filter((s) => s.done).length;
   const firstOpenTodo = flat.find((s) => s.access.kind === 'open' && !s.done);
   return {
     program,
-    modules: outlineModules,
+    lessons,
     completed,
     total: counted.length,
     continueStepId: firstOpenTodo?.id ?? flat[0]?.id ?? null,

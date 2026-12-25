@@ -14,23 +14,23 @@ const outline: Outline = {
   hasAccess: true,
   isEditor: false,
   certificateReady: false,
-  modules: [
+  lessons: [
     {
-      id: 'm1', title: 'Welcome', description: null, status: 'published', access: { kind: 'open' }, completed: 1,
+      id: 'l1', title: 'Welcome', description: null, status: 'published', access: { kind: 'open' }, completed: 1,
       steps: [
         { id: 'a', title: 'Intro', status: 'published', done: true, access: { kind: 'open' } },
         { id: 'b', title: 'Safety', status: 'published', done: false, access: { kind: 'open' } },
       ],
     },
     {
-      id: 'm2', title: 'Week two', description: null, status: 'published', completed: 0,
+      id: 'l2', title: 'Week two', description: null, status: 'published', completed: 0,
       access: { kind: 'drip', opensAt: new Date('2026-11-13T12:00:00Z') },
       steps: [{ id: 'c', title: 'Together', status: 'published', done: false, access: { kind: 'drip', opensAt: new Date('2026-11-13T12:00:00Z') } }],
     },
   ],
 };
 
-it('links open steps, marks done ones and labels drip modules', () => {
+it('links open steps, marks done ones and labels drip lessons', () => {
   render(<ProgramOutline outline={outline} currentStepId="b" now={NOW} />);
   expect(screen.getByRole('link', { name: 'Safety' })).toHaveAttribute('href', '/programs/shibari-101/b');
   expect(screen.queryByRole('link', { name: 'Together' })).toBeNull();
@@ -42,7 +42,7 @@ it('links open steps, marks done ones and labels drip modules', () => {
 
 it('shows progress in words, not only as a bar', () => {
   render(<ProgramOutline outline={outline} now={NOW} />);
-  expect(screen.getByText('1 of 3 lessons complete · 33%')).toBeVisible();
+  expect(screen.getByText('1 of 3 steps complete · 33%')).toBeVisible();
 });
 
 it('states a lock reason as a note, not a badge', () => {

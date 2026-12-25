@@ -172,8 +172,32 @@ language sql stable security definer set search_path = '' as $$
     where pl.program_id = target_program and ls.step_id = target_step);
 $$;
 
+-- Taking a lesson or step out clears locks that wait for something no longer in the program:
+-- members could never open what is behind them. Fake mirror: dropStaleLocks.
+create function public.drop_stale_locks() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.program_lessons pl set
+    unlock_after_step_id = case when public.step_in_program(pl.program_id, pl.unlock_after_step_id) then pl.unlock_after_step_id end,
+    unlock_quiz_part_id = case when public.step_in_program(pl.program_id,
+      (select pt.step_id from public.parts pt where pt.id = pl.unlock_quiz_part_id)) then pl.unlock_quiz_part_id end
+  where (pl.unlock_after_step_id is not null or pl.unlock_quiz_part_id is not null)
+    and case tg_table_name
+      when 'program_lessons' then pl.program_id = (to_jsonb(old) ->> 'program_id')::uuid
+      else exists (select 1 from public.program_lessons o
+                   where o.program_id = pl.program_id and o.lesson_id = (to_jsonb(old) ->> 'lesson_id')::uuid)
+    end;
+  return null;
+end;
+$$;
+revoke execute on function public.drop_stale_locks() from public, anon, authenticated;
+create trigger program_lessons_stale_locks after delete on public.program_lessons
+  for each row execute function public.drop_stale_locks();
+create trigger lesson_steps_stale_locks after delete on public.lesson_steps
+  for each row execute function public.drop_stale_locks();
+
 -- The caller may open this step inside this program: step lock (G7), quiz lock (G26), drip (G8).
--- A lock on a step or quiz that is no longer in the program is ignored. Editors always pass.
+-- Editors always pass.
 -- TS mirror: src/lib/programs/access.ts + programOutline.
 create function public.step_open_in(target_program uuid, target_step uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -189,11 +213,9 @@ language sql stable security definer set search_path = '' as $$
         s.status = 'published' and l.status = 'published' and pr.status = 'published'
         and public.active_grant_at(pr.id) is not null
         and (pl.unlock_after_step_id is null
-          or not public.step_in_program(pl.program_id, pl.unlock_after_step_id)
           or exists (select 1 from public.step_progress sp
                      where sp.profile_id = auth.uid() and sp.program_id = pl.program_id and sp.step_id = pl.unlock_after_step_id))
         and (pl.unlock_quiz_part_id is null
-          or not public.step_in_program(pl.program_id, (select pt.step_id from public.parts pt where pt.id = pl.unlock_quiz_part_id))
           or exists (select 1 from public.quiz_attempts qa
                      where qa.profile_id = auth.uid() and qa.program_id = pl.program_id
                        and qa.part_id = pl.unlock_quiz_part_id and qa.passed))

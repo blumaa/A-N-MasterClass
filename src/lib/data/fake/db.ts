@@ -1,5 +1,7 @@
 // In-memory tables for DATA_SOURCE=fake. REPLACED BY: Supabase tables (supabase/migrations).
 import type {
+  Lesson,
+  Resource,
   Coupon,
   ProviderPlan,
   Subscription,
@@ -38,14 +40,12 @@ import type {
   Contact,
   Grant,
   Member,
-  Module,
   Notification,
   Offer,
   OfferProduct,
   Order,
   Page,
   PageVersion,
-  Part,
   PaymentCredentials,
   PaymentEnv,
   Post,
@@ -64,6 +64,7 @@ import type {
   Step,
   StepProgress,
 } from '../types';
+import type { FakeLessonStep, FakePart, FakeProgramLesson } from './fakeContentRepo';
 import type { FakeReport } from './fakeModerationRepo';
 import type { FakeQuizOption, FakeQuizQuestion } from './fakeQuizRepo';
 
@@ -77,9 +78,12 @@ export type Db = {
   branding: SpaceBranding[];
   members: Member[];
   products: Product[];
-  modules: Module[];
+  resources: Resource[];
   steps: Step[];
-  parts: Part[];
+  lessons: Lesson[];
+  programLessons: FakeProgramLesson[];
+  lessonSteps: FakeLessonStep[];
+  parts: FakePart[];
   quizQuestions: FakeQuizQuestion[];
   /** Options carry the answer key here; Supabase keeps it in quiz_keys. */
   quizOptions: FakeQuizOption[];
@@ -154,8 +158,11 @@ export const emptyDb = (): Db => ({
   branding: [],
   members: [],
   products: [],
-  modules: [],
+  resources: [],
   steps: [],
+  lessons: [],
+  programLessons: [],
+  lessonSteps: [],
   parts: [],
   quizQuestions: [],
   quizOptions: [],
