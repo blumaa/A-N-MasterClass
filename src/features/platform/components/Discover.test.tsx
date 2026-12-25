@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogItem, CatalogSpace } from '../api/catalog';
 import { Discover } from './Discover';
 
-const item = (id: string, price: string | null, href: string): CatalogItem => ({ id, title: id, subtitle: null, coverSrc: null, price, href });
+const item = (id: string, price: string | null, href: string): CatalogItem => ({
+  id,
+  kind: 'program',
+  title: id,
+  subtitle: null,
+  coverSrc: null,
+  price,
+  href,
+  pageHref: `/page/${id}`,
+});
 
 const fiddle: CatalogSpace = {
   slug: 'fiddle',
@@ -59,7 +68,7 @@ describe('Discover', () => {
   });
 
   it('clubs tab: join for free, not buy (G32)', () => {
-    render(<Discover spaces={[{ ...banjo, tabs: [{ kind: 'club', owned: [], available: [item('Book club', 'Free', 'https://banjo.vercel.app/clubs/book')] }] }]} />);
+    render(<Discover spaces={[{ ...banjo, tabs: [{ kind: 'club', owned: [], available: [{ ...item('Book club', 'Free', 'https://banjo.vercel.app/clubs/book'), kind: 'club' }] }] }]} />);
     expect(screen.getByRole('tab', { name: 'Clubs' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Join free/ })).toHaveAttribute('href', 'https://banjo.vercel.app/clubs/book');
   });

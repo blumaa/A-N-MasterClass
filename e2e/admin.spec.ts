@@ -182,8 +182,10 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await member.getByRole('tab', { name: 'Clubs' }).click();
   await expect(member.getByText(title, { exact: true })).toBeVisible();
   await expect(member.getByRole('link', { name: /Join free/ }).first()).toBeVisible();
-  await member.goto(new URL('/clubs', page.url()).href);
-  await member.getByRole('link', { name: title }).click();
+  // On the space: Library offers what the member does not have yet.
+  await member.goto(new URL('/library', page.url()).href);
+  const offered = member.getByRole('region', { name: 'Available here' }).getByRole('listitem').filter({ hasText: title });
+  await offered.getByRole('link', { name: 'Join free' }).click();
   await expect(member.getByText('Join to see meeting dates')).toBeVisible();
   await member.getByRole('button', { name: 'Join club' }).click();
   await expect(member.getByRole('list', { name: 'Upcoming meetings' })).toBeVisible();
@@ -210,7 +212,7 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await expect(member.getByRole('button', { name: 'Cancel RSVP' })).toBeVisible();
 
   await member.goto('/library');
-  await member.getByRole('link', { name: title }).click();
+  await member.getByRole('list', { name: 'Your products' }).getByRole('link', { name: title }).click();
   await member.getByRole('button', { name: 'Leave club' }).click();
   await member.getByRole('alertdialog').getByRole('button', { name: 'Leave club' }).click();
   await expect(member.getByRole('button', { name: 'Join club' })).toBeVisible();

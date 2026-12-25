@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import type { Offer, Product, ProductKind } from '@/lib/data/types';
-import { discoverCatalog } from './catalog';
+import { availableHere, discoverCatalog } from './catalog';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 const ORIGIN = 'https://masterclass.vercel.app';
@@ -93,7 +93,16 @@ describe('discover catalog', () => {
     const [tab] = (await catalog())[0]?.tabs ?? [];
     expect(tab?.kind).toBe('program');
     expect(tab?.available).toEqual([
-      { id: 'jam', title: 'JAM', subtitle: 'Tunes', coverSrc: 'img/jam.png', price: '€49.00', href: 'https://fiddle.vercel.app/checkout/jam-basic' },
+      {
+        id: 'jam',
+        kind: 'program',
+        title: 'JAM',
+        subtitle: 'Tunes',
+        coverSrc: 'img/jam.png',
+        price: '€49.00',
+        href: 'https://fiddle.vercel.app/checkout/jam-basic',
+        pageHref: 'https://fiddle.vercel.app/program/jam',
+      },
     ]);
     expect(tab?.owned).toEqual([]);
   });
@@ -162,5 +171,27 @@ describe('discover catalog', () => {
     const [tab] = (await catalog())[0]?.tabs ?? [];
     expect(tab?.owned).toEqual([]);
     expect(tab?.available.map((i) => i.price)).toEqual(['Free']);
+  });
+});
+
+describe('available here (Library of one space)', () => {
+  const available = async (profileId: string) => {
+    const space = (await repo.spaces()).find((s) => s.id === spaceId);
+    if (!space) throw new Error('no space');
+    return availableHere(repo, space, { profileId, now: NOW, memberPath, imageSrc: (p) => `img/${p}` });
+  };
+
+  it('programs, coaching and clubs the person does not hold, with links on this site', async () => {
+    repo.db.products.push(product('jam', 'program'), product('waltz', 'program'), product('lessons', 'coaching'), product('book', 'club'), product('nooffer', 'program'));
+    offer('jam', 4900, ['jam']);
+    offer('waltz', 4900, ['waltz']);
+    offer('lessons', 0, ['lessons']);
+    grant('jam', 'p1');
+
+    expect((await available('p1')).map((i) => [i.kind, i.id, i.price, i.href, i.pageHref])).toEqual([
+      ['program', 'waltz', '€49.00', '/checkout/waltz', '/program/waltz'],
+      ['coaching', 'lessons', 'Free', '/checkout/lessons', '/coaching/lessons'],
+      ['club', 'book', 'Free', '/club/book', '/club/book'],
+    ]);
   });
 });

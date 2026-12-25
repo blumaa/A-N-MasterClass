@@ -5,16 +5,14 @@ import { headers } from 'next/headers';
 import { Container, Heading, Stack, Text } from '@/components/ui/mds';
 import { ButtonLink } from '@/components/ui/links';
 import { PLATFORM_NAME } from '@/config/platform';
-import { clubHref } from '@/features/clubs/paths';
-import { coachingHref } from '@/features/coaching/paths';
-import { discoverCatalog, type CatalogKind } from '@/features/platform/api/catalog';
+import { discoverCatalog } from '@/features/platform/api/catalog';
 import { Discover } from '@/features/platform/components/Discover';
-import { programHref } from '@/features/programs/paths';
 import { sessionProfileId } from '@/lib/auth/session';
 import { getRepo } from '@/lib/data/getRepo';
 import { platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { headersOrigin } from '@/lib/tenancy/origin';
+import { memberPath } from '../../catalogPaths';
 import { platformAccount } from '../platformAccount';
 import { PlatformHeader } from '../PlatformHeader';
 import styles from './page.module.css';
@@ -25,12 +23,6 @@ export const metadata: Metadata = {
   robots: { index: true },
 };
 
-const MEMBER_PATHS: Record<CatalogKind, (slug: string) => string> = {
-  program: programHref,
-  coaching: coachingHref,
-  club: clubHref,
-};
-
 export default async function DiscoverPage() {
   const profileId = await sessionProfileId();
   const [who, spaces] = await Promise.all([
@@ -39,7 +31,7 @@ export default async function DiscoverPage() {
       platformOrigin: headersOrigin(await headers()),
       profileId,
       now: new Date(),
-      memberPath: (kind, slug) => MEMBER_PATHS[kind](slug),
+      memberPath,
       imageSrc: siteImageSrc,
     }),
   ]);

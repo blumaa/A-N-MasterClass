@@ -89,16 +89,3 @@
 .tabPanel {
   padding-block-start: var(--mds-space-6, 1.5rem);
 }
-
-.buy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mds-space-3, 0.75rem);
-  margin-block-start: auto;
-}
-
-.price {
-  font-weight: 600;
-}
