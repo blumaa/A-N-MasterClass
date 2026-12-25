@@ -220,6 +220,26 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await member.getByRole('button', { name: 'Join club' }).click();
   await expect(member.getByRole('list', { name: 'Upcoming meetings' })).toBeVisible();
 
+  // Studio writes to the members; a member turns club messages off and is no longer written to.
+  await page.getByRole('navigation', { name: 'Club', exact: true }).getByRole('link', { name: 'Email' }).click();
+  await page.getByRole('textbox', { name: 'Subject' }).fill('Next book');
+  await page.getByRole('textbox', { name: 'Message' }).fill('We read on in January.');
+  await page.getByRole('button', { name: 'Send a test to me' }).click();
+  await expect(page.getByText('Test sent to your email')).toBeVisible();
+  await page.getByRole('button', { name: 'Send to 1 member' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('list', { name: 'Sent emails' }).getByText(/1 sent/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Subject' })).toHaveValue('');
+  // The input itself is drawn over by the switch: press its label.
+  await member.getByText('Club messages', { exact: true }).click();
+  await member.getByRole('button', { name: 'Save email settings' }).click();
+  await expect(member.getByText('Email settings saved')).toBeVisible();
+  await member.reload();
+  await expect(member.getByRole('switch', { name: 'Club messages' })).not.toBeChecked();
+  await expect(member.getByRole('switch', { name: 'Meeting reminders' })).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Send to 0 members' })).toBeDisabled();
+
   const club = new URL(member.url()).pathname;
   await member.goto(`${club}?month=2030-01`);
   await member.getByRole('table', { name: 'January 2030' }).getByRole('link', { name: /Chapter 1/ }).click();

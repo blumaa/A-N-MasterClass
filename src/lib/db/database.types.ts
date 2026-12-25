@@ -517,19 +517,73 @@ export type Database = {
           },
         ]
       }
+      club_emails: {
+        Row: {
+          body: string
+          club_id: string
+          created_at: string
+          failed: number | null
+          id: string
+          sent: number | null
+          sent_by: string | null
+          subject: string
+        }
+        Insert: {
+          body: string
+          club_id: string
+          created_at?: string
+          failed?: number | null
+          id?: string
+          sent?: number | null
+          sent_by?: string | null
+          subject: string
+        }
+        Update: {
+          body?: string
+          club_id?: string
+          created_at?: string
+          failed?: number | null
+          id?: string
+          sent?: number | null
+          sent_by?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_emails_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_emails_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_members: {
         Row: {
           club_id: string
+          email_messages: boolean
+          email_reminders: boolean
           joined_at: string
           profile_id: string
         }
         Insert: {
           club_id: string
+          email_messages?: boolean
+          email_reminders?: boolean
           joined_at?: string
           profile_id: string
         }
         Update: {
           club_id?: string
+          email_messages?: boolean
+          email_reminders?: boolean
           joined_at?: string
           profile_id?: string
         }
@@ -546,6 +600,45 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_reminders_sent: {
+        Row: {
+          club_id: string
+          meetup_id: string
+          occurrence: number
+          profile_id: string
+          sent_at: string
+        }
+        Insert: {
+          club_id: string
+          meetup_id: string
+          occurrence: number
+          profile_id: string
+          sent_at?: string
+        }
+        Update: {
+          club_id?: string
+          meetup_id?: string
+          occurrence?: number
+          profile_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_reminders_sent_club_id_profile_id_fkey"
+            columns: ["club_id", "profile_id"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["club_id", "profile_id"]
+          },
+          {
+            foreignKeyName: "club_reminders_sent_meetup_id_fkey"
+            columns: ["meetup_id"]
+            isOneToOne: false
+            referencedRelation: "meetups"
             referencedColumns: ["id"]
           },
         ]

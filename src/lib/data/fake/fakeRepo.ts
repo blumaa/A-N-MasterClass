@@ -71,7 +71,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCouponRepo(db, id),
     ...createFakeSubscriptionRepo(db, id),
     ...community,
-    ...createFakeClubRepo(db, hubContent),
+    ...createFakeClubRepo(db, id, hubContent),
     ...createFakeCommunityFiles(db, id),
     ...events,
     ...createFakeCoachingRepo(db, id),
@@ -90,6 +90,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       return db.spaces.find((s) => s.id === domain?.spaceId)?.slug ?? null;
     },
     profile: async (pid) => db.profiles.find((p) => p.id === pid) ?? null,
+    profilesByIds: async (ids) => db.profiles.filter((p) => ids.includes(p.id)),
     member: async (spaceId, profileId) =>
       db.members.find((m) => m.spaceId === spaceId && m.profileId === profileId) ?? null,
     members: async (spaceId) => db.members.filter((m) => m.spaceId === spaceId),

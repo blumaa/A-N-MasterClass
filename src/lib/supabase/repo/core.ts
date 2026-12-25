@@ -4,7 +4,7 @@ import { ConstraintError } from '@/lib/data/errors';
 import { grantIsActive } from '@/lib/data/grants';
 import type { Repo } from '@/lib/data/repo';
 import type { Profile } from '@/lib/data/types';
-import { check, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, chunked, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import {
   toBranding,
   toGrant,
@@ -22,6 +22,7 @@ export type CoreRepo = Pick<
   | 'spaceBySlug'
   | 'spaceSlugByHost'
   | 'profile'
+  | 'profilesByIds'
   | 'member'
   | 'members'
   | 'spaceProfiles'
@@ -81,6 +82,13 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return row?.spaces.slug ?? null;
     },
     profile: profileById,
+    async profilesByIds(ids) {
+      const rows: Profile[] = [];
+      for (const chunk of chunked([...ids])) {
+        rows.push(...unwrap(await (await db()).from('profiles').select('*').in('id', chunk)).map(toProfile));
+      }
+      return rows;
+    },
     async member(spaceId, profileId) {
       const row = unwrapMaybe(
         await (await db())

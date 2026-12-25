@@ -3,20 +3,21 @@ import type { Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ensureHubName } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
-import type { Product } from '@/lib/data/types';
+import type { ClubEmailChoices, Product } from '@/lib/data/types';
 
 export type ClubCard = { club: Product; joined: boolean };
-export type MembershipCommand = { op: 'join' | 'leave'; clubId: string };
+export type OneClub = ClubCard & { /** Null = not joined. */ emails: ClubEmailChoices | null };
+export type MembershipCommand = { op: 'join' | 'leave'; clubId: string } | ({ op: 'emails'; clubId: string } & ClubEmailChoices);
 
 const isOpen = (p: Product): boolean => p.kind === 'club' && p.status === 'published';
 
-const joinedIds = async (repo: Repo, viewer: Viewer): Promise<ReadonlySet<string>> =>
-  new Set(viewer.profile ? (await repo.clubsJoined(viewer.profile.id)).map((m) => m.clubId) : []);
+const joinedClubs = async (repo: Repo, viewer: Viewer) => (viewer.profile ? repo.clubsJoined(viewer.profile.id) : []);
 
 export const openClubs = async (repo: Repo, spaceId: string): Promise<Product[]> => (await repo.products(spaceId)).filter(isOpen);
 
 export async function clubCards(repo: Repo, viewer: Viewer): Promise<ClubCard[]> {
-  const [clubs, joined] = await Promise.all([openClubs(repo, viewer.space.id), joinedIds(repo, viewer)]);
+  const [clubs, mine] = await Promise.all([openClubs(repo, viewer.space.id), joinedClubs(repo, viewer)]);
+  const joined = new Set(mine.map((m) => m.clubId));
   return clubs.map((club) => ({ club, joined: joined.has(club.id) }));
 }
 
@@ -24,9 +25,12 @@ export async function clubCards(repo: Repo, viewer: Viewer): Promise<ClubCard[]>
 export const myClubs = async (repo: Repo, viewer: Viewer): Promise<Product[]> =>
   (await clubCards(repo, viewer)).filter((c) => c.joined).map((c) => c.club);
 
-export async function clubBySlug(repo: Repo, viewer: Viewer, slug: string): Promise<ClubCard | null> {
-  const [club, joined] = await Promise.all([repo.productBySlug(viewer.space.id, slug), joinedIds(repo, viewer)]);
-  return club && isOpen(club) ? { club, joined: joined.has(club.id) } : null;
+export async function clubBySlug(repo: Repo, viewer: Viewer, slug: string): Promise<OneClub | null> {
+  const [club, mine] = await Promise.all([repo.productBySlug(viewer.space.id, slug), joinedClubs(repo, viewer)]);
+  if (!club || !isOpen(club)) return null;
+  const member = mine.find((m) => m.clubId === club.id);
+  const emails = member ? { emailReminders: member.emailReminders, emailMessages: member.emailMessages } : null;
+  return { club, joined: member !== undefined, emails };
 }
 
 /** `service` names a first-time person in Discover, where the club's channel is. */
@@ -37,6 +41,10 @@ export async function clubMembership(repo: Repo, service: Repo, viewer: Viewer, 
   if (!club || !isOpen(club) || club.spaceId !== viewer.space.id) return { ok: false, error: 'not_found' };
   if (c.op === 'leave') {
     await repo.leaveClub(club.id, id);
+    return { ok: true };
+  }
+  if (c.op === 'emails') {
+    await repo.setClubEmails(club.id, id, { emailReminders: c.emailReminders, emailMessages: c.emailMessages });
     return { ok: true };
   }
   await ensureHubName(service, { id, displayName: viewer.displayName });

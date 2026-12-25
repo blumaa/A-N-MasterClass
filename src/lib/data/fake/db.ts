@@ -24,7 +24,9 @@ import type {
   PointsEntry,
   Channel,
   ChannelMember,
+  ClubEmail,
   ClubMember,
+  ClubReminder,
   ModerationLogEntry,
   CommunitySettings,
   DmRead,
@@ -104,6 +106,8 @@ export type Db = {
   contacts: Contact[];
   claimTokens: ClaimToken[];
   clubMembers: ClubMember[];
+  clubEmails: ClubEmail[];
+  clubRemindersSent: (ClubReminder & { profileId: string; sentAt: Date })[];
   accessGroups: AccessGroup[];
   channels: Channel[];
   channelMembers: ChannelMember[];
@@ -177,6 +181,8 @@ export const emptyDb = (): Db => ({
   contacts: [],
   claimTokens: [],
   clubMembers: [],
+  clubEmails: [],
+  clubRemindersSent: [],
   accessGroups: [],
   channels: [],
   channelMembers: [],

@@ -81,3 +81,52 @@ describe('clubs (G32)', () => {
     expect(await repo.clubsJoined(SEED_IDS.student)).toEqual([]);
   });
 });
+
+describe('club emails', () => {
+  const { student, assistant, natashaOwner } = SEED_IDS;
+  const meeting = () => ({ clubId: club.id, meetupId: 'meet', occurrence: 2 });
+
+  beforeEach(async () => {
+    await repo.updateProduct(club.id, { status: 'published' });
+    await repo.joinClub(club.id, student);
+  });
+
+  it('are on after joining; each kind goes off alone', async () => {
+    expect(await repo.clubMembers(club.id)).toMatchObject([{ emailReminders: true, emailMessages: true }]);
+    await repo.setClubEmails(club.id, student, { emailReminders: false });
+    expect(await repo.clubMembers(club.id)).toMatchObject([{ emailReminders: false, emailMessages: true }]);
+    await repo.setClubEmails(club.id, assistant, { emailReminders: false });
+    expect(await repo.clubMembers(club.id)).toHaveLength(1);
+  });
+
+  it('are kept newest first, with counts once sent', async () => {
+    const first = await repo.addClubEmail({ clubId: club.id, sentBy: natashaOwner, subject: 'One', body: 'Hi' });
+    await repo.addClubEmail({ clubId: club.id, sentBy: natashaOwner, subject: 'Two', body: 'Hi' });
+    await repo.finishClubEmail(first.id, { sent: 3, failed: 1 });
+    expect(await repo.clubEmails(club.id)).toMatchObject([
+      { subject: 'Two', sent: null, failed: null },
+      { subject: 'One', sent: 3, failed: 1 },
+    ]);
+  });
+
+  it('claims a reminder once per person and date; leaving forgets it', async () => {
+    expect(await repo.claimClubReminders(meeting(), [student])).toEqual([student]);
+    expect(await repo.claimClubReminders(meeting(), [student])).toEqual([]);
+    expect(await repo.claimClubReminders({ ...meeting(), occurrence: 3 }, [student])).toEqual([student]);
+    await repo.leaveClub(club.id, student);
+    expect(repo.db.clubRemindersSent).toEqual([]);
+  });
+
+  it('are part of member data, and lose their sender when that person is erased', async () => {
+    await repo.addClubEmail({ clubId: club.id, sentBy: student, subject: 'One', body: 'Hi' });
+    await repo.claimClubReminders(meeting(), [student]);
+    expect(await repo.memberSpaceData(SEED_IDS.natasha, student)).toMatchObject({
+      clubs: [{ club: 'Book club', email_reminders: true, email_messages: true }],
+      club_reminders: [{ occurrence: 2 }],
+      club_emails_sent: [{ club: 'Book club', subject: 'One' }],
+    });
+    await repo.eraseMemberSpace(SEED_IDS.natasha, student);
+    expect(repo.db.clubRemindersSent).toEqual([]);
+    expect(await repo.clubEmails(club.id)).toMatchObject([{ sentBy: null }]);
+  });
+});

@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
-import { ClubCards, ClubHead } from './MemberClubs';
+import { ClubCards, ClubEmailSettings, ClubHead } from './MemberClubs';
 
-vi.mock('../actions', () => ({ clubMembershipAction: vi.fn() }));
+const { action } = vi.hoisted(() => ({ action: vi.fn(async (_prev: unknown, _form: FormData) => null) }));
+vi.mock('../actions', () => ({ clubMembershipAction: action }));
 
 const club = { id: 'c1', slug: 'book-club', title: 'Book club', subtitle: 'One book a month', coverPath: null } as Product;
 
@@ -41,5 +42,18 @@ describe('ClubHead', () => {
     expect(screen.getByRole('button', { name: 'Leave club' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open club group' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Join club' })).toBeNull();
+  });
+});
+
+describe('ClubEmailSettings', () => {
+  it('shows the saved choices and posts the ones left on', async () => {
+    render(<ClubEmailSettings clubId="c1" emails={{ emailReminders: true, emailMessages: false }} />);
+    const reminders = screen.getByRole('switch', { name: 'Meeting reminders' });
+    expect([reminders, screen.getByRole('switch', { name: 'Club messages' })].map((s) => (s as HTMLInputElement).checked)).toEqual([true, false]);
+    fireEvent.click(reminders);
+    fireEvent.click(screen.getByRole('button', { name: 'Save email settings' }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalled());
+    const form = action.mock.calls[0]![1];
+    expect([form.get('op'), form.get('clubId'), form.getAll('on')]).toEqual(['emails', 'c1', []]);
   });
 });

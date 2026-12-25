@@ -443,8 +443,24 @@ export type Channel = {
   position: number;
 };
 
-/** Someone who joined a club (G32). */
-export type ClubMember = { clubId: string; profileId: string; joinedAt: Date };
+/** Someone who joined a club (G32), with the emails they want from it. */
+export type ClubMember = { clubId: string; profileId: string; joinedAt: Date; emailReminders: boolean; emailMessages: boolean };
+export type ClubEmailChoices = Pick<ClubMember, 'emailReminders' | 'emailMessages'>;
+
+/** An email staff sent to the members of a club. Counts stay null until the sending has ended. */
+export type ClubEmail = {
+  id: string;
+  clubId: string;
+  /** null = the sender's data was erased. */
+  sentBy: string | null;
+  subject: string;
+  body: string;
+  createdAt: Date;
+  sent: number | null;
+  failed: number | null;
+};
+/** One date of a club meeting. */
+export type ClubReminder = { clubId: string; meetupId: string; occurrence: number };
 
 /** Invited members of a private channel. */
 export type ChannelMember = { channelId: string; profileId: string };

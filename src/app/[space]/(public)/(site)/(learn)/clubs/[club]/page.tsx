@@ -1,9 +1,9 @@
-// One club (G32): join/leave, its Discover channel, meetings as month calendar and list.
+// One club (G32): join/leave, its Discover channel, meetings as month calendar and list, a member's email choices.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MonthCalendar } from '@/components/MonthCalendar/MonthCalendar';
 import { Stack, Text } from '@/components/ui/mds';
-import { ClubHead } from '@/features/clubs/components/MemberClubs';
+import { ClubEmailSettings, ClubHead } from '@/features/clubs/components/MemberClubs';
 import { clubHref, clubMonthHref } from '@/features/clubs/paths';
 import { clubChannelPath, clubDates } from '@/features/community/api/clubMeetings';
 import { MeetupList } from '@/features/community/components/Meetups';
@@ -27,7 +27,7 @@ export default async function ClubRoute({ params, searchParams }: Props) {
   const { space, club: slug } = await params;
   const [data, { month }, viewerZone] = await Promise.all([loadClub(space, slug), searchParams, currentViewerZone()]);
   if (!data) notFound();
-  const { viewer, club, joined, scope } = data;
+  const { viewer, club, joined, emails, scope } = data;
   const repo = getRepo();
   const [dates, channel] = scope
     ? await Promise.all([clubDates(repo, scope, { month, viewerZone, now: new Date() }), clubChannelPath(repo, scope)])
@@ -58,6 +58,7 @@ export default async function ClubRoute({ params, searchParams }: Props) {
       ) : (
         <Text tone="muted">Join to see meeting dates and video links.</Text>
       )}
+      {emails ? <ClubEmailSettings clubId={club.id} emails={emails} /> : null}
     </Stack>
   );
 }

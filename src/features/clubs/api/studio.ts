@@ -18,7 +18,7 @@ export async function studioClubs(repo: Repo, viewer: Viewer): Promise<ClubSumma
 }
 
 /** The club when it belongs to the space, else null. */
-async function clubOf(repo: Repo, spaceId: string, productId: string): Promise<Product | null> {
+export async function clubOf(repo: Repo, spaceId: string, productId: string): Promise<Product | null> {
   const p = await repo.product(productId);
   return p?.kind === 'club' && p.spaceId === spaceId ? p : null;
 }

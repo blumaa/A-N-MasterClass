@@ -6,6 +6,7 @@ import type { Product } from '@/lib/data/types';
 import { createClubRepo, type ClubRepo } from './club';
 import { createCommunityRepo, type CommunityRepo } from './community';
 import { createCoreRepo, type CoreRepo } from './core';
+import { createEventsRepo, type EventsRepo } from './events';
 import { createContractSpace, contractEnabled, type ContractSpace } from './testing/contractSpace';
 
 describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
@@ -13,6 +14,7 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
   let repo: ClubRepo;
   let core: CoreRepo;
   let community: CommunityRepo;
+  let meetups: EventsRepo;
   let hubId: string;
   let member: string;
   let club: Product;
@@ -25,6 +27,7 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     repo = createClubRepo(ctx);
     core = createCoreRepo(ctx);
     community = createCommunityRepo(ctx);
+    meetups = createEventsRepo(ctx);
     const hub = (await core.spaceBySlug(HUB_SLUG))!;
     hubId = (await core.products(hub.id)).find((p) => p.kind === 'community')!.id;
     member = await fx.newUser('member');
@@ -49,6 +52,36 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     await repo.leaveClub(club.id, member);
     await repo.leaveClub(club.id, member);
     expect(await repo.clubMembers(club.id)).toEqual([]);
+  });
+
+  it('email choices, sent emails, one reminder per person and date', async () => {
+    await repo.joinClub(club.id, member);
+    await repo.setClubEmails(club.id, member, { emailMessages: false });
+    expect(await repo.clubMembers(club.id)).toMatchObject([{ emailReminders: true, emailMessages: false }]);
+
+    const email = await repo.addClubEmail({ clubId: club.id, sentBy: member, subject: 'Hi', body: 'There' });
+    await repo.finishClubEmail(email.id, { sent: 1, failed: 0 });
+    expect(await repo.clubEmails(club.id)).toMatchObject([{ subject: 'Hi', sentBy: member, sent: 1, failed: 0 }]);
+    expect((await core.profilesByIds([member])).map((p) => p.id)).toEqual([member]);
+
+    const group = (await groupOf(club.id))!;
+    const startsAt = new Date(Date.now() + 86_400_000);
+    const meetup = await meetups.createMeetup({
+      communityId: hubId,
+      accessGroupId: group.id,
+      title: 'Chapter 1',
+      channelId: null,
+      description: '',
+      location: 'https://example.test/call',
+      repeat: null,
+      createdAt: new Date(),
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      timeZone: 'Europe/Berlin',
+    });
+    const date = { clubId: club.id, meetupId: meetup.id, occurrence: 0 };
+    expect(await repo.claimClubReminders(date, [member])).toEqual([member]);
+    expect(await repo.claimClubReminders(date, [member])).toEqual([]);
   });
 
   it('delete takes the group; other product kinds stay', async () => {

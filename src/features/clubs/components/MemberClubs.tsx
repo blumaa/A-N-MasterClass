@@ -1,10 +1,13 @@
-// Member side of clubs (G32): cards of a space's clubs, and the head of one club with Join/Leave.
+// Member side of clubs (G32): cards of a space's clubs, the head of one club with Join/Leave,
+// and the email choices of a member.
 import { ActionForm } from '@/components/ActionForm/ActionForm';
 import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
 import { ButtonLink } from '@/components/ui/links';
-import { Badge, EmptyState, Heading, Inline, Stack, Text } from '@/components/ui/mds';
+import { Badge, EmptyState, Heading, Inline, Stack, Switch, Text } from '@/components/ui/mds';
+import type { ClubEmailChoices } from '@/lib/data/types';
 import { signInFor } from '@/lib/routes';
 import { clubMembershipAction } from '../actions';
+import { CLUB_EMAIL_KINDS } from '../api/clubMail';
 import type { ClubCard } from '../api/member';
 import { clubHref } from '../paths';
 
@@ -24,6 +27,24 @@ export function ClubCards({ clubs, imageSrc }: { clubs: ClubCard[]; imageSrc: (p
         />
       ))}
     </ProductCardGrid>
+  );
+}
+
+export function ClubEmailSettings({ clubId, emails }: { clubId: string; emails: ClubEmailChoices }) {
+  return (
+    <Stack gap="tight">
+      <Heading level={2} variant="subtitle">
+        Emails from this club
+      </Heading>
+      <Text variant="note" tone="muted">
+        Reminders come up to a day before a meeting. Messages are written by the club&apos;s hosts.
+      </Text>
+      <ActionForm action={clubMembershipAction} fields={{ op: 'emails', clubId }} submit="Save email settings" done="Email settings saved">
+        {Object.entries(CLUB_EMAIL_KINDS).map(([kind, { choice, label }]) => (
+          <Switch key={kind} name="on" value={kind} defaultChecked={emails[choice]} label={label} />
+        ))}
+      </ActionForm>
+    </Stack>
   );
 }
 

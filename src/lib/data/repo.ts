@@ -29,7 +29,10 @@ import type {
   Message,
   OfferItem,
   ClaimToken,
+  ClubEmail,
+  ClubEmailChoices,
   ClubMember,
+  ClubReminder,
   Comment,
   CommentTarget,
   Contact,
@@ -197,6 +200,8 @@ export interface Repo extends ContentRepo {
   /** Slug of the space a custom host is attached to (space_domains), else null. Host compared lowercased. */
   spaceSlugByHost(host: string): Promise<string | null>;
   profile(id: string): Promise<Profile | null>;
+  /** Unknown ids are left out. RLS: own row; everyone for the service repo. */
+  profilesByIds(ids: readonly string[]): Promise<Profile[]>;
   member(spaceId: string, profileId: string): Promise<Member | null>;
   /** Staff of a space. */
   members(spaceId: string): Promise<Member[]>;
@@ -434,8 +439,18 @@ export interface Repo extends ContentRepo {
   /** Published clubs only (constraint). Joining twice keeps the first row. */
   joinClub(clubId: string, profileId: string): Promise<void>;
   leaveClub(clubId: string, profileId: string): Promise<void>;
-  /** With members, hub group, channels and meetings. Other product kinds stay. */
+  /** With members, hub group, channels, meetings and emails. Other product kinds stay. */
   deleteClub(id: string): Promise<void>;
+  /** Which emails a member wants. No row (not joined) = nothing happens. */
+  setClubEmails(clubId: string, profileId: string, patch: Partial<ClubEmailChoices>): Promise<void>;
+  /** Newest first. Staff with products.edit. */
+  clubEmails(clubId: string): Promise<ClubEmail[]>;
+  /** Written before sending, so a send that breaks off still shows. */
+  addClubEmail(input: Pick<ClubEmail, 'clubId' | 'subject' | 'body'> & { sentBy: string }): Promise<ClubEmail>;
+  /** Service repo only. */
+  finishClubEmail(id: string, counts: { sent: number; failed: number }): Promise<void>;
+  /** Service repo only. Marks one meeting date as reminded; returns the members not marked before. */
+  claimClubReminders(meeting: ClubReminder, profileIds: readonly string[]): Promise<string[]>;
 
   // community (G12): access groups, default first then by title
   accessGroups(communityId: string): Promise<AccessGroup[]>;

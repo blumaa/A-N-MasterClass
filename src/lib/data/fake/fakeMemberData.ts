@@ -77,7 +77,18 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
     clubs: db.clubMembers
       .filter((m) => m.profileId === profileId && s.products.has(m.clubId))
       .toSorted((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
-      .map((m) => ({ club: productTitle(m.clubId), joined_at: m.joinedAt })),
+      .map((m) => ({
+        club: productTitle(m.clubId),
+        joined_at: m.joinedAt,
+        email_reminders: m.emailReminders,
+        email_messages: m.emailMessages,
+      })),
+    club_reminders: db.clubRemindersSent
+      .filter((r) => r.profileId === profileId && s.products.has(r.clubId))
+      .map((r) => ({ meeting: db.meetups.find((m) => m.id === r.meetupId)?.title ?? null, occurrence: r.occurrence, sent_at: r.sentAt })),
+    club_emails_sent: db.clubEmails
+      .filter((e) => e.sentBy === profileId && s.products.has(e.clubId))
+      .map((e) => ({ club: productTitle(e.clubId), subject: e.subject, body: e.body, created_at: e.createdAt })),
     podcast_feeds: [],
   };
 }
@@ -169,6 +180,8 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
       db.quizAttempts = db.quizAttempts.filter((q) => !(me(q.profileId) && s.parts.has(q.partId)));
       db.certificates = db.certificates.filter((c) => !(me(c.profileId) && s.products.has(c.programId)));
       db.clubMembers = db.clubMembers.filter((m) => !(me(m.profileId) && s.products.has(m.clubId)));
+      db.clubRemindersSent = db.clubRemindersSent.filter((r) => !(me(r.profileId) && s.products.has(r.clubId)));
+      for (const e of db.clubEmails) if (me(e.sentBy) && s.products.has(e.clubId)) e.sentBy = null;
       db.coachingSessions = db.coachingSessions.filter((x) => !(x.spaceId === spaceId && me(x.clientId)));
       db.grants = db.grants.filter((g) => !(me(g.profileId) && s.products.has(g.productId)));
       db.notifications = db.notifications.filter((n) => !(n.spaceId === spaceId && (me(n.recipientId) || me(n.actorId))));

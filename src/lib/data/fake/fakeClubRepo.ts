@@ -3,10 +3,22 @@ import { isHubSpace } from '@/config/platform';
 import { occurrenceOf } from '@/lib/calendar/recurrence';
 import { CLUB_NEEDS_HUB, CLUB_NOT_OPEN, ConstraintError } from '../errors';
 import type { Repo } from '../repo';
-import { ALL_GROUP_FEATURES, type AccessGroup, type ClubMember, type Product } from '../types';
+import { ALL_GROUP_FEATURES, type AccessGroup, type ClubEmail, type ClubMember, type Product } from '../types';
 import type { Db } from './db';
 
-type ClubRepo = Pick<Repo, 'clubMembers' | 'clubsJoined' | 'joinClub' | 'leaveClub' | 'deleteClub'>;
+type ClubRepo = Pick<
+  Repo,
+  | 'clubMembers'
+  | 'clubsJoined'
+  | 'joinClub'
+  | 'leaveClub'
+  | 'deleteClub'
+  | 'setClubEmails'
+  | 'clubEmails'
+  | 'addClubEmail'
+  | 'finishClubEmail'
+  | 'claimClubReminders'
+>;
 type HubContent = Pick<Repo, 'createChannel' | 'deleteChannel' | 'deleteMeetup' | 'deleteChallenge'>;
 
 const byJoined = (a: ClubMember, b: ClubMember): number => a.joinedAt.getTime() - b.joinedAt.getTime();
@@ -43,7 +55,7 @@ export function clubTriggers(db: Db, id: (prefix: string) => string, hub: HubCon
   };
 }
 
-export function createFakeClubRepo(db: Db, hub: HubContent): ClubRepo {
+export function createFakeClubRepo(db: Db, id: (prefix: string) => string, hub: HubContent): ClubRepo {
   const isRow = (clubId: string, profileId: string) => (m: ClubMember) => m.clubId === clubId && m.profileId === profileId;
   /** SQL: trigger club_members_left. RSVPs to dates not over yet go; past ones stay as history. */
   const dropRsvps = (clubId: string, profileId: string, now: Date) => {
@@ -62,11 +74,12 @@ export function createFakeClubRepo(db: Db, hub: HubContent): ClubRepo {
     async joinClub(clubId, profileId) {
       const club = db.products.find((p) => p.id === clubId);
       if (club?.kind !== 'club' || club.status !== 'published') throw new ConstraintError(CLUB_NOT_OPEN);
-      if (!db.clubMembers.some(isRow(clubId, profileId))) db.clubMembers.push({ clubId, profileId, joinedAt: new Date() });
+      if (!db.clubMembers.some(isRow(clubId, profileId))) db.clubMembers.push({ clubId, profileId, joinedAt: new Date(), emailReminders: true, emailMessages: true });
     },
     async leaveClub(clubId, profileId) {
       const mine = isRow(clubId, profileId);
       db.clubMembers = db.clubMembers.filter((m) => !mine(m));
+      db.clubRemindersSent = db.clubRemindersSent.filter((r) => !(r.clubId === clubId && r.profileId === profileId));
       dropRsvps(clubId, profileId, new Date());
     },
     async deleteClub(clubId) {
@@ -78,7 +91,31 @@ export function createFakeClubRepo(db: Db, hub: HubContent): ClubRepo {
       for (const c of db.channels.filter(inGroup)) await hub.deleteChannel(c.id);
       db.accessGroups = db.accessGroups.filter((g) => g.id !== group?.id);
       db.clubMembers = db.clubMembers.filter((m) => m.clubId !== clubId);
+      db.clubEmails = db.clubEmails.filter((e) => e.clubId !== clubId);
+      db.clubRemindersSent = db.clubRemindersSent.filter((r) => r.clubId !== clubId);
       db.products = db.products.filter((p) => p.id !== clubId);
+    },
+    async setClubEmails(clubId, profileId, patch) {
+      const row = db.clubMembers.find(isRow(clubId, profileId));
+      if (row) Object.assign(row, patch);
+    },
+    // Rows are added oldest first, so the last one is the newest.
+    clubEmails: async (clubId) => db.clubEmails.filter((e) => e.clubId === clubId).toReversed(),
+    async addClubEmail(input) {
+      const row: ClubEmail = { id: id('club-email'), ...input, createdAt: new Date(), sent: null, failed: null };
+      db.clubEmails.push(row);
+      return row;
+    },
+    async finishClubEmail(emailId, counts) {
+      const row = db.clubEmails.find((e) => e.id === emailId);
+      if (row) Object.assign(row, counts);
+    },
+    async claimClubReminders(meeting, profileIds) {
+      const claimed = (profileId: string) =>
+        db.clubRemindersSent.some((r) => r.profileId === profileId && r.meetupId === meeting.meetupId && r.occurrence === meeting.occurrence);
+      const fresh = profileIds.filter((p) => !claimed(p));
+      db.clubRemindersSent.push(...fresh.map((profileId) => ({ ...meeting, profileId, sentAt: new Date() })));
+      return fresh;
     },
   };
 }

@@ -1,6 +1,6 @@
 // Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club in
 // tabs: ClubHead (title, draft notice, link to its automatic group) over Meetings (community feature,
-// composed by the page), ClubMembers and ClubSettings.
+// composed by the page), ClubMembers, Email (ClubEmailForm) and ClubSettings.
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
@@ -9,7 +9,7 @@ import { ButtonLink, LinkRow } from '@/components/ui/links';
 import { EmptyState, Field, Heading, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
 import type { ClubPerson, ClubSummary } from '../api/studio';
-import { studioClubHref, studioClubMembersHref, studioClubsHref, studioClubSettingsHref } from '../paths';
+import { studioClubEmailHref, studioClubHref, studioClubMembersHref, studioClubsHref, studioClubSettingsHref } from '../paths';
 import { ClubForm } from './forms';
 
 const memberLabel = (n: number): string => (n === 1 ? '1 member' : `${n} members`);
@@ -107,6 +107,7 @@ export function ClubHead({ club, channelHref }: { club: Product; channelHref: st
         tabs={[
           { href: studioClubHref(club.id), label: 'Meetings' },
           { href: studioClubMembersHref(club.id), label: 'Members' },
+          { href: studioClubEmailHref(club.id), label: 'Email' },
           { href: studioClubSettingsHref(club.id), label: 'Settings' },
         ]}
       />

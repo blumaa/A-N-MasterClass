@@ -144,7 +144,7 @@ describe('discover catalog', () => {
 
   it('Clubs tab (G32): published clubs, free without an offer', async () => {
     repo.db.products.push(product('book', 'club'), product('soon', 'club', { status: 'draft' }));
-    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW });
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW, emailReminders: true, emailMessages: true });
 
     const [tab] = (await catalog('p1'))[0]?.tabs ?? [];
     expect(tab?.kind).toBe('club');

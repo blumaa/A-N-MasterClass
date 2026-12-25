@@ -1,4 +1,4 @@
-// Studio > Clubs > one club: head and tabs (Meetings, Members, Settings) over each page.
+// Studio > Clubs > one club: head and tabs (Meetings, Members, Email, Settings) over each page.
 import { Stack } from '@/components/ui/mds';
 import { ClubHead } from '@/features/clubs/components/StudioClubs';
 import { clubChannelPath } from '@/features/community/api/clubMeetings';

@@ -5,8 +5,9 @@ import { dataSource } from '@/config/dataSource';
 import { adminClient } from '@/lib/supabase/admin';
 import { createSupabaseStorageTrash } from '@/lib/supabase/storageTrash';
 import { getFileStore } from './getFileStore';
-import type { CleanupResult } from './storageCron';
 import { createFakeStorageTrash, drainStorageTrash, ORPHAN_GRACE_HOURS, type StorageTrash } from './trash';
+
+export type CleanupResult = { queued: number; removed: number };
 
 function getStorageTrash(): StorageTrash {
   switch (dataSource()) {

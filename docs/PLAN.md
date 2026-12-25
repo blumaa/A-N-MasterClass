@@ -532,6 +532,7 @@ Waiting on outside setup: Storage cleanup cron (`CRON_SECRET` + schedule, Group 
 | G40 | **Public reading**: visitors read public groups, first names only, no photos/profiles, no Google. Join free to post/reply. Tell members before it goes live. Code: `community/api/visitor.ts` (service repo, only boundary). Not public = sign-in page. Members: photo by name, "…" menu |
 | G41 | **Addresses**: `<space>.discoverkinbaku.com`, one sign-in on all. Domain owned by clients, not connected |
 | G42 | **Build order**, each live before next: 1 clear areas (Home, Discover, space pages, top bar; one sign-in when domain connected) · 2 Content library + builder, move content · 3 Studio 8 items + Use as member · 4 member library · 5 community redesign + public reading · 6 club calendar (branch `club-calendar`) + club emails (Gmail SMTP) |
+| G43 | **Club emails.** Gmail SMTP (nodemailer), no mail service. Studio > Clubs > club > Email: test to self, send to members, history. Members: two switches on club page (Meeting reminders, Club messages), both on at join. Stop link in every email, no sign-in (`/unsubscribe`, signed token; one-click POST `/api/club-emails/unsubscribe`). Reminders: `GET /api/cron/club-reminders`, daily 07:00 UTC (`vercel.json`), 26 h ahead, once per person and date. Env: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `UNSUBSCRIBE_SECRET`, `CRON_SECRET`. **Built 2026-12-25** on branch `new-architecture`; migration `20261225020000_club_emails` not live yet |
 
 ## Open
 

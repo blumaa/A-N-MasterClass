@@ -45,7 +45,12 @@ describe('ClubHead', () => {
   it('has a tab per page, the open one current', () => {
     head();
     const tabs = within(screen.getByRole('navigation', { name: 'Club' }));
-    expect(tabs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/studio/clubs/c1', '/studio/clubs/c1/members', '/studio/clubs/c1/settings']);
+    expect(tabs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/studio/clubs/c1',
+      '/studio/clubs/c1/members',
+      '/studio/clubs/c1/email',
+      '/studio/clubs/c1/settings',
+    ]);
     expect(tabs.getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
   });
 
