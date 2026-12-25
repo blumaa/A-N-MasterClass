@@ -18,7 +18,6 @@ import { createFakeSubscriptionRepo } from './fakeSubscriptionRepo';
 import { createFakeCommunityRepo } from './fakeCommunityRepo';
 import { createFakeCommunityFiles } from './fakeCommunityFiles';
 import { createFakeEventsRepo } from './fakeEventsRepo';
-import { createFakeMediaRepo } from './fakeMediaRepo';
 import { createFakeModerationRepo } from './fakeModerationRepo';
 import { createFakeMemberData } from './fakeMemberData';
 import { withPoints } from './fakePoints';
@@ -76,7 +75,6 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCommunityFiles(db, id),
     ...events,
     ...createFakeCoachingRepo(db, id),
-    ...createFakeMediaRepo(db, id),
     ...createFakeModerationRepo(db, id),
     ...createFakePushRepo(db),
     ...createFakeQuizRepo(db, id),

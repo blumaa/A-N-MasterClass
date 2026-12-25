@@ -41,7 +41,7 @@ describe('resolveViewer', () => {
   });
 
   it('super admin viewing as member: no role, no admin power, like any signed-in person (G30)', async () => {
-    const v = await resolveViewer(repo(), 'alexander', SEED_IDS.platformAdmin, { asMember: true });
+    const v = await resolveViewer(repo(), 'alexander', SEED_IDS.platformAdmin, { viewAs: 'member' });
     expect(v?.role).toBeNull();
     expect(v?.profile?.isPlatformAdmin).toBe(false);
     expect(v && canSeeSpace({ ...v, space: { ...v.space, status: 'draft' } })).toBe(false);
@@ -50,11 +50,13 @@ describe('resolveViewer', () => {
   it('view as member drops the staff role of a super admin who is also staff', async () => {
     const r = repo();
     await r.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.platformAdmin, role: 'admin' });
-    expect((await resolveViewer(r, 'alexander', SEED_IDS.platformAdmin, { asMember: true }))?.role).toBeNull();
+    expect((await resolveViewer(r, 'alexander', SEED_IDS.platformAdmin, { viewAs: 'member' }))?.role).toBeNull();
   });
 
-  it('view as member changes nothing for anyone but a super admin', async () => {
-    expect((await resolveViewer(repo(), 'alexander', SEED_IDS.alexanderOwner, { asMember: true }))?.role).toBe('owner');
+  it('any staff can preview: no role, preview named on the viewer (G38)', async () => {
+    for (const viewAs of ['member', 'unpaid'] as const) {
+      expect(await resolveViewer(repo(), 'alexander', SEED_IDS.alexanderOwner, { viewAs })).toMatchObject({ role: null, viewAs, displayName: 'Alexander' });
+    }
   });
 
   it('owner of one space is nobody special in the other', async () => {
@@ -106,8 +108,8 @@ describe('viewerInSpace (G30 global inbox)', () => {
 
   it('view as member carries over; a plain super admin stays owner', async () => {
     const r = repo();
-    const asMember = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin, { asMember: true }))!;
-    expect(await viewerInSpace(r, asMember, SEED_IDS.alexander)).toMatchObject({ role: null, profile: { isPlatformAdmin: false } });
+    const asMember = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin, { viewAs: 'member' }))!;
+    expect(await viewerInSpace(r, asMember, SEED_IDS.alexander)).toMatchObject({ role: null, viewAs: 'member', profile: { isPlatformAdmin: false } });
     const admin = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin))!;
     expect(await viewerInSpace(r, admin, SEED_IDS.alexander)).toMatchObject({ role: 'owner', profile: { isPlatformAdmin: true } });
   });

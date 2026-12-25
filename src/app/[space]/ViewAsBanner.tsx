@@ -1,13 +1,16 @@
-// Strip above the header while a super admin views as member (G30). `children`: the way back.
+// Strip above the header during a staff preview (G38). `children`: the way back.
 import type { ReactNode } from 'react';
 import { Text } from '@/components/ui/mds';
+import type { ViewAs } from '@/lib/auth/viewAsMode';
 import styles from './ViewAsBanner.module.css';
 
-export function ViewAsBanner({ children }: { children: ReactNode }) {
+const TEXT: Record<ViewAs, string> = { member: 'Viewing as member', unpaid: 'Viewing as someone who hasn’t paid' };
+
+export function ViewAsBanner({ mode, children }: { mode: ViewAs; children: ReactNode }) {
   return (
     <div role="status" className={styles.banner}>
       <Text as="span" variant="note">
-        Viewing as member
+        {TEXT[mode]}
       </Text>
       {children}
     </div>

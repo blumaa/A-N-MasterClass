@@ -19,7 +19,5 @@ export const PRODUCT_KIND_LABELS: Record<ProductKind, string> = {
   program: 'Program',
   community: 'Community',
   coaching: 'Coaching',
-  podcast: 'Podcast',
-  download: 'Download',
   club: 'Club',
 };

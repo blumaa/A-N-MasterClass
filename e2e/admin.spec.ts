@@ -13,7 +13,7 @@ async function createOffer(page: Page): Promise<string> {
   await page.getByRole('textbox', { name: 'Price' }).fill('0');
   await page.getByRole('button', { name: 'Create offer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Pattern Pack (Download)' }).check();
+  await page.getByRole('checkbox', { name: 'Pattern Pack (Program)' }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
   await expectSaved(page);
   return title;
@@ -263,4 +263,22 @@ test('studio menu: last link stays inside the side column on a short window', as
   await last.scrollIntoViewIfNeeded();
   const [column, link] = [await side.boundingBox(), await last.boundingBox()];
   expect(link!.y + link!.height).toBeLessThanOrEqual(column!.y + column!.height);
+});
+
+test('preview: use as member hides Studio, banner leads back', async ({ page }) => {
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: /^Account:/ });
+  await menu.click();
+  await expect(page.getByRole('link', { name: 'Studio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use as member' }).click();
+  const banner = page.getByRole('status').filter({ hasText: 'Viewing as member' });
+  await expect(banner).toBeVisible();
+  await menu.click();
+  await expect(page.getByRole('link', { name: 'Studio' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'See as someone who hasn’t paid' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'hasn’t paid' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch back' }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Viewing as' })).toHaveCount(0);
+  await page.goto('/studio');
+  await expect(page.getByRole('navigation', { name: 'Studio' })).toBeVisible();
 });

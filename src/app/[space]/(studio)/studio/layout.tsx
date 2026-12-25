@@ -19,7 +19,7 @@ export default async function StudioLayout({ children, params }: LayoutProps<'/[
   return (
     <>
       <SpaceTopBar viewer={viewer} site={[]} studio />
-      <SectionLayout edge label="Studio" nav={<AppNav label="Studio" items={nav.map(({ href, label }) => ({ href, label }))} />}>
+      <SectionLayout edge label="Studio" nav={<AppNav label="Studio" items={nav.map(({ href, label, tabs }) => ({ href, label, pages: tabs.map((t) => t.href) }))} />}>
         <main>{children}</main>
       </SectionLayout>
     </>

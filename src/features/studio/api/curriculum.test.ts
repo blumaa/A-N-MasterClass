@@ -16,7 +16,7 @@ const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer
 
 describe('studio reads', () => {
   it('lists programs to editors only', async () => {
-    expect((await studioPrograms(repo, await as(SEED_IDS.assistant)))?.map((p) => p.slug)).toEqual(['shibari-101']);
+    expect((await studioPrograms(repo, await as(SEED_IDS.assistant)))?.map((p) => p.slug)).toEqual(['shibari-101', 'pattern-pack']);
     expect(await studioPrograms(repo, await as(SEED_IDS.student))).toBeNull();
   });
 

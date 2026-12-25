@@ -9,8 +9,6 @@ import { ProgramCards } from '@/features/programs/components/ProgramCards';
 import { clubHref } from '@/features/clubs/paths';
 import { coachingHref } from '@/features/coaching/paths';
 import { communityHref } from '@/features/community/paths';
-import { downloadHref } from '@/features/downloads/paths';
-import { podcastHref } from '@/features/podcasts/paths';
 import { platformJoinHref } from '@/lib/platformPaths';
 import { openCommunityAt, settingsBillingHref, SPACE_OFFERS_ID } from '@/lib/routes';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
@@ -33,8 +31,6 @@ export function SpaceOffers({ data }: { data: SpaceOffersData }) {
                 <ProgramCards items={yours.programs} imageSrc={siteImageSrc} headingLevel={3} />
                 <ProductTiles kind="Community" products={yours.communities} href={communityHref} imageSrc={siteImageSrc} />
                 <ProductTiles kind="Coaching" products={yours.coaching} href={coachingHref} imageSrc={siteImageSrc} />
-                <ProductTiles kind="Podcast" products={yours.podcasts} href={podcastHref} imageSrc={siteImageSrc} />
-                <ProductTiles kind="Download" products={yours.downloads} href={downloadHref} imageSrc={siteImageSrc} />
                 <ProductTiles kind="Club" products={yours.clubs} href={clubHref} imageSrc={siteImageSrc} />
               </ProductCardGrid>
               <Text variant="note" tone="muted">

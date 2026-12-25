@@ -11,8 +11,7 @@ import {
   CHANNEL_PRIVACIES,
   COMMENT_TARGETS,
   DEFAULT_POINT_VALUES,
-  EPISODE_MAX_BYTES,
-  EPISODE_TYPES,
+  AUDIO_MAX_BYTES,
   LEADERBOARD_VISIBILITIES,
   NOTIFICATION_TYPES,
   BILLING_INTERVALS,
@@ -25,7 +24,6 @@ import {
   ORDER_STATUSES,
   PAGE_KINDS,
   PAYMENT_ENVS,
-  PODCAST_ORDERS,
   POST_STATUSES,
   POINT_REASONS,
   POINT_VALUE_MAX,
@@ -241,18 +239,9 @@ describe('SQL mirrors: community', () => {
   });
 });
 
-describe('SQL mirrors: podcasts', () => {
-  it('podcast_settings order check equals PODCAST_ORDERS', () => {
-    expect(list(/podcast_settings_order check \(episode_order in \(([^)]+)\)\)/)).toEqual([...PODCAST_ORDERS]);
-  });
-
-  it('episodes type check equals EPISODE_TYPES', () => {
-    expect(list(/episodes_type check \(type in \(([^)]+)\)\)/)).toEqual([...EPISODE_TYPES]);
-  });
-
-  it('episode size limit and bucket limit equal EPISODE_MAX_BYTES', () => {
-    expect(sql).toContain(`check (audio_bytes between 1 and ${EPISODE_MAX_BYTES})`);
-    expect(sql).toContain(`('resources', 'resources', false, ${EPISODE_MAX_BYTES})`);
+describe('SQL mirrors: content library files', () => {
+  it('bucket limit equals AUDIO_MAX_BYTES', () => {
+    expect(sql).toContain(`('resources', 'resources', false, ${AUDIO_MAX_BYTES})`);
   });
 
   it('community bucket limit and types equal COMMUNITY_MAX_BYTES and ATTACHMENT_TYPES', () => {

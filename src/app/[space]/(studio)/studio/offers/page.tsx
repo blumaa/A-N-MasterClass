@@ -1,11 +1,12 @@
-// Studio > Offers.
+// Studio > Sales > Offers.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { Stack } from '@/components/ui/mds';
 import { studioOffers } from '@/features/checkout/api/offers';
 import { OffersOverview } from '@/features/checkout/components/studio/OffersOverview';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { SectionHead } from '../SectionHead';
 
 export const metadata: Metadata = { title: 'Offers' };
 
@@ -15,9 +16,7 @@ export default async function StudioOffersPage({ params }: PageProps<'/[space]/s
   if (!viewer || !offers) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Offers
-      </Heading>
+      <SectionHead section="Sales" role={viewer.role} />
       <OffersOverview offers={offers} locale={viewer.space.locale} />
     </Stack>
   );

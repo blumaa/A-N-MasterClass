@@ -1,6 +1,6 @@
 // Member data export and per-space erase (G25), fake part. Same scope as member_space_data and
 // erase_member_space in supabase/migrations/20261113000000_member_data.sql and
-// 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql and 20261224030000_person_profiles.sql. The fake has no video positions, so that key is always empty.
+// 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql and 20261224030000_person_profiles.sql. The fake has no video positions, and no podcast feeds, so those keys are always empty.
 import type { Repo } from '../repo';
 import type { Db } from './db';
 import { personIn } from './fakePeopleRepo';
@@ -78,9 +78,7 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
       .filter((m) => m.profileId === profileId && s.products.has(m.clubId))
       .toSorted((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
       .map((m) => ({ club: productTitle(m.clubId), joined_at: m.joinedAt })),
-    podcast_feeds: db.podcastFeeds
-      .filter((f) => f.profileId === profileId && s.products.has(f.productId))
-      .map((f) => ({ podcast: productTitle(f.productId), created_at: f.createdAt })),
+    podcast_feeds: [],
   };
 }
 
@@ -171,7 +169,6 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
       db.quizAttempts = db.quizAttempts.filter((q) => !(me(q.profileId) && s.parts.has(q.partId)));
       db.certificates = db.certificates.filter((c) => !(me(c.profileId) && s.products.has(c.programId)));
       db.clubMembers = db.clubMembers.filter((m) => !(me(m.profileId) && s.products.has(m.clubId)));
-      db.podcastFeeds = db.podcastFeeds.filter((f) => !(me(f.profileId) && s.products.has(f.productId)));
       db.coachingSessions = db.coachingSessions.filter((x) => !(x.spaceId === spaceId && me(x.clientId)));
       db.grants = db.grants.filter((g) => !(me(g.profileId) && s.products.has(g.productId)));
       db.notifications = db.notifications.filter((n) => !(n.spaceId === spaceId && (me(n.recipientId) || me(n.actorId))));

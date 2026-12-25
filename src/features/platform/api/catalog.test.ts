@@ -107,15 +107,14 @@ describe('discover catalog', () => {
     ]);
   });
 
-  it('tabs in order Programs, Coaching; empty tabs, community (free, G29) and other kinds left out', async () => {
+  it('tabs in order Programs, Coaching; empty tabs, community left out (free, G29)', async () => {
     repo.db.products.push(
       product('chat', 'community'),
       product('lessons', 'coaching'),
-      product('tabs', 'download'),
       product('nooffer', 'program'),
       product('hidden', 'program', { status: 'draft' }),
     );
-    offer('all', 1000, ['chat', 'lessons', 'tabs', 'hidden']);
+    offer('all', 1000, ['chat', 'lessons', 'hidden']);
 
     expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.items.map((i) => i.id)])).toEqual([
       ['coaching', ['lessons']],

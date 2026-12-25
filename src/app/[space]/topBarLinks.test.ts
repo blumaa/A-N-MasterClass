@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLinks, headerLinks } from './topBarLinks';
+import { accountLinks, headerLinks, previewChoices } from './topBarLinks';
 
 const site = [
   { label: 'Blog', href: '/blog' },
@@ -89,5 +89,17 @@ describe('accountLinks', () => {
       ['Moderation', '/moderation'],
       ['Settings', '/settings'],
     ]);
+  });
+});
+
+describe('previewChoices (G38)', () => {
+  it('offers the modes not on, and the way back during one', () => {
+    expect(previewChoices(undefined, false)).toEqual(['member', 'unpaid']);
+    expect(previewChoices('member', false)).toEqual(['unpaid', null]);
+    expect(previewChoices('unpaid', false)).toEqual(['member', null]);
+  });
+
+  it('nothing is sold on the hub: member only', () => {
+    expect(previewChoices(undefined, true)).toEqual(['member']);
   });
 });

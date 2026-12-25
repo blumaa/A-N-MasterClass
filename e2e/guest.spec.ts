@@ -12,7 +12,7 @@ async function publishedFreeOffer(browser: Browser): Promise<string> {
   await page.getByRole('textbox', { name: 'Price' }).fill('0');
   await page.getByRole('button', { name: 'Create offer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Pattern Pack (Download)' }).check();
+  await page.getByRole('checkbox', { name: 'Pattern Pack (Program)' }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^Saved/ }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();

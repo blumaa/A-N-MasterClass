@@ -33,7 +33,7 @@ export default async function StudioPageEditor({ params }: Props) {
   if (!data) notFound();
   return (
     <Stack gap="loose">
-      <BackLink href={studioSiteHref}>site</BackLink>
+      <BackLink href={studioSiteHref}>pages</BackLink>
       <Heading level={1} variant="title">
         {data.page.title}
       </Heading>

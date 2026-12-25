@@ -22,7 +22,7 @@ const pick = (file: File) => fireEvent.change(picker(), { target: { files: [file
 function renderUpload(current?: { path: string; bytes: number }) {
   render(
     <form>
-      <FileUpload productId="p1" kind="podcast" label="Audio file" pathName="audioPath" sizeName="audioBytes" current={current} />
+      <FileUpload kind="audio" label="Audio file" pathName="audioPath" sizeName="audioBytes" current={current} />
     </form>,
   );
 }
@@ -38,7 +38,7 @@ describe('FileUpload', () => {
     pick(file);
     await waitFor(() => expect(hidden('audioPath')).toBe('s/p1/u-ep.mp3'));
     expect(hidden('audioBytes')).toBe('4');
-    expect(ticket).toHaveBeenCalledWith({ productId: 'p1', kind: 'podcast', fileName: 'Ep 1.mp3', sizeBytes: 4 });
+    expect(ticket).toHaveBeenCalledWith({ kind: 'audio', fileName: 'Ep 1.mp3', sizeBytes: 4 });
     expect(put).toHaveBeenCalledWith('https://up.test/x', file, expect.any(Function));
     expect(screen.getByText('Ep 1.mp3')).toBeInTheDocument();
   });

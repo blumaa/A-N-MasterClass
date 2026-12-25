@@ -2,7 +2,7 @@
 // side (Home + site links) and Studio (View site only, G0 Kajabi admin), so both share one
 // account menu and bell. Signed in: the envelope with the global inbox count (G30). Hub community
 // members also get the sections and Moderation (G30); spaces have no community of their own (G31).
-// Super admins get the view-as switch; while viewing as member, a banner with the way back.
+// Staff get the preview switches (G38); during a preview, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
 import { openClubs } from '@/features/clubs/api/member';
@@ -10,8 +10,7 @@ import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
 import { sessionsEnabled } from '@/lib/auth/session';
-import { currentViewAs } from '@/lib/auth/viewAs';
-import { viewerCan, type Viewer } from '@/lib/auth/viewer';
+import type { Viewer } from '@/lib/auth/viewer';
 import { getRepo } from '@/lib/data/getRepo';
 import type { NavItem } from '@/lib/data/types';
 import { signInHref } from '@/lib/routes';
@@ -21,7 +20,7 @@ import { SignOutForm } from './SignOutForm';
 import { SpaceHeader } from './SpaceHeader';
 import { ViewAsBanner } from './ViewAsBanner';
 import { ViewAsSwitch } from './ViewAsSwitch';
-import { accountLinks, headerLinks } from './topBarLinks';
+import { accountLinks, headerLinks, previewChoices } from './topBarLinks';
 
 type Props = {
   viewer: Viewer;
@@ -35,15 +34,16 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
   const hub = isHubSpace(viewer.space);
-  const [marks, unread, dms, section, viewAs, clubs] = await Promise.all([
+  const [marks, unread, dms, section, clubs] = await Promise.all([
     spaceMarks(repo, viewer.space.id),
     unreadCount(repo, viewer),
     viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
     viewer.profile && hub ? sectionShell(viewer.space.slug) : null,
-    currentViewAs(),
     site && !studio && !hub ? openClubs(repo, viewer.space.id) : [],
   ]);
   const nav = section?.shell.nav ?? null;
+  const { viewAs } = viewer;
+  const previews = viewAs || viewer.role !== null ? previewChoices(viewAs, hub) : [];
   const header = (
     <SpaceHeader
       spaceName={viewer.space.name}
@@ -57,20 +57,20 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
               avatarSrc: viewer.avatarPath ? siteImageSrc(viewer.avatarPath) : null,
               unread,
               messages: { unread: dms },
-              links: accountLinks({ staff: viewerCan(viewer, 'products.edit'), moderation: nav?.reports ?? false }),
+              links: accountLinks({ staff: viewer.role !== null, moderation: nav?.reports ?? false }),
             }
           : null
       }
       signInHref={sessions ? signInHref : null}
       signOut={sessions ? <SignOutForm /> : null}
-      viewAs={viewAs ? <ViewAsSwitch asMember={viewAs === 'member'} /> : null}
+      viewAs={previews.length > 0 ? previews.map((to) => <ViewAsSwitch key={to ?? 'back'} to={to} />) : null}
     />
   );
-  if (viewAs !== 'member') return header;
+  if (!viewAs) return header;
   return (
     <>
-      <ViewAsBanner>
-        <ViewAsSwitch asMember />
+      <ViewAsBanner mode={viewAs}>
+        <ViewAsSwitch to={null} />
       </ViewAsBanner>
       {header}
     </>

@@ -34,7 +34,7 @@ describe('memberSpaceData', () => {
 });
 
 describe('memberSpaceData: person-linked tables', () => {
-  const { assistant, community, lounge, podcast } = SEED_IDS;
+  const { assistant, community, lounge } = SEED_IDS;
   const at = new Date('2026-11-12T10:00:00Z');
 
   const seedRows = () => {
@@ -59,7 +59,6 @@ describe('memberSpaceData: person-linked tables', () => {
       { id: 'r-1', communityId: community, channelId: general, targetType: 'post', targetId: 'p-1', reason: 'spam', status: 'open', createdAt: at, resolvedBy: null, resolvedAt: null, reporterId: student },
       { id: 'r-2', communityId: community, channelId: general, targetType: 'post', targetId: 'p-2', reason: 'other', status: 'open', createdAt: at, resolvedBy: null, resolvedAt: null, reporterId: assistant },
     );
-    db.podcastFeeds.push({ productId: podcast, profileId: student, token: 'secret-token', createdAt: at });
     db.pushSubscriptions.push({ spaceId: alexander, profileId: student, endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a', userAgent: 'UA' });
     db.claimTokens.push({ tokenHash: 'h', spaceId: alexander, profileId: student, expiresAt: at, usedAt: null });
     db.notifications.push({ id: 'n-1', spaceId: alexander, recipientId: assistant, actorId: student, type: 'reaction', postId: 'p-2', stepId: null, communityId: null, createdAt: at, readAt: null });
@@ -88,8 +87,6 @@ describe('memberSpaceData: person-linked tables', () => {
     expect(data.dm_reads).toEqual([{ thread_id: 'dm-1', read_at: at }]);
     expect(data.blocks).toEqual([{ community: 'Rope Community', blocked: 'Sam (assistant)' }]);
     expect(data.reports).toEqual([{ target_type: 'post', target_id: 'p-1', reason: 'spam', status: 'open', created_at: at }]);
-    expect(data.podcast_feeds).toEqual([{ podcast: expect.any(String), created_at: at }]);
-    expect(JSON.stringify(data.podcast_feeds)).not.toContain('secret-token');
     expect(data.push_subscriptions).toEqual([{ endpoint: 'https://push.example/1', user_agent: 'UA' }]);
     expect(data.claim_tokens).toEqual([{ expires_at: at, used_at: null }]);
     expect(data.notifications_sent).toEqual([{ type: 'reaction', post_id: 'p-2', step_id: null, created_at: at }]);
@@ -98,7 +95,7 @@ describe('memberSpaceData: person-linked tables', () => {
   it('is empty in another space', async () => {
     seedRows();
     const data = await repo.memberSpaceData(natasha, student);
-    for (const key of ['moderation_log', 'post_approval_members', 'channel_members', 'dm_threads', 'blocks', 'reports', 'podcast_feeds', 'push_subscriptions']) {
+    for (const key of ['moderation_log', 'post_approval_members', 'channel_members', 'dm_threads', 'blocks', 'reports', 'push_subscriptions']) {
       expect(data[key], key).toEqual([]);
     }
     expect(data.push_mutes).toEqual([{ type: 'comment' }]);

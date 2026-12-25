@@ -4,7 +4,7 @@ import { CONTENT_IN_USE, QUIZ_QUESTION_OPTIONS } from '@/lib/data/errors';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { fromPlainText } from '@/lib/doc/doc';
-import { libraryPath, uploadPath } from '@/lib/storage/uploadPath';
+import { libraryPath } from '@/lib/storage/uploadPath';
 import { quizEditor } from './curriculum';
 import { editContent, type ContentCommand } from './edit';
 
@@ -172,7 +172,7 @@ describe('files', () => {
   });
 
   it('refuses a path outside the library folder', async () => {
-    const other = uploadPath({ spaceId: SEED_IDS.alexander, productId: SEED_IDS.downloads, id: 'x', fileName: 'a.pdf' });
+    const other = `${SEED_IDS.alexander}/${SEED_IDS.program}/x-a.pdf`;
     expect(await setFile(other)).toMatchObject({ ok: false, error: 'invalid' });
     expect(await setFile(libraryPath({ spaceId: SEED_IDS.natasha, id: 'x', fileName: 'a.pdf' }))).toMatchObject({ ok: false });
     expect((await repo.resource('res-safety-pdf'))?.filePath).toBe(LEGACY);

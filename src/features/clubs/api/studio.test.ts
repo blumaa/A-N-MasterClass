@@ -46,7 +46,7 @@ describe('studioClub', () => {
   it('finds no club of another space, and no other product kind', async () => {
     const alexander = (await resolveViewer(repo, 'alexander', SEED_IDS.alexanderOwner))!;
     expect(await studioClub(repo, alexander, clubId)).toBeNull();
-    expect(await studioClub(repo, alexander, SEED_IDS.downloads)).toBeNull();
+    expect(await studioClub(repo, alexander, SEED_IDS.patterns)).toBeNull();
   });
 });
 
@@ -70,7 +70,7 @@ describe('editClubs', () => {
     expect(await editClubs(repo, await student(), del)).toEqual({ ok: false, error: 'forbidden' });
     const alexander = (await resolveViewer(repo, 'alexander', SEED_IDS.alexanderOwner))!;
     expect(await editClubs(repo, alexander, del)).toEqual({ ok: false, error: 'not_found' });
-    expect(await editClubs(repo, alexander, { op: 'deleteClub', productId: SEED_IDS.downloads })).toEqual({ ok: false, error: 'not_found' });
+    expect(await editClubs(repo, alexander, { op: 'deleteClub', productId: SEED_IDS.patterns })).toEqual({ ok: false, error: 'not_found' });
     expect(await repo.product(clubId)).not.toBeNull();
   });
 

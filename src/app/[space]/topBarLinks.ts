@@ -8,6 +8,7 @@
 import { clubsHref } from '@/features/clubs/paths';
 import { communityIndexHref, moderationHref } from '@/features/community/paths';
 import { studioHref } from '@/features/studio/paths';
+import { VIEW_AS, type ViewAs } from '@/lib/auth/viewAsMode';
 import type { NavItem } from '@/lib/data/types';
 import { homeHref, platformJoinHref } from '@/lib/platformPaths';
 import { openCommunityAt, openCommunityHref, settingsHref } from '@/lib/routes';
@@ -38,4 +39,11 @@ export const accountLinks = ({ staff, moderation = false }: AccountInput): NavIt
   ...(moderation ? [{ label: 'Moderation', href: moderationHref }] : []),
   ...(staff ? [{ label: 'Studio', href: studioHref }] : []),
   { label: 'Settings', href: settingsHref },
+];
+
+/** Preview switches in the account menu (G38): the modes not on, then the way back (null) during one.
+ * Nothing is sold on the hub, so no "hasn't paid" there. */
+export const previewChoices = (current: ViewAs | undefined, hub: boolean): (ViewAs | null)[] => [
+  ...VIEW_AS.filter((m) => m !== current && !(hub && m === 'unpaid')),
+  ...(current ? [null] : []),
 ];

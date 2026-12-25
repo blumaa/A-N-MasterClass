@@ -4,6 +4,7 @@
 import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
+import { setViewAs } from '@/lib/auth/viewAs';
 import { safeNext, signInHref } from '@/lib/routes';
 import { homeHref, platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
@@ -31,6 +32,7 @@ export async function platformSignInAction(_prev: AuthFormState, form: FormData)
 }
 
 export async function signOutAction(): Promise<void> {
+  await setViewAs(null); // The next person on this browser starts without a preview.
   await endSession();
   redirect('/');
 }
