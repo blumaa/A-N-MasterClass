@@ -36,18 +36,3 @@
 }
 
 /* Library search: fields share the row, wrap on a phone, button on the field line. */
-.filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--mds-space-3, 0.75rem);
-}
-
-.filter > * {
-  flex: 0 1 auto;
-  min-inline-size: 9rem;
-}
-
-.filter > button {
-  min-inline-size: 0;
-}

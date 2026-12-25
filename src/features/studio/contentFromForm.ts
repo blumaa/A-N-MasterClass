@@ -70,6 +70,7 @@ function resourcePatch(r: Reader): ResourcePatch {
     ...fileFields(r),
     ...optional(r, 'altText', asText),
     ...field(r, 'tags', () => asTags(r.raw('tags') ?? '')),
+    ...field(r, 'inLibrary', () => flag(r, 'inLibrary')),
   };
 }
 
@@ -86,6 +87,7 @@ function newItem(r: Reader): ContentCommand {
 }
 
 export const contentFromForm = parser<ContentCommand, 'createItem'>({
+  switchMemberLibrary: (r) => ({ op: 'switchMemberLibrary', on: flag(r, 'on') }),
   createItem: newItem,
   createProgram: (r) => ({ op: 'createProgram', ...titleAndSlug(r) }),
   updateProgram: (r) => ({

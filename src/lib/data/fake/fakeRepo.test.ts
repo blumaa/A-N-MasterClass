@@ -10,8 +10,8 @@ let repo: FakeRepo;
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
+    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false, isCreator: false });
 });
@@ -183,7 +183,7 @@ describe('platform tenancy', () => {
 
   it('creates a draft space and refuses a bad, reserved or duplicate slug', async () => {
     const s = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: true });
-    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true });
+    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false });
     expect((await repo.spaceBySlug('fiddle'))?.id).toBe(s.id);
     await expect(repo.createSpace({ slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
     await expect(repo.createSpace({ slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);

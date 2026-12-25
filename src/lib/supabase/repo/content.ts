@@ -26,6 +26,7 @@ const resourceColumns = (p: ResourcePatch) =>
     file_size: p.fileSize,
     alt_text: p.altText,
     tags: p.tags,
+    in_library: p.inLibrary,
   });
 const stepColumns = (p: StepPatch) => defined({ title: p.title, description: p.description, status: p.status });
 

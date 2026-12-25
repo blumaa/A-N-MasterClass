@@ -13,7 +13,7 @@ export function insertSpace(db: Db, id: (prefix: string) => string, input: NewSp
   checkSlug(input.slug);
   if (RESERVED_SLUGS.includes(input.slug)) throw new ConstraintError(SLUG_RESERVED);
   if (db.spaces.some((s) => s.slug === input.slug)) throw new ConstraintError('slug taken');
-  const row: Space = { id: id('space'), ...input, status: 'draft', locale: 'en' };
+  const row: Space = { id: id('space'), ...input, status: 'draft', locale: 'en', libraryOn: false };
   db.spaces.push(row);
   return { ...row };
 }

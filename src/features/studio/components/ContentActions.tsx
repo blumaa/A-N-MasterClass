@@ -8,9 +8,9 @@ import { studioLibraryHref } from '../paths';
 import { CommandForm } from './CommandForm';
 import styles from './Curriculum.module.css';
 
-type Props = { type: ContentType; id: string; title: string; places: Place[] };
+type Props = { type: ContentType; id: string; title: string; places: Place[]; inMemberLibrary?: boolean };
 
-export function ContentActions({ type, id, title, places }: Props) {
+export function ContentActions({ type, id, title, places, inMemberLibrary = false }: Props) {
   const used = places.length > 0;
   const noteId = `in-use-${id}`;
   return (
@@ -43,7 +43,12 @@ export function ContentActions({ type, id, title, places }: Props) {
             fields={{ op: 'deleteContent', type, id, redirectTo: studioLibraryHref }}
             submit="Delete for good"
             done="Deleted"
-            confirm={{ title: `Delete "${title}" for good?`, description: 'This cannot be undone.' }}
+            confirm={{
+              title: `Delete "${title}" for good?`,
+              description: inMemberLibrary
+                ? 'Members see it in the library now. It goes away for them too. This cannot be undone.'
+                : 'This cannot be undone.',
+            }}
           />
         )}
       </div>

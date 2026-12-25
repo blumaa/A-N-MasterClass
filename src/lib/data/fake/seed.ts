@@ -35,9 +35,9 @@ export function seedDb(now: Date = new Date()): Db {
   const ids = SEED_IDS;
 
   db.spaces.push(
-    { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
-    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false },
+    { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   db.profiles.push(
     { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
@@ -159,6 +159,7 @@ export function seedDb(now: Date = new Date()): Db {
       fileSize: null,
       altText: null,
       tags: [],
+      inLibrary: false,
       createdAt: now,
       ...resource,
     });

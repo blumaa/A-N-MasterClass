@@ -181,7 +181,7 @@ export type CoachingSessionPatch = Partial<
 export type SessionWhere = { spaceId: string; productId?: string; clientId?: string };
 
 export type NewSpace = { slug: string; name: string; isTest: boolean };
-export type SpacePatch = Partial<Pick<Space, 'name' | 'status'>>;
+export type SpacePatch = Partial<Pick<Space, 'name' | 'status' | 'libraryOn'>>;
 
 /** One member's data in one space (G25 export): JSON keys as in member_space_data. */
 export type MemberSpaceData = Record<string, unknown>;

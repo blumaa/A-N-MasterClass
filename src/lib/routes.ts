@@ -2,6 +2,8 @@
 // segment). Feature-only paths stay in that feature's paths.ts.
 /** "Yours" and "Also available" on the space page. */
 export const SPACE_OFFERS_ID = 'offers';
+/** Member library of a space (G39). */
+export const libraryHref = '/library';
 export const spaceOffersHref = `/#${SPACE_OFFERS_ID}`;
 /** Studio home (G1): space admin. Studio's own sub-paths stay in features/studio/paths.ts. */
 export const studioHref = '/studio';

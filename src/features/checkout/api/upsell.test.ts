@@ -13,7 +13,7 @@ let productId: string;
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false });
+  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false });
   offer = await repo.createOffer({ spaceId: 's1', slug: 'full', title: 'Full', priceCents: 4900, currency: 'EUR' });
   upsell = await repo.createOffer({ spaceId: 's1', slug: 'vip', title: 'VIP', priceCents: 9900, currency: 'EUR' });
   await repo.updateOffer(upsell.id, { status: 'published', description: 'Live calls' });

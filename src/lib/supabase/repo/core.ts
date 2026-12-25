@@ -174,8 +174,8 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       );
       return toSpace(row);
     },
-    async updateSpace(id, patch) {
-      const row = unwrap(await (await db()).from('spaces').update(defined(patch)).eq('id', id).select('*').single());
+    async updateSpace(id, { libraryOn, ...patch }) {
+      const row = unwrap(await (await db()).from('spaces').update(defined({ ...patch, library_on: libraryOn })).eq('id', id).select('*').single());
       return toSpace(row);
     },
     async addMember(row) {

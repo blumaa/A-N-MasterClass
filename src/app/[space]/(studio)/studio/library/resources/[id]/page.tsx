@@ -6,10 +6,10 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Badge, Stack } from '@/components/ui/mds';
 import { libraryResource } from '@/features/studio/api/library';
 import { ResourceEditor } from '@/features/studio/components/ResourceEditor';
-import { RESOURCE_KIND_LABELS } from '@/features/studio/contentKinds';
 import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { RESOURCE_KIND_LABELS } from '@/lib/labels';
 
 type Props = PageProps<'/[space]/studio/library/resources/[id]'>;
 

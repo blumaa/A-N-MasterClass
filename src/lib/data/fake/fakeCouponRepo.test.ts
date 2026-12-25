@@ -12,8 +12,8 @@ let full: Offer;
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
+    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   full = await repo.createOffer({ spaceId: 's1', slug: 'full', title: 'Full', priceCents: 4900, currency: 'EUR' });
 });

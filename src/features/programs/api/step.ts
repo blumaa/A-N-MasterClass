@@ -1,9 +1,9 @@
 // Step page data + Complete & Continue (G6, G7). Parts only leave the server when the step is open.
 import type { Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
-import { isFileKind, type Part } from '@/lib/data/types';
+import type { Part } from '@/lib/data/types';
 import type { StepAccess } from '@/lib/programs/access';
-import { downloadName } from '@/lib/format/bytes';
+import { resourceFile } from '@/lib/storage/resourceFile';
 import { programOutline, type Outline, type OutlineStep } from './outline';
 import { quizViews, type QuizView } from './quizView';
 
@@ -68,10 +68,7 @@ export async function partFile(
 ): Promise<{ path: string; name?: string } | null> {
   const view = await stepView(repo, viewer, programSlug, stepId, now);
   const part = view?.parts.find((p) => p.id === partId);
-  const file = part?.resource;
-  if (!file?.filePath || !isFileKind(file.kind)) return null;
-  if (file.kind !== 'document') return { path: file.filePath };
-  return { path: file.filePath, name: downloadName(part?.title ?? file.title, file.filePath) };
+  return part?.resource ? resourceFile(part.resource, part.title ?? undefined) : null;
 }
 
 export type CompleteResult = { ok: true; nextStepId: string | null } | { ok: false; error: 'signed_out' | 'not_found' | 'not_open' };

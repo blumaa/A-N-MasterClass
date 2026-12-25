@@ -116,7 +116,7 @@ describe('viewerInSpace (G30 global inbox)', () => {
 });
 
 describe('canSeeSpace', () => {
-  const space = { id: 's', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false } as const;
+  const space = { id: 's', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false, libraryOn: false } as const;
   const student = { id: 'p', email: 'p@example.com', isPlatformAdmin: false, isCreator: false };
   type Over = { space?: Viewer['space']; profile?: typeof student; role?: Role };
   const viewer = ({ space: sp = space, profile, role }: Over = {}): Viewer =>

@@ -161,6 +161,7 @@ export function createFakeContentRepo(db: Db, id: (prefix: string) => string): C
         fileSize: null,
         altText: null,
         tags: [],
+        inLibrary: false,
         ...input,
         id: id('resource'),
         createdAt: new Date(),
@@ -207,7 +208,7 @@ export function createFakeContentRepo(db: Db, id: (prefix: string) => string): C
     async copyContent(type, itemId) {
       if (type === 'resources') {
         const from = resourceOf(itemId);
-        const copy = { ...from, id: id('resource'), title: copyTitle(from.title).slice(0, RESOURCE_TITLE_MAX), createdAt: new Date() };
+        const copy = { ...from, inLibrary: false, id: id('resource'), title: copyTitle(from.title).slice(0, RESOURCE_TITLE_MAX), createdAt: new Date() };
         db.resources.push(copy);
         return copy.id;
       }

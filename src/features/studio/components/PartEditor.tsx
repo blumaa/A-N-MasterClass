@@ -2,8 +2,8 @@
 import { MoveButtons } from '@/components/MoveButtons/MoveButtons';
 import { Badge, Card, CardBody, Field, Input, Stack } from '@/components/ui/mds';
 import type { Part } from '@/lib/data/types';
+import { RESOURCE_KIND_LABELS } from '@/lib/labels';
 import type { EditorQuestion } from '../api/curriculum';
-import { RESOURCE_KIND_LABELS } from '../contentKinds';
 import { CommandForm } from './CommandForm';
 import { QuizEditor } from './QuizEditor';
 import { ResourceFields } from './ResourceFields';

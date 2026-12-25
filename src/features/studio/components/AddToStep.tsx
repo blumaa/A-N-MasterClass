@@ -2,7 +2,7 @@
 import { ChoiceSelect } from '@/components/fields/fields';
 import { Field, Heading, Input, Stack } from '@/components/ui/mds';
 import { RESOURCE_KINDS, RESOURCE_TITLE_MAX, type Resource } from '@/lib/data/types';
-import { RESOURCE_KIND_LABELS } from '../contentKinds';
+import { RESOURCE_KIND_LABELS } from '@/lib/labels';
 import { CommandForm } from './CommandForm';
 import { LibraryPicker } from './LibraryPicker';
 

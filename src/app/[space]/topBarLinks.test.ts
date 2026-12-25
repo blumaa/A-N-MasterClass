@@ -26,6 +26,11 @@ describe('headerLinks', () => {
     expect(headerLinks({ site: own, signedIn: true, studio: false, clubs: true }).map((l) => l.label)).toEqual(['Home', 'Our clubs', 'Community']);
   });
 
+  it('Library after Clubs, for people of a space that has one (G39)', () => {
+    const labels = headerLinks({ site: [], signedIn: true, studio: false, clubs: true, library: true }).map((l) => l.label);
+    expect(labels).toEqual(['Home', 'Clubs', 'Library', 'Community']);
+  });
+
   it('no community sections on a space (G31: the one community lives in Discover)', () => {
     expect(headerLinks({ site, signedIn: true, studio: false, sections }).map((l) => l.label)).toEqual([
       'Home',

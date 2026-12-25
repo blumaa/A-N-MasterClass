@@ -14,6 +14,7 @@ export const resource = (over: Partial<Resource> = {}): Resource => ({
   fileSize: null,
   altText: null,
   tags: [],
+  inLibrary: false,
   createdAt: new Date('2026-12-01T00:00:00Z'),
   ...over,
 });

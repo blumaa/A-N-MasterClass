@@ -1,9 +1,9 @@
 // Content library of a space (G35): list with search, plus one page per item. Editors only; null = no access
 // or not in this space.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
+import { tagsOf, wordMatcher, wordsOfResource, type ContentFilter } from '@/lib/content/search';
 import type { Repo } from '@/lib/data/repo';
 import type { ContentType, ContentUse, Lesson, LessonStep, Part, PublishStatus, Resource, Step } from '@/lib/data/types';
-import { docText } from '@/lib/doc/doc';
 import type { LibraryKind } from '../contentKinds';
 import { studioContentHref, studioProgramHref } from '../paths';
 import { quizEditor, type EditorQuestion } from './curriculum';
@@ -19,9 +19,13 @@ export type LibraryItem = {
   tags: string[];
   /** In how many steps, lessons or programs. */
   uses: number;
+  /** Members see it in their library: marked, and the library is on. */
+  shown: boolean;
 };
-export type LibraryFilter = { kind: LibraryKind | null; query: string; tag: string | null };
-export type Library = { items: LibraryItem[]; tags: string[]; empty: boolean };
+export type LibraryFilter = ContentFilter<LibraryKind>;
+/** Member library switch (G39): owner and admins only. */
+export type MemberSwitch = { on: boolean };
+export type Library = { items: LibraryItem[]; tags: string[]; empty: boolean; memberSwitch: MemberSwitch | null };
 
 /** A step, lesson or program that holds the item. */
 export type Place = { kind: 'Step' | 'Lesson' | 'Program'; title: string; href: string };
@@ -30,7 +34,6 @@ const HOLDER = { resources: 'Step', steps: 'Lesson', lessons: 'Program' } as con
 
 type Entry = { item: LibraryItem; words: string };
 
-const wordsOfResource = (r: Resource): string => [r.title, r.altText, r.url, r.text && docText(r.text), ...r.tags].join(' ');
 const wordsOfStep = (s: Step): string => [s.title, s.description].join(' ');
 
 export async function contentLibrary(repo: Repo, viewer: Viewer, filter: LibraryFilter): Promise<Library | null> {
@@ -45,30 +48,34 @@ export async function contentLibrary(repo: Repo, viewer: Viewer, filter: Library
   const used = countUses(uses);
   const count = (id: string) => used[id] ?? 0;
   const built = (type: 'steps' | 'lessons', kind: 'step' | 'lesson') => (s: Step): Entry => ({
-    item: { type, id: s.id, kind, title: s.title, status: s.status, tags: [], uses: count(s.id) },
+    item: { type, id: s.id, kind, title: s.title, status: s.status, tags: [], uses: count(s.id), shown: false },
     words: wordsOfStep(s),
   });
   const entries: Entry[] = [
     ...resources.map((r) => ({
-      item: { type: 'resources' as const, id: r.id, kind: r.kind, title: r.title, status: null, tags: r.tags, uses: count(r.id) },
+      item: {
+        type: 'resources' as const,
+        id: r.id,
+        kind: r.kind,
+        title: r.title,
+        status: null,
+        tags: r.tags,
+        uses: count(r.id),
+        shown: viewer.space.libraryOn && r.inLibrary,
+      },
       words: wordsOfResource(r),
     })),
     ...steps.map(built('steps', 'step')),
     ...lessons.map(built('lessons', 'lesson')),
   ];
-  const wanted = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = ({ item, words }: Entry) => {
-    const text = words.toLowerCase();
-    return (
-      (!filter.kind || item.kind === filter.kind) &&
-      (!filter.tag || item.tags.includes(filter.tag)) &&
-      wanted.every((w) => text.includes(w))
-    );
-  };
+  const hasWords = wordMatcher(filter.query);
+  const matches = ({ item, words }: Entry) =>
+    (!filter.kind || item.kind === filter.kind) && (!filter.tag || item.tags.includes(filter.tag)) && hasWords(words);
   return {
     items: entries.filter(matches).map((e) => e.item),
-    tags: [...new Set(resources.flatMap((r) => r.tags))].toSorted((a, b) => a.localeCompare(b)),
+    tags: tagsOf(resources),
     empty: entries.length === 0,
+    memberSwitch: viewerCan(viewer, 'settings.manage') ? { on: viewer.space.libraryOn } : null,
   };
 }
 
@@ -82,13 +89,14 @@ async function placesOf(repo: Repo, viewer: Viewer, type: ContentType, id: strin
   return [...found].map(([holderId, title]) => ({ kind: HOLDER[type], title, href: hrefOf(holderId) }));
 }
 
-export type LibraryResource = { resource: Resource; places: Place[] };
+export type LibraryResource = { resource: Resource; places: Place[]; memberLibraryOn: boolean };
 
 export async function libraryResource(repo: Repo, viewer: Viewer, id: string): Promise<LibraryResource | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
   const resource = await repo.resource(id);
   if (resource?.spaceId !== viewer.space.id) return null;
-  return { resource, places: await placesOf(repo, viewer, 'resources', id, await repo.contentUses(viewer.space.id)) };
+  const places = await placesOf(repo, viewer, 'resources', id, await repo.contentUses(viewer.space.id));
+  return { resource, places, memberLibraryOn: viewer.space.libraryOn };
 }
 
 export type LibraryStep = {

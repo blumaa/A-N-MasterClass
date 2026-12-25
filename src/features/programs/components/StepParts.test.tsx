@@ -5,7 +5,7 @@ import { StepParts } from './StepParts';
 
 vi.mock('../actions', () => ({ submitQuizAction: vi.fn() }));
 
-const pdf: Resource = { id: 'r1', spaceId: 's', kind: 'document', title: 'Safety PDF', text: null, url: null, vimeoId: null, aspect: null, filePath: 'sp/pr/u-checklist.pdf', fileSize: 1_200_000, altText: null, tags: [], createdAt: new Date() };
+const pdf: Resource = { id: 'r1', spaceId: 's', kind: 'document', title: 'Safety PDF', text: null, url: null, vimeoId: null, aspect: null, filePath: 'sp/pr/u-checklist.pdf', fileSize: 1_200_000, altText: null, tags: [], inLibrary: false, createdAt: new Date() };
 const base: Part = { id: 'p1', stepId: 's1', title: 'Checklist', position: 0, passPercent: null, resource: pdf };
 
 it('links a document to the signed route with its title and size', () => {

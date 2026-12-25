@@ -20,6 +20,8 @@ export type Space = {
   locale: string;
   /** Dev/demo space (G10, G21): kept out of revenue and analytics. */
   isTest: boolean;
+  /** Member library is on (G39). */
+  libraryOn: boolean;
 };
 
 /** A host attached to a space (G17). Host stored lowercase. */

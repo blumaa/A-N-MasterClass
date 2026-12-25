@@ -2874,6 +2874,7 @@ export type Database = {
           file_path: string | null
           file_size: number | null
           id: string
+          in_library: boolean
           kind: string
           space_id: string
           tags: string[]
@@ -2889,6 +2890,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
+          in_library?: boolean
           kind: string
           space_id: string
           tags?: string[]
@@ -2904,6 +2906,7 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
+          in_library?: boolean
           kind?: string
           space_id?: string
           tags?: string[]
@@ -3181,6 +3184,7 @@ export type Database = {
           created_at: string
           id: string
           is_test: boolean
+          library_on: boolean
           locale: string
           name: string
           slug: string
@@ -3190,6 +3194,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          library_on?: boolean
           locale?: string
           name: string
           slug: string
@@ -3199,6 +3204,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          library_on?: boolean
           locale?: string
           name?: string
           slug?: string
@@ -3637,6 +3643,7 @@ export type Database = {
         Args: { target_community: string }
         Returns: boolean
       }
+      can_read_library: { Args: { target_space: string }; Returns: boolean }
       can_read_meetup: { Args: { target_meetup: string }; Returns: boolean }
       can_read_post: { Args: { target_post: string }; Returns: boolean }
       can_read_report_target: {

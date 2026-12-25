@@ -225,3 +225,22 @@ describe('quizzes (G26)', () => {
     expect(r).toEqual({ ok: false, error: 'invalid', message: QUIZ_QUESTION_OPTIONS });
   });
 });
+
+describe('member library (G39)', () => {
+  it('owner switches it; an assistant may not, but may mark content', async () => {
+    const assistant = await as(SEED_IDS.assistant);
+    const on: ContentCommand = { op: 'switchMemberLibrary', on: true };
+    expect(await editContent(repo, assistant, on)).toEqual({ ok: false, error: 'forbidden' });
+    expect(await editContent(repo, owner, on)).toMatchObject({ ok: true });
+    expect((await repo.spaceBySlug('alexander'))?.libraryOn).toBe(true);
+    const mark = { op: 'updateResource', resourceId: 'res-single', patch: { inLibrary: true } } as const;
+    expect(await editContent(repo, assistant, mark)).toMatchObject({ ok: true });
+    expect((await repo.resource('res-single'))?.inLibrary).toBe(true);
+  });
+
+  it('a copy starts unmarked', async () => {
+    await repo.updateResource('res-single', { inLibrary: true });
+    const id = await made({ op: 'copyContent', type: 'resources', id: 'res-single' });
+    expect((await repo.resource(id))?.inLibrary).toBe(false);
+  });
+});

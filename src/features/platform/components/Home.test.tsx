@@ -5,7 +5,7 @@ import type { Product, Space } from '@/lib/data/types';
 import type { MyThings } from '../api/myThings';
 import { Home, NEXT_DATES, type HomeDate } from './Home';
 
-const space: Space = { id: 's', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false };
+const space: Space = { id: 's', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false };
 const club = { id: 'c', slug: 'book', title: 'Book club', coverPath: null } as Product;
 const none: MyThings = { spaces: [], products: { program: [], coaching: [], club: [] } };
 const things: MyThings = { spaces: [{ space, address: 'https://natasha.example.test', logoPath: null }], products: { ...none.products, club: [{ product: club, space }] } };

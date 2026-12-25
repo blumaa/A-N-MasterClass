@@ -1,6 +1,6 @@
 // Content model (G35-G37). A space owns its content library: resources (atoms), steps, lessons.
 // program > program_lessons > lesson > lesson_steps > step > parts > resource. Placements hold order;
-// the content itself is reused, so an edit shows everywhere. Mirror 20261225000000_content_library.sql.
+// the content itself is reused, so an edit shows everywhere. Mirror 20261225000000_content_library.sql, 20261225010000_member_library.sql.
 import type { Doc } from '@/lib/doc/doc';
 import type { PublishStatus } from '@/lib/programs/access';
 
@@ -40,6 +40,8 @@ export type Resource = {
   /** Picture kind: description for screen readers. */
   altText: string | null;
   tags: string[];
+  /** Shown in the space's member library (G39). */
+  inLibrary: boolean;
   createdAt: Date;
 };
 

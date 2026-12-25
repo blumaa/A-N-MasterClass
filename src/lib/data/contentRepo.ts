@@ -12,7 +12,7 @@ import type {
 
 type ResourceContent = Pick<
   Resource,
-  'title' | 'text' | 'url' | 'vimeoId' | 'aspect' | 'filePath' | 'fileSize' | 'altText' | 'tags'
+  'title' | 'text' | 'url' | 'vimeoId' | 'aspect' | 'filePath' | 'fileSize' | 'altText' | 'tags' | 'inLibrary'
 >;
 export type NewResource = Pick<Resource, 'spaceId' | 'kind' | 'title'> & Partial<ResourceContent>;
 export type ResourcePatch = Partial<ResourceContent>;

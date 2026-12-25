@@ -20,6 +20,8 @@ import { isQuiz, type ContentType, type ResourceKind } from '@/lib/data/types';
 import { isLibraryPath } from '@/lib/storage/uploadPath';
 
 export type ContentCommand =
+  // Member library on or off for the whole space (G39): needs settings.manage.
+  | { op: 'switchMemberLibrary'; on: boolean }
   | { op: 'createProgram'; title: string; slug: string }
   | { op: 'updateProgram'; programId: string; patch: ProductPatch }
   // Library items. A parent id also puts the new item at the end of that parent.
@@ -84,6 +86,7 @@ function spacesOf(repo: Repo, c: ContentCommand): Space[] {
   const of = spaceOf(repo);
   switch (c.op) {
     case 'createProgram':
+    case 'switchMemberLibrary':
       return [];
     case 'updateProgram':
       return [of.program(c.programId)];
@@ -153,6 +156,8 @@ async function checkLocks(repo: Repo, programLessonId: string, patch: ProgramLes
 async function run(repo: Repo, viewer: Viewer, c: ContentCommand): Promise<string | undefined> {
   const spaceId = viewer.space.id;
   switch (c.op) {
+    case 'switchMemberLibrary':
+      return void (await repo.updateSpace(spaceId, { libraryOn: c.on }));
     case 'createProgram':
       return (await repo.createProduct({ spaceId, kind: 'program', slug: c.slug, title: c.title })).id;
     case 'updateProgram':
@@ -214,7 +219,7 @@ async function run(repo: Repo, viewer: Viewer, c: ContentCommand): Promise<strin
 }
 
 export async function editContent(repo: Repo, viewer: Viewer, c: ContentCommand): Promise<CommandResult> {
-  if (!viewerCan(viewer, 'products.edit')) return { ok: false, error: 'forbidden' };
+  if (!viewerCan(viewer, c.op === 'switchMemberLibrary' ? 'settings.manage' : 'products.edit')) return { ok: false, error: 'forbidden' };
   const spaces = await Promise.all(spacesOf(repo, c));
   if (spaces.some((id) => id !== viewer.space.id)) return { ok: false, error: 'not_found' };
   try {

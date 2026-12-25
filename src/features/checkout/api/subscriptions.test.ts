@@ -45,7 +45,7 @@ async function startActive(o: Offer = monthly) {
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false });
+  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false });
   provider = createFakeProvider();
   const p = await repo.createProduct({ spaceId: 's1', kind: 'program', slug: 'a', title: 'Shibari 101' });
   productId = p.id;

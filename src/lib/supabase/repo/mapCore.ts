@@ -22,6 +22,7 @@ export const toSpace = (r: Row<'spaces'>): Space => ({
   status: r.status as Space['status'],
   locale: r.locale,
   isTest: r.is_test,
+  libraryOn: r.library_on,
 });
 
 export const toSpaceDomain = (r: Row<'space_domains'>): SpaceDomain => ({

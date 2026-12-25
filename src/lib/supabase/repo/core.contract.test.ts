@@ -86,7 +86,7 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       const other = `${slug}-b`;
       const s = await repo.createSpace({ slug: other, name: 'Contract B', isTest: true });
       try {
-        expect(s).toMatchObject({ slug: other, status: 'draft', locale: 'en', isTest: true });
+        expect(s).toMatchObject({ slug: other, status: 'draft', locale: 'en', isTest: true, libraryOn: false });
         expect((await repo.spaces()).map((x) => x.id)).toContain(s.id);
         expect(await repo.updateSpace(s.id, { status: 'live' })).toMatchObject({ status: 'live', name: 'Contract B' });
         await expect(repo.createSpace({ slug: other, name: 'Again', isTest: true })).rejects.toThrow('slug taken');

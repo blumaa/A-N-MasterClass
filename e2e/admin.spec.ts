@@ -282,3 +282,28 @@ test('preview: use as member hides Studio, banner leads back', async ({ page }) 
   await page.goto('/studio');
   await expect(page.getByRole('navigation', { name: 'Studio' })).toBeVisible();
 });
+
+test('member library: owner turns it on and shows one link; a student finds it, a visitor does not', async ({ page, browser }) => {
+  const link = unique('Rope care');
+  await page.goto('/studio/library');
+  await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Link' });
+  await page.getByRole('textbox', { name: 'Name' }).fill(link);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('combobox', { name: 'Member library' }).selectOption({ label: 'Show in library' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
+  await page.goto('/studio/library');
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByRole('button', { name: 'Turn off' })).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/library');
+  await expect(other.getByText('For members only')).toBeVisible();
+  await signInAs(other, WHO.student);
+  await other.getByRole('link', { name: 'Library', exact: true }).first().click();
+  await other.getByRole('searchbox', { name: 'Search' }).fill(link);
+  await other.getByRole('button', { name: 'Search' }).click();
+  await other.getByRole('link', { name: link }).click();
+  await expect(other.getByRole('heading', { level: 1, name: link })).toBeVisible();
+  await other.context().close();
+});

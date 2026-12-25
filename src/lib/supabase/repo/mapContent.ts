@@ -17,6 +17,7 @@ export const toResource = (r: Row<'resources'>): Resource => ({
   fileSize: r.file_size,
   altText: r.alt_text,
   tags: r.tags,
+  inLibrary: r.in_library,
   createdAt: toDate(r.created_at),
 });
 
