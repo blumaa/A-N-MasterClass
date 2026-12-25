@@ -27,7 +27,7 @@ export type CommunityAccess = {
 
 const NO_FEATURES = Object.fromEntries(GROUP_FEATURES.map((f) => [f, false])) as Record<GroupFeature, boolean>;
 
-const NONE: CommunityAccess = {
+export const NONE: CommunityAccess = {
   read: false,
   staff: false,
   moderatePosts: false,

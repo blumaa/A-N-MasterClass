@@ -3,7 +3,7 @@
 // boundary, so SiteLink (next/link, or plain <a> for hand-offs) is bound here.
 import type { ReactNode } from 'react';
 import { SiteLink } from './SiteLink';
-import { Button, Icon, Link, ListItem, SideNavItem, VisuallyHidden } from '@mond-design-system/react';
+import { Button, Icon, Link, ListItem, SideNavItem, Text, VisuallyHidden } from '@mond-design-system/react';
 
 type Common = { href: string; children: ReactNode };
 
@@ -95,8 +95,19 @@ export function BackLink({ href, children }: { href: string; children: string })
   );
 }
 
-export function NavLink({ href, label, active }: { href: string; label: string; active?: boolean }) {
-  return <SideNavItem as={SiteLink} href={href} label={label} active={active} />;
+/** `note`: quiet words after the label (e.g. "private"), part of the link's name. */
+export function NavLink({ href, label, note, active }: { href: string; label: string; note?: string; active?: boolean }) {
+  const text = note ? (
+    <>
+      {label}{' '}
+      <Text as="span" variant="meta" tone="muted">
+        {note}
+      </Text>
+    </>
+  ) : (
+    label
+  );
+  return <SideNavItem as={SiteLink} href={href} label={text} active={active} />;
 }
 
 export function LinkRow({

@@ -23,7 +23,7 @@ export function ChannelFeed({ page, action, report, signedIn }: Props) {
           submit="Post"
           label={`Write in ${channel.title}`}
           placeholder="Share something…"
-          rows={4}
+          rows={2}
           files={{ kind: 'photo', target: 'channel', id: channel.id, max: POST_PHOTOS_MAX }}
         />
       ) : channel.readOnly ? (

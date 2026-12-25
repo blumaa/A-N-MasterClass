@@ -32,7 +32,7 @@ describe('DmInbox', () => {
 
 describe('DmThread', () => {
   const page = (over: Partial<DmThreadPage> = {}): DmThreadPage => ({
-    threadId: 't1',
+    spaceId: 's1', threadId: 't1',
     communityId: 'c1',
     site: 'Alexander',
     other: { id: 'p1', name: 'Robin' },

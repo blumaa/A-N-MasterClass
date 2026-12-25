@@ -1,6 +1,8 @@
 // One direct message thread of the viewer, from any site (G30 global inbox). Opening it marks it read.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { facePhotos } from '@/app/[space]/facePhotos';
+import { Faces } from '@/components/Face/Face';
 import { LiveRefresh } from '@/components/LiveRefresh/LiveRefresh';
 import { typingConfig } from '@/components/Typing/typingConfig';
 import { dmThreadPage } from '@/features/community/api/dms';
@@ -20,11 +22,13 @@ export default async function DmThreadRoute({ params }: PageProps<'/[space]/mess
   return (
     <>
       <LiveRefresh topics={[liveTopic.dm(page.threadId)]} />
-      <DmThread
-        page={page}
-        action={chatAction}
-        typing={typingConfig(typingTopic.dm(page.threadId), viewer.profile?.id ?? null, [page.other])}
-      />
+      <Faces photos={await facePhotos(viewer, page.spaceId)}>
+        <DmThread
+          page={page}
+          action={chatAction}
+          typing={typingConfig(typingTopic.dm(page.threadId), viewer.profile?.id ?? null, [page.other])}
+        />
+      </Faces>
     </>
   );
 }

@@ -31,7 +31,8 @@ export function getRepo(): Repo {
 
 /**
  * Repo with the secret key (bypasses RLS). Only for system paths with no user session:
- * proxy host lookup, payment webhooks, guest checkout fulfil, claim, OAuth callbacks.
+ * proxy host lookup, payment webhooks, guest checkout fulfil, claim, OAuth callbacks,
+ * and what visitors may read of the public community (G40, only through community/api/visitor.ts).
  */
 export function getServiceRepo(): Repo {
   switch (dataSource()) {

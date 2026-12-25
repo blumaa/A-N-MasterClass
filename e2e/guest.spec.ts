@@ -77,3 +77,24 @@ test('student cannot open studio', async ({ page }) => {
   await page.goto('/studio');
   await expect(page.getByRole('navigation', { name: 'Studio' })).toHaveCount(0);
 });
+
+test('a visitor reads a public group: first names, an invitation to join, no private group', async ({ page, browser, baseURL }) => {
+  const hub = baseURL!.replace('alexander.', '');
+  const text = unique('Open to all');
+  const writer = await (await browser.newContext()).newPage();
+  await signInAs(writer, WHO.student);
+  await writer.goto('/open-community');
+  await writer.getByRole('combobox', { name: 'Write in General' }).fill(text);
+  await writer.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(writer.getByText(text)).toBeVisible();
+  await writer.context().close();
+
+  await page.goto(`${hub}/community`);
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('combobox', { name: 'Write in General' })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Join free' })).toHaveAttribute('href', /^\/join\?next=/);
+  // A group that is not public answers with sign-in, whether it exists or not.
+  await page.goto(`${hub}/community/discover-kinbaku/channels/not-public`);
+  await expect(page).toHaveURL(/next=/);
+});

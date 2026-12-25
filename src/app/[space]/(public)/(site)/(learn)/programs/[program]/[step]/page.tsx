@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
 import { ButtonLink } from '@/components/ui/links';
 import { EmptyState, Heading, Stack, Text } from '@/components/ui/mds';
+import { Faces } from '@/components/Face/Face';
+import { facePhotos } from '@/app/[space]/facePhotos';
 import { communityAction } from '@/app/[space]/communityActions';
 import { stepThread } from '@/features/community/api/notifications';
 import { CommentThread } from '@/features/community/components/CommentThread';
@@ -34,7 +36,8 @@ const loadBy = cache(async (space: string, program: string, step: string) => {
   const view = await stepView(repo, viewer, program, step, now);
   if (!view) return null;
   const thread = await stepThread(repo, viewer, view.step.id, (id) => stepOpen(repo, viewer, id, now));
-  return { view, now, thread, signedIn: viewer.profile !== null };
+  const faces = thread && thread.comments.length > 0 ? await facePhotos(viewer, viewer.space.id) : {};
+  return { view, now, thread, faces, signedIn: viewer.profile !== null };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -45,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StepPage({ params }: Props) {
   const data = await load(params);
   if (!data) notFound();
-  const { view, now, thread, signedIn } = data;
+  const { view, now, thread, faces, signedIn } = data;
   const { outline, step, access, parts, quizzes, prevStepId, nextStepId } = view;
   const slug = outline.program.slug;
   const blocked = accessLabel(access, now);
@@ -68,14 +71,16 @@ export default async function StepPage({ params }: Props) {
               <StepParts parts={parts} programSlug={slug} quizzes={quizzes} />
               {signedIn ? <CompleteButton programSlug={slug} stepId={step.id} done={step.done} /> : null}
               {thread ? (
-                <CommentThread
-                  action={communityAction}
-                  target={{ type: 'step', id: step.id }}
-                  comments={thread.comments}
-                  members={[]}
-                  canComment={thread.canComment}
-                  moderate={thread.moderate}
-                />
+                <Faces photos={faces}>
+                  <CommentThread
+                    action={communityAction}
+                    target={{ type: 'step', id: step.id }}
+                    comments={thread.comments}
+                    members={[]}
+                    canComment={thread.canComment}
+                    moderate={thread.moderate}
+                  />
+                </Faces>
               ) : null}
             </>
           )}

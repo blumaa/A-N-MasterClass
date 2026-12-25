@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState } from 'react';
 import { CopyLink } from '@/components/CopyLink/CopyLink';
 import { Button, Icon, Modal, ModalBody, ModalFooter, ModalHeader, Stack, Text } from '@/components/ui/mds';
 import { platformLinkAction, type LinkFormState } from '../actions';
-import { formOf } from './formData';
+import { formOf } from '@/lib/forms/formOf';
 
 /** The answer of a link action: error, "no address yet", or the link to copy. */
 export function LinkResult({ state, label = 'Sign-in link' }: { state: LinkFormState; label?: string }) {

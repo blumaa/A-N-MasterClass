@@ -12,7 +12,7 @@ import { accountStatusLabel } from '../accountStatus';
 import type { PlatformPersonRow } from '../api/people';
 import { PLATFORM_ROLE_LABELS } from '../platformRoles';
 import { AccountStatusBadge } from './AccountStatusBadge';
-import { formOf } from './formData';
+import { formOf } from '@/lib/forms/formOf';
 import { useSignInLink } from './SignInLink';
 
 /** Runs a remove from a confirm dialog: a returned message is a failure the dialog shows. */

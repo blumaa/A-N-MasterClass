@@ -19,6 +19,8 @@ export type InboxItem = {
 
 export type DmThreadPage = {
   threadId: string;
+  /** Space the thread belongs to (its people's photos). */
+  spaceId: string;
   communityId: string;
   site: string;
   other: Author;
@@ -103,6 +105,7 @@ export async function dmThreadPage(repo: Repo, viewer: Viewer, threadId: string,
   ]);
   return {
     threadId,
+    spaceId: dm.viewer.space.id,
     communityId: dm.community.id,
     site: dm.viewer.space.name,
     other: authorOf(names, other),

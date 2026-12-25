@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeRepo } from './fake/fakeRepo';
 import { SEED_IDS, seedDb } from './fake/seed';
-import { spaceOrHubNames } from './names';
+import { firstName, spaceOrHubNames } from './names';
 
 describe('spaceOrHubNames', () => {
   it('adds Discover members to the names of the space', async () => {
@@ -11,5 +11,13 @@ describe('spaceOrHubNames', () => {
     const names = await spaceOrHubNames(repo, SEED_IDS.natasha);
     expect(names.get(SEED_IDS.student)).toBe('Robin (student)');
     expect(names.get(SEED_IDS.assistant)).toBe('Sam (assistant)');
+  });
+});
+
+describe('firstName', () => {
+  it('keeps the first word; never an email address', () => {
+    expect(firstName('  Ada  Lovelace ')).toBe('Ada');
+    expect(firstName('ada@example.com')).toBe('Member');
+    expect(firstName(' ')).toBe('Member');
   });
 });
