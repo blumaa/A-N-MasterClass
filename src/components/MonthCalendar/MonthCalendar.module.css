@@ -32,6 +32,7 @@
 }
 
 .cell {
+  position: relative;
   height: 5.5rem;
   padding: var(--mds-space-1);
   border: 1px solid var(--mds-border-subtle);
@@ -53,7 +54,34 @@
   color: var(--mds-accent-contrast);
 }
 
+/* The day link covers its whole cell; items stay above it. */
+.day {
+  color: inherit;
+  text-decoration: none;
+}
+
+.day::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.day:hover::after {
+  background: color-mix(in srgb, var(--mds-accent) 8%, transparent);
+}
+
+.day:focus-visible {
+  outline: none;
+}
+
+.day:focus-visible::after {
+  outline: var(--mds-focus-width) solid var(--mds-focus-ring-color);
+  outline-offset: -2px;
+}
+
 .item {
+  position: relative;
+  z-index: 1;
   display: block;
   margin-block-start: var(--mds-space-1);
   padding: var(--mds-space-1);
