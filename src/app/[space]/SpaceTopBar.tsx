@@ -1,5 +1,5 @@
 // Server side of the space header: viewer's account links, logo, unread count. Used by the public
-// side (site links + Library) and Studio (View site only, G0 Kajabi admin), so both share one
+// side (Home + site links) and Studio (View site only, G0 Kajabi admin), so both share one
 // account menu and bell. Signed in: the envelope with the global inbox count (G30). Hub community
 // members also get the sections and Moderation (G30); spaces have no community of their own (G31).
 // Super admins get the view-as switch; while viewing as member, a banner with the way back.
@@ -57,7 +57,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
               avatarSrc: viewer.avatarPath ? siteImageSrc(viewer.avatarPath) : null,
               unread,
               messages: { unread: dms },
-              links: accountLinks({ staff: viewerCan(viewer, 'products.edit'), hub, moderation: nav?.reports ?? false }),
+              links: accountLinks({ staff: viewerCan(viewer, 'products.edit'), moderation: nav?.reports ?? false }),
             }
           : null
       }

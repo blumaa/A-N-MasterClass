@@ -1,8 +1,7 @@
-// Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs
-// and Coaching products, and its published Clubs (G32: free to join, no offer; joined = owned). Community is not sold (G29): free hub + any grant opens the space one. Available = has a published offer; Buy opens the space checkout
-// of the cheapest one. Owned (signed in, active grant) = opens on the space. Signed in, every link to a space
-// goes through the hand-off so the person stays signed in there (sessions are per domain).
-// One space's Library lists the same available items (availableHere).
+// Catalog of what spaces offer (G35, G36): published programs and coaching with a published offer, and
+// published clubs (free to join, G32). Community is not sold (G29). Cards lead to the item's own page;
+// that page has the one Buy / Join button (buyHref: checkout of the cheapest offer). Signed in, every link
+// to another space goes through the hand-off so the person stays signed in there (sessions are per domain).
 // Status is checked here too: RLS shows drafts to staff and super admins.
 import { checkoutPath } from '@/lib/commerce/paths';
 import { FREE_LABEL, priceTermsLabel } from '@/lib/commerce/recurring';
@@ -14,18 +13,19 @@ import { spaceLinks } from './addresses';
 export const CATALOG_KINDS = ['program', 'coaching', 'club'] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
-/** price null = owned. href: the way in (checkout, club page, or the product when owned). pageHref: the product's own page. */
+/** pageHref: the item's own page. buyHref: checkout, or the club page. owned: the person holds or joined it. */
 export type CatalogItem = {
   id: string;
   kind: CatalogKind;
   title: string;
   subtitle: string | null;
   coverSrc: string | null;
-  price: string | null;
-  href: string;
+  price: string;
+  owned: boolean;
+  buyHref: string;
   pageHref: string;
 };
-export type CatalogTab = { kind: CatalogKind; owned: CatalogItem[]; available: CatalogItem[] };
+export type CatalogTab = { kind: CatalogKind; items: CatalogItem[] };
 /** address: shown host. siteHref: link to the site (hand-off when signed in). */
 export type CatalogSpace = { slug: string; name: string; address: string; siteHref: string; logoSrc: string | null; tabs: CatalogTab[] };
 
@@ -60,7 +60,7 @@ async function cheapestOffers(repo: Repo, spaceId: string): Promise<Map<string, 
 const spaceLink = (space: Space, address: string, ctx: CatalogContext) => (path: string): string =>
   ctx.profileId ? platformOpenHref(space.slug, path) : address + path;
 
-async function spaceTabs(repo: Repo, space: Space, link: (path: string) => string, ctx: ProductContext): Promise<CatalogTab[]> {
+async function spaceItems(repo: Repo, space: Space, link: (path: string) => string, ctx: ProductContext): Promise<CatalogItem[]> {
   const [products, cheapest, grants, clubs] = await Promise.all([
     repo.products(space.id),
     cheapestOffers(repo, space.id),
@@ -68,34 +68,44 @@ async function spaceTabs(repo: Repo, space: Space, link: (path: string) => strin
     ctx.profileId ? repo.clubsJoined(ctx.profileId) : Promise.resolve([]),
   ]);
   const held = new Set([...grants.map((g) => g.productId), ...clubs.map((c) => c.clubId)]);
-  const itemOf = (p: Product, kind: CatalogKind, price: string | null, href?: string): CatalogItem => {
-    const pageHref = link(ctx.memberPath(kind, p.slug));
+  const itemOf = (p: Product): CatalogItem | null => {
+    if (p.status !== 'published' || !isCatalogKind(p.kind)) return null;
+    const offer = cheapest.get(p.id);
+    if (p.kind !== 'club' && !offer) return null;
+    const pageHref = link(ctx.memberPath(p.kind, p.slug));
     return {
       id: p.id,
-      kind,
+      kind: p.kind,
       title: p.title,
       subtitle: p.subtitle,
       coverSrc: p.coverPath ? ctx.imageSrc(p.coverPath) : null,
-      price,
-      href: href ?? pageHref,
+      owned: held.has(p.id),
       pageHref,
+      ...(p.kind !== 'club' && offer
+        ? { price: priceTermsLabel(offer, space.locale), buyHref: link(checkoutPath(offer.slug)) }
+        : { price: FREE_LABEL, buyHref: pageHref }),
     };
   };
-  const tabs = CATALOG_KINDS.map((kind): CatalogTab => ({ kind, owned: [], available: [] }));
-  for (const p of products) {
-    if (p.status !== 'published' || !isCatalogKind(p.kind)) continue;
-    const tab = tabs[CATALOG_KINDS.indexOf(p.kind)];
-    const offer = cheapest.get(p.id);
-    if (held.has(p.id)) tab?.owned.push(itemOf(p, p.kind, null));
-    else if (p.kind === 'club') tab?.available.push(itemOf(p, p.kind, FREE_LABEL));
-    else if (offer) tab?.available.push(itemOf(p, p.kind, priceTermsLabel(offer, space.locale), link(checkoutPath(offer.slug))));
-  }
-  return tabs.filter((t) => t.owned.length + t.available.length > 0);
+  const items = products.map(itemOf).filter((i) => i !== null);
+  return CATALOG_KINDS.flatMap((kind) => items.filter((i) => i.kind === kind));
 }
 
-/** Library of one space: what the person can still buy or join there. Links stay on the space. */
+/** One space: what the person can still buy or join there. Links stay on the space. */
 export const availableHere = async (repo: Repo, space: Space, ctx: ProductContext): Promise<CatalogItem[]> =>
-  (await spaceTabs(repo, space, (path) => path, ctx)).flatMap((t) => t.available);
+  (await spaceItems(repo, space, (path) => path, ctx)).filter((i) => !i.owned);
+
+/** Home: what the signed-in person can still buy or join in these live spaces. Subtitle = the space. */
+export async function availableIn(repo: Repo, spaces: readonly Space[], ctx: ProductContext): Promise<CatalogItem[]> {
+  const found = await Promise.all(
+    spaces
+      .filter((s) => s.status === 'live')
+      .map(async (space) => {
+        const items = await spaceItems(repo, space, (path) => platformOpenHref(space.slug, path), ctx);
+        return items.filter((i) => !i.owned).map((i) => ({ ...i, subtitle: space.name }));
+      }),
+  );
+  return found.flat();
+}
 
 export async function discoverCatalog(repo: Repo, ctx: CatalogContext): Promise<CatalogSpace[]> {
   const live = (await repo.spaces()).filter((s) => s.status === 'live');
@@ -103,7 +113,8 @@ export async function discoverCatalog(repo: Repo, ctx: CatalogContext): Promise<
   return Promise.all(
     links.map(async ({ space, address }) => {
       const link = spaceLink(space, address, ctx);
-      const [tabs, branding] = await Promise.all([spaceTabs(repo, space, link, ctx), repo.branding(space.id)]);
+      const [items, branding] = await Promise.all([spaceItems(repo, space, link, ctx), repo.branding(space.id)]);
+      const tabs = CATALOG_KINDS.map((kind) => ({ kind, items: items.filter((i) => i.kind === kind) })).filter((t) => t.items.length > 0);
       const logoPath = branding?.logoPath ?? null;
       const siteHref = ctx.profileId ? link('/') : address;
       return { slug: space.slug, name: space.name, address, siteHref, logoSrc: logoPath ? ctx.imageSrc(logoPath) : null, tabs };

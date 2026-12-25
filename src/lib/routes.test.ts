@@ -15,7 +15,7 @@ describe('handoffPath', () => {
 
 describe('isHandoffLink', () => {
   it('knows the token-minting routes, not pages with similar names', () => {
-    for (const href of ['/open/natasha?next=%2F', '/open-studio/natasha', '/open-community', '/open-community?next=%2Factivity']) {
+    for (const href of ['/open/natasha?next=%2F', '/open-studio/natasha', '/open-community', '/open-community?next=%2Fhome']) {
       expect(isHandoffLink(href)).toBe(true);
     }
     for (const href of ['/', '/opening', '/programs/open', '/open-communityx', 'https://a.test/open/x']) {

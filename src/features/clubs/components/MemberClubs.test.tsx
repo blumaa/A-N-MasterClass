@@ -22,13 +22,14 @@ describe('ClubHead', () => {
   const head = (joined: boolean, signedIn: boolean, channelHref: string | null = null) =>
     render(
       <ToastProvider regionLabel="Notifications" dismissLabel="Dismiss">
-        <ClubHead club={club} joined={joined} signedIn={signedIn} channelHref={channelHref} />
+        <ClubHead club={club} joined={joined} signedIn={signedIn} joinHref="/open-community?next=j" channelHref={channelHref} />
       </ToastProvider>,
     );
 
-  it('visitors sign in first and come back', () => {
+  it('visitors make a free account or sign in, and come back', () => {
     head(false, false);
-    expect(screen.getByRole('link', { name: 'Sign in to join' })).toHaveAttribute('href', '/login?next=%2Fclubs%2Fbook-club');
+    expect(screen.getByRole('link', { name: 'Join free' })).toHaveAttribute('href', '/open-community?next=j');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login?next=%2Fclubs%2Fbook-club');
     expect(screen.queryByRole('button', { name: 'Join club' })).toBeNull();
   });
 

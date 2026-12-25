@@ -39,3 +39,21 @@ describe('sessionProfileId', () => {
     expect(order).toEqual(['connection', 'cookies']);
   });
 });
+
+describe('setPassword (fake data)', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+  });
+
+  it('never calls Supabase in dev, and is off in production', async () => {
+    vi.stubEnv('DATA_SOURCE', 'fake');
+    vi.stubEnv('NODE_ENV', 'development');
+    const { userClient } = await import('@/lib/supabase/server');
+    const { setPassword } = await import('./session');
+    expect(await setPassword('long-enough')).toEqual({ ok: true });
+    expect(userClient).not.toHaveBeenCalled();
+    vi.stubEnv('NODE_ENV', 'production');
+    await expect(setPassword('long-enough')).rejects.toThrow(/dev login disabled/);
+  });
+});

@@ -48,7 +48,7 @@ export async function clubDates(
 
 export type ClubsMeetings = { series: MeetupSeries; /** access group id -> club id */ clubOf: ReadonlyMap<string, string> };
 
-/** Meetings of several clubs of any space at once (My activity, G33). Null when none is in reach. */
+/** Meetings of several clubs of any space at once (Home, G35). Null when none is in reach. */
 export async function clubsMeetings(repo: Repo, viewer: Viewer, clubIds: readonly string[], now: Date): Promise<ClubsMeetings | null> {
   if (!viewer.profile || clubIds.length === 0) return null;
   const community = await hubCommunity(repo);

@@ -75,6 +75,11 @@ export type SetPasswordResult = { ok: true } | { ok: false; message: string };
 
 /** Signed-in user sets or changes their password (after checkout or claim, G4). */
 export async function setPassword(password: string): Promise<SetPasswordResult> {
+  if (dataSource() === 'fake') {
+    // Dev people sign in by name: no password is stored.
+    assertDevAuth();
+    return { ok: true };
+  }
   const { error } = await (await userClient()).auth.updateUser({ password });
   if (!error) return { ok: true };
   if (error.code === 'weak_password' || error.code === 'same_password') return { ok: false, message: error.message };

@@ -20,7 +20,7 @@ export async function clubCards(repo: Repo, viewer: Viewer): Promise<ClubCard[]>
   return clubs.map((club) => ({ club, joined: joined.has(club.id) }));
 }
 
-/** Library: clubs of this space the viewer joined. */
+/** Clubs of this space the viewer joined. */
 export const myClubs = async (repo: Repo, viewer: Viewer): Promise<Product[]> =>
   (await clubCards(repo, viewer)).filter((c) => c.joined).map((c) => c.club);
 

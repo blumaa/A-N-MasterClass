@@ -1,5 +1,5 @@
 // Platform host (G1, G17). page: Discover Kinbaku (public). (auth): sign in, claim link, forgot
-// password. activity: My activity (G33, times in the viewer's zone). (app)/admin: super admin + creator shell.
+// password. home: Home (G35, times in the viewer's zone). (app)/admin: super admin + creator shell.
 import type { Metadata } from 'next';
 import { ViewerZoneScript } from '@/components/ViewerZoneScript/ViewerZoneScript';
 import { PLATFORM_NAME } from '@/config/platform';

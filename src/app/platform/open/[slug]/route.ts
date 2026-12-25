@@ -6,15 +6,18 @@ import { redirect } from 'next/navigation';
 import { spaceHandoffUrl } from '@/features/platform/api/handoff';
 import { sessionProfileId } from '@/lib/auth/session';
 import { getRepo } from '@/lib/data/getRepo';
-import { platformHomeHref, platformOpenHref, platformSignInFor } from '@/lib/platformPaths';
+import { pageLoadOnly } from '@/lib/pageLoadOnly';
+import { platformDiscoverHref, platformOpenHref, platformSignInFor } from '@/lib/platformPaths';
 import { safeNext } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
 export async function GET(req: Request, ctx: RouteContext<'/platform/open/[slug]'>) {
+  const routerFetch = pageLoadOnly(req);
+  if (routerFetch) return routerFetch;
   const { slug } = await ctx.params;
   const next = safeNext(new URL(req.url).searchParams.get('next')) ?? '/';
   const profileId = await sessionProfileId();
   if (!profileId) redirect(platformSignInFor(platformOpenHref(slug, next)));
   const url = await spaceHandoffUrl(getRepo(), headersOrigin(await headers()), slug, profileId, new Date(), next);
-  redirect(url ?? platformHomeHref);
+  redirect(url ?? platformDiscoverHref);
 }

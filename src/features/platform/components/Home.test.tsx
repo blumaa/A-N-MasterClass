@@ -1,14 +1,15 @@
+import type { ComponentProps } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Product, Space } from '@/lib/data/types';
-import type { MyThings } from '../api/activity';
-import { Activity, NEXT_DATES, type ActivityDate } from './Activity';
+import type { MyThings } from '../api/myThings';
+import { Home, NEXT_DATES, type HomeDate } from './Home';
 
 const space: Space = { id: 's', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false };
 const club = { id: 'c', slug: 'book', title: 'Book club', coverPath: null } as Product;
 const none: MyThings = { spaces: [], products: { program: [], coaching: [], club: [] } };
 const things: MyThings = { spaces: [{ space, address: 'https://natasha.example.test', logoPath: null }], products: { ...none.products, club: [{ product: club, space }] } };
-const date: ActivityDate = {
+const date: HomeDate = {
   key: 'm1',
   kind: 'club',
   title: 'Chapter 1',
@@ -21,10 +22,23 @@ const date: ActivityDate = {
   href: '/open/natasha?next=%2Fx',
 };
 const path = (slug: string) => `/p/${slug}`;
-const show = (t: MyThings, dates: ActivityDate[]) =>
-  render(<Activity things={t} dates={dates} viewerZone="Europe/Berlin" memberPath={{ program: path, coaching: path, club: path }} imageSrc={(p) => p} />);
+const show = (t: MyThings, dates: HomeDate[], extra: Partial<ComponentProps<typeof Home>> = {}) =>
+  render(
+    <Home
+      things={t}
+      dates={dates}
+      viewerZone="Europe/Berlin"
+      programs={null}
+      groups={[]}
+      more={[]}
+      communityHref="/community"
+      memberPath={{ coaching: path, club: path }}
+      imageSrc={(p) => p}
+      {...extra}
+    />,
+  );
 
-describe('Activity', () => {
+describe('Home', () => {
   it('lists dates in the viewer zone with RSVP state, products and spaces, all opening on the space', () => {
     show(things, [date]);
     const row = within(screen.getByRole('list', { name: 'Coming up' })).getByRole('link', { name: /Chapter 1/ });
@@ -39,11 +53,20 @@ describe('Activity', () => {
   it('stops after the next dates and points at the calendar', () => {
     show(things, Array.from({ length: NEXT_DATES + 1 }, (_, i) => ({ ...date, key: `m${i}` })));
     expect(screen.getAllByRole('link', { name: /Chapter 1/ })).toHaveLength(NEXT_DATES);
-    expect(screen.getByRole('link', { name: 'See all in the calendar' })).toHaveAttribute('href', '/activity/calendar');
+    expect(screen.getByRole('link', { name: 'See all in the calendar' })).toHaveAttribute('href', '/home/calendar');
   });
 
-  it('nothing yet: one way on', () => {
+  it('programs with progress, private groups, and what is still open to join in my spaces', () => {
+    const waltz = { id: 'w', kind: 'program', title: 'Waltz', subtitle: 'Natasha', coverSrc: null, price: '€49.00', owned: false, buyHref: '/b', pageHref: '/open/natasha?next=%2Fw' } as const;
+    show(things, [], { programs: <li>Jam, 2 of 5</li>, groups: [{ id: 'g', title: 'Readers', of: 'Book club', href: '/community/hub/channels/g' }], more: [waltz] });
+    expect(within(screen.getByRole('region', { name: 'My programs' })).getByText('Jam, 2 of 5')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'My groups' })).getByRole('link', { name: /Readers/ })).toHaveAttribute('href', '/community/hub/channels/g');
+    expect(within(screen.getByRole('region', { name: 'More from your spaces' })).getByRole('link', { name: 'Waltz' })).toHaveAttribute('href', waltz.pageHref);
+  });
+
+  it('nothing yet: Discover and the community', () => {
     show(none, []);
-    expect(screen.getByRole('link', { name: 'Discover spaces' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Go to Discover' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Open the community' })).toHaveAttribute('href', '/community');
   });
 });

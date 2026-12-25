@@ -1,6 +1,8 @@
 // Host-relative browser paths that more than one feature links to (the proxy adds the space
 // segment). Feature-only paths stay in that feature's paths.ts.
-export const libraryHref = '/library';
+/** "Yours" and "Also available" on the space page. */
+export const SPACE_OFFERS_ID = 'offers';
+export const spaceOffersHref = `/#${SPACE_OFFERS_ID}`;
 /** Studio home (G1): space admin. Studio's own sub-paths stay in features/studio/paths.ts. */
 export const studioHref = '/studio';
 export const signInHref = '/login';
@@ -12,6 +14,8 @@ export const settingsAccountHref = '/settings/account';
 export const settingsNotificationsHref = '/settings/notifications';
 export const settingsBillingHref = '/settings/billing';
 export const setPasswordHref = '/settings/password';
+/** Set a password, then on to `next` (a path on this site). */
+export const setPasswordFor = (next: string): string => `${setPasswordHref}?next=${encodeURIComponent(next)}`;
 /** Member data export (G25): JSON download of the viewer's data in this space. */
 export const accountDataHref = '/settings/account/data.json';
 /** One-time claim link (G4): signs the owner of the token in on its space. */
@@ -22,6 +26,10 @@ export const handoffPath = (token: string, next: string): string =>
 /** GET routes that mint a one-time sign-in token: `/open/…`, `/open-studio/…` (platform), `/open-community` (space).
  *  Links to them must be plain <a>: next/link prefetches, and each prefetch would mint one. */
 export const isHandoffLink = (href: string): boolean => /^\/open(-studio|-community)?(?=[/?]|$)/.test(href);
+/** On a space: into the Discover Kinbaku community, signed in (G31 hand-off). */
+export const openCommunityHref = '/open-community';
+/** Same, landing on any path of the platform host (a club's group, Home, Join). */
+export const openCommunityAt = (path: string): string => `${openCommunityHref}?next=${encodeURIComponent(path)}`;
 /** Sign-in page that returns to `next` (a path on this site) after signing in. */
 export const signInFor = (next: string): string => `${signInHref}?next=${encodeURIComponent(next)}`;
 /** A path on this site to return to, else null (never another host: no open redirect). */

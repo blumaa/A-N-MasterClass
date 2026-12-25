@@ -1,0 +1,8 @@
+/* Public pages pull their first and last band out by --page-pad: give it back next to the offers. */
+.before {
+  margin-block-end: calc(2 * var(--page-pad, 0px));
+}
+
+.after {
+  margin-block-start: calc(2 * var(--page-pad, 0px));
+}

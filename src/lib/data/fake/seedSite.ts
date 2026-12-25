@@ -60,7 +60,7 @@ export function seedSite(db: Db, now: Date = new Date()): Db {
           heading: 'Learn rope, one knot at a time',
           subheading: 'Online classes for beginners and returning students.',
           ctaLabel: 'See the programs',
-          ctaHref: '/library',
+          ctaHref: '/#offers',
         }),
         section('sec-a-curriculum', 'curriculum', { heading: 'Inside Shibari 101', programSlug: 'shibari-101' }),
         section('sec-a-quotes', 'testimonials', { heading: 'Students say' }, [
@@ -71,7 +71,7 @@ export function seedSite(db: Db, now: Date = new Date()): Db {
           { question: 'Do I need experience?', answer: 'No. Shibari 101 starts from zero.' },
           { question: 'How long do I keep access?', answer: 'For as long as the class exists.' },
         ]),
-        section('sec-a-cta', 'cta', { heading: 'Ready to start?', body: '', ctaLabel: 'Open the library', ctaHref: '/library' }),
+        section('sec-a-cta', 'cta', { heading: 'Ready to start?', body: '', ctaLabel: 'See what is on offer', ctaHref: '/#offers' }),
       ],
       at,
     ),

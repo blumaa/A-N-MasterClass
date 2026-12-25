@@ -1,4 +1,4 @@
-// Student journeys: library, lesson progress, comment, community post.
+// Student journeys: space page, lesson progress, comment, community post.
 import { expect, test } from '@playwright/test';
 import { signInAs, unique, WHO } from './fixtures';
 
@@ -7,11 +7,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 // Start before any progress, Continue after (server state shared across tests).
-test('library opens a lesson @mobile', async ({ page }) => {
-  await page.goto('/library');
+test('space page opens a lesson @mobile', async ({ page }) => {
+  await page.goto('/');
   // One grid for every kind (Kajabi), not one section per kind.
-  await expect(page.getByRole('list', { name: 'Your products' }).getByRole('link', { name: 'Rope Community' })).toBeVisible();
-  await page.getByRole('link', { name: /^(Start|Continue)$/ }).first().click();
+  await expect(page.getByRole('list', { name: 'Yours' }).getByRole('link', { name: 'Rope Community' })).toBeVisible();
+  await page.getByRole('list', { name: 'Yours' }).getByRole('link', { name: /^(Start|Continue)$/ }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Complete & Continue' })).toBeVisible();
 });
@@ -39,7 +39,7 @@ test('post in community @mobile', async ({ page }) => {
   await expect(page.getByText(text)).toBeVisible();
 });
 
-test('top bar: Library, bell and Settings @mobile', async ({ page, isMobile }) => {
+test('top bar: Home, bell and Settings @mobile', async ({ page, isMobile }) => {
   await page.goto('/');
   const banner = page.getByRole('banner');
   // Bell stays in the bar on phones too.
@@ -48,7 +48,7 @@ test('top bar: Library, bell and Settings @mobile', async ({ page, isMobile }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
   if (isMobile) await banner.getByRole('button', { name: 'Menu' }).click();
   else {
-    await expect(banner.getByRole('link', { name: 'Library' })).toBeVisible();
+    await expect(banner.getByRole('link', { name: 'Home' })).toBeVisible();
     await banner.getByRole('button', { name: /^Account:/ }).click();
   }
   await page.getByRole('dialog').getByRole('link', { name: 'Settings' }).click();

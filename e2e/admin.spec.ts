@@ -181,11 +181,9 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await member.getByRole('group', { name: 'Spaces' }).getByRole('button', { name: /alexander/i }).click();
   await member.getByRole('tab', { name: 'Clubs' }).click();
   await expect(member.getByText(title, { exact: true })).toBeVisible();
-  await expect(member.getByRole('link', { name: /Join free/ }).first()).toBeVisible();
-  // On the space: Library offers what the member does not have yet.
-  await member.goto(new URL('/library', page.url()).href);
-  const offered = member.getByRole('region', { name: 'Available here' }).getByRole('listitem').filter({ hasText: title });
-  await offered.getByRole('link', { name: 'Join free' }).click();
+  // On the space page: what the member does not have yet is on offer.
+  await member.goto(new URL('/', page.url()).href);
+  await member.getByRole('region', { name: 'Also available' }).getByRole('link', { name: title }).click();
   await expect(member.getByText('Join to see meeting dates')).toBeVisible();
   await member.getByRole('button', { name: 'Join club' }).click();
   await expect(member.getByRole('list', { name: 'Upcoming meetings' })).toBeVisible();
@@ -199,25 +197,39 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   const file = await member.request.get(`${new URL(member.url()).pathname}/event.ics`);
   expect(file.headers()['content-type']).toContain('text/calendar');
 
-  // My activity (G33): from the account menu to the platform host, and from there back to the meeting.
-  await member.getByRole('button', { name: /^Account/ }).click();
-  await member.getByRole('link', { name: 'My activity' }).click();
-  await expect(member).toHaveURL(/\/\/localhost:\d+\/activity$/);
+  // Home (G35): from the top bar to the platform host, and from there back to the meeting.
+  await member.getByRole('banner').getByRole('link', { name: 'Home' }).click();
+  await expect(member).toHaveURL(/\/\/localhost:\d+\/home$/);
   await expect(member.getByRole('region', { name: 'My clubs' }).getByRole('link', { name: title })).toBeVisible();
   await member.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Calendar' }).click();
-  await expect(member).toHaveURL(/\/activity\/calendar$/);
+  await expect(member).toHaveURL(/\/home\/calendar$/);
   await member.goto(`${member.url()}?month=2030-01`);
   await member.getByRole('table', { name: 'January 2030' }).getByRole('link', { name: new RegExp(`Chapter 1 \\(${title}\\)`) }).click();
   await expect(member).toHaveURL(new RegExp(`//alexander\\.localhost:\\d+${club}/meetings/`));
   await expect(member.getByRole('button', { name: 'Cancel RSVP' })).toBeVisible();
 
-  await member.goto('/library');
-  await member.getByRole('list', { name: 'Your products' }).getByRole('link', { name: title }).click();
+  await member.goto('/');
+  await member.getByRole('list', { name: 'Yours' }).getByRole('link', { name: title }).click();
   await member.getByRole('button', { name: 'Leave club' }).click();
   await member.getByRole('alertdialog').getByRole('button', { name: 'Leave club' }).click();
   await expect(member.getByRole('button', { name: 'Join club' })).toBeVisible();
   await expect(member.getByText('Join to see meeting dates')).toBeVisible();
+  const clubPage = member.url();
   await context.close();
+
+  // A visitor makes a free account from the club and comes back to it signed in (G36).
+  const fresh = await browser.newContext();
+  const visitor = await fresh.newPage();
+  await visitor.goto(clubPage);
+  await visitor.getByRole('main').getByRole('link', { name: 'Join free' }).click();
+  await visitor.getByRole('textbox', { name: 'Email' }).fill(`visitor-${Date.now()}@example.com`);
+  await visitor.getByRole('button', { name: 'Join free' }).click();
+  await visitor.getByLabel('New password').fill('long-enough-password');
+  await visitor.getByLabel('Repeat password').fill('long-enough-password');
+  await visitor.getByRole('main').getByRole('button').click();
+  await expect(visitor).toHaveURL(clubPage);
+  await expect(visitor.getByRole('button', { name: 'Join club' })).toBeVisible();
+  await fresh.close();
 });
 
 test('studio menu: last link stays inside the side column on a short window', async ({ page }) => {

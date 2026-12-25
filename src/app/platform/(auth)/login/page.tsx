@@ -1,5 +1,5 @@
-// Platform sign-in (platform host cookies, G2): super admins, creators and buyers (Discover Kinbaku
-// shows what they own). Returns to `next` afterwards.
+// Platform sign-in (platform host cookies, G2): super admins, creators and buyers (Home
+// shows what they have). Returns to `next` afterwards, else Home.
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { platformSignInAction } from '@/features/auth/actions';

@@ -1,4 +1,4 @@
-// Library cards for one product kind the viewer holds. Goes inside a shared ProductCardGrid.
+// Cards for one product kind the viewer holds. Goes inside a shared ProductCardGrid.
 import { ProductCard } from '@/components/ProductCard/ProductCard';
 import type { Product } from '@/lib/data/types';
 

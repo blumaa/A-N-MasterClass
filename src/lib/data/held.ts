@@ -4,7 +4,7 @@ import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { Repo } from './repo';
 import type { Product, ProductKind } from './types';
 
-/** Library section: published products of one kind the viewer holds an active grant for. */
+/** "Yours" on the space page: published products of one kind the viewer holds an active grant for. */
 export async function heldProducts(repo: Repo, viewer: Viewer, kind: ProductKind, now: Date): Promise<Product[]> {
   const me = viewer.profile?.id;
   if (!me) return [];

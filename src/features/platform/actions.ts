@@ -9,7 +9,7 @@ import { currentPlatformUser } from '@/lib/auth/currentViewer';
 import { sessionsEnabled, startSession } from '@/lib/auth/session';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { claimPath, setPasswordHref } from '@/lib/routes';
+import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
 import { runCreatorCommand } from './api/creator';
@@ -85,7 +85,7 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
 
 const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.', closed: 'Joining is closed right now.' };
 
-/** Join Discover Kinbaku free (G29): new account signed in at once, then sets a password (G4 way). */
+/** Join Discover Kinbaku free (G29): new account signed in at once, then sets a password (G4 way), then `next` or Home. */
 export async function joinAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
   if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
   const email = parseJoinEmail(form);
@@ -93,5 +93,6 @@ export async function joinAction(_prev: PlatformFormState, form: FormData): Prom
   const result = await joinHub(getServiceRepo(), email);
   if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
   await startSession(result.profileId);
-  redirect(setPasswordHref);
+  const next = safeNext(form.get('next'));
+  redirect(next ? setPasswordFor(next) : setPasswordHref);
 }

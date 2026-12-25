@@ -1,4 +1,4 @@
-// My activity (G33): what one person has across every space they can open. Programs and coaching =
+// Home (G35): what one person has across every space they can open. Programs and coaching =
 // active grant; clubs = joined; spaces = any of these, or on the team. Published products only.
 // Teams count by membership row, so a super admin does not "have" every space. Dates are added in app/.
 import { isHubSpace } from '@/config/platform';

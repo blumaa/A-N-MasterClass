@@ -17,7 +17,7 @@ import { CheckoutForm } from '@/features/checkout/components/CheckoutForm';
 import { COUPON_PARAM } from '@/lib/commerce/paths';
 import { priceTermsLabel } from '@/lib/commerce/recurring';
 import { getServiceRepo } from '@/lib/data/getRepo';
-import { libraryHref } from '@/lib/routes';
+import { offerLanding } from './offerLanding';
 import styles from './page.module.css';
 
 type Props = PageProps<'/[space]/checkout/[offer]'>;
@@ -75,9 +75,9 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
               <Heading level={2} variant="subtitle">
                 You already have access
               </Heading>
-              <Text tone="secondary">Everything in this offer is already in your library.</Text>
+              <Text tone="secondary">Everything in this offer is already yours.</Text>
               <div>
-                <ButtonLink href={libraryHref}>Open your library</ButtonLink>
+                <ButtonLink href={await offerLanding(getServiceRepo(), offer.productIds)}>Open it</ButtonLink>
               </div>
             </Stack>
           </CardBody>

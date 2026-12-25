@@ -1,10 +1,14 @@
 // Platform host routes (proxy rewrites them under /platform). Shared: auth and platform features use them.
+import { openCommunityAt } from '@/lib/routes';
+
 /** Discover Kinbaku: the public umbrella page listing every live space. */
-export const platformHomeHref = '/';
-/** My activity (G33): the person's spaces, programs, clubs and coaching of every space. */
-export const platformActivityHref = '/activity';
-export const platformActivityCalendarHref = `${platformActivityHref}/calendar`;
-export const platformActivityMonthHref = (month: string): string => `${platformActivityCalendarHref}?month=${month}`;
+export const platformDiscoverHref = '/';
+/** Home (G35): one signed-in start page over all spaces. */
+export const platformHomeHref = '/home';
+/** Home as linked from a space (`hub` false: another host, so a hand-off) or from the platform host. */
+export const homeHref = (hub: boolean): string => (hub ? platformHomeHref : openCommunityAt(platformHomeHref));
+export const platformHomeCalendarHref = `${platformHomeHref}/calendar`;
+export const platformHomeMonthHref = (month: string): string => `${platformHomeCalendarHref}?month=${month}`;
 /** Super admin and creator area. Its root redirects to the spaces list. */
 export const platformAdminHref = '/admin';
 export const platformSpacesHref = '/admin/spaces';
@@ -24,6 +28,8 @@ export const platformSignInFor = (next: string): string => `${platformSignInHref
 export const platformForgotHref = '/forgot';
 /** Join Discover Kinbaku free (G29). */
 export const platformJoinHref = '/join';
+/** Join that goes on to `next` (a platform path) after the password. */
+export const platformJoinFor = (next: string): string => `${platformJoinHref}?next=${encodeURIComponent(next)}`;
 export const platformPasswordHref = '/admin/password';
 /** Same shape as a space claim path, served by the platform host. */
 export { claimPath as platformClaimPath } from '@/lib/routes';

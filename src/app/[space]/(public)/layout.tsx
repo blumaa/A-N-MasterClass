@@ -1,4 +1,4 @@
-// Public side of a space (site, library, account, sign in): site header + footer with site links
+// Public side of a space (site, account, sign in): site header + footer with site links
 // and legal pages (G11, G25). A draft space shows only its name to visitors who cannot see it yet;
 // its pages are gated in (site)/layout.tsx, login and claim stay open.
 import { notFound } from 'next/navigation';

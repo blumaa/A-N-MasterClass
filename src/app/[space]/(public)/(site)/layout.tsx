@@ -1,4 +1,4 @@
-// Gate for the site, library and studio of a space: a draft or archived space is visible only to
+// Gate for the site and studio of a space: a draft or archived space is visible only to
 // its staff and platform admins (canSeeSpace). Chrome lives in the parent [space] layout.
 import { notFound } from 'next/navigation';
 import { currentViewer } from '@/lib/auth/currentViewer';

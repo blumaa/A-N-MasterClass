@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HUB_SLUG } from '@/config/platform';
-import { myThings } from '@/features/platform/api/activity';
+import { myThings } from '@/features/platform/api/myThings';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { activityDates } from './dates';
+import { homeDates } from './dates';
 
 const NOW = new Date();
 const DAY = 86_400_000;
@@ -15,7 +15,7 @@ let meetingId: string;
 async function dates(range: { from: Date; to: Date } | null, who: string = SEED_IDS.student) {
   const viewer = (await resolveViewer(repo, HUB_SLUG, who))!;
   const mine = await myThings(repo, { platformOrigin: 'http://localhost:3000', profileId: who, now: NOW });
-  return activityDates(repo, viewer, mine, range, NOW);
+  return homeDates(repo, viewer, mine, range, NOW);
 }
 
 beforeEach(async () => {
@@ -57,7 +57,7 @@ beforeEach(async () => {
   repo.db.coachingSessions = [session, { ...session, id: 's0', title: 'Over', startsAt: at(-1), endsAt: at(-1, 3_600_000) }];
 });
 
-describe('activityDates', () => {
+describe('homeDates', () => {
   it('coming up: club meetings and coaching of all spaces, soonest first, linked into their space', async () => {
     expect(await dates(null)).toMatchObject([
       { kind: 'coaching', title: 'First session', of: 'Private Coaching', space: 'Alexander', going: null },

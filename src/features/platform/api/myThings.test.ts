@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { myThings } from './activity';
+import { myThings } from './myThings';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 let repo: FakeRepo;

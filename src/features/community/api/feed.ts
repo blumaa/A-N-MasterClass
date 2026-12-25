@@ -229,7 +229,7 @@ export async function directory(repo: Repo, community: Product): Promise<Directo
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Communities of the space the viewer can read (library tiles). */
+/** Communities of the space the viewer can read (space page tiles). */
 export async function myCommunities(repo: Repo, viewer: Viewer, now: Date): Promise<Product[]> {
   if (!viewer.profile) return [];
   const communities = (await repo.products(viewer.space.id)).filter((p) => p.kind === 'community');

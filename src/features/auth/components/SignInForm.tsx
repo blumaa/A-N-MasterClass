@@ -14,7 +14,7 @@ type Props = {
   next?: string;
 };
 
-/** action: the sign-in Server Action; defaults to the space sign-in (lands on the library). */
+/** action: the sign-in Server Action; defaults to the space sign-in (lands on Home). */
 export function SignInForm({ action: signIn = signInAction, forgotHref, next }: Props) {
   const { state, pending, form } = useFormAction(signIn, null);
   return (

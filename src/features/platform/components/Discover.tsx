@@ -1,26 +1,21 @@
 'use client';
 // Discover Kinbaku (umbrella page): a row of spaces; the chosen one opens below with tabs Programs,
-// Coaching, Clubs. Each tab: what you own (Open, signed in on the space) and what is for sale
-// (Buy now, the space checkout). Every link goes to a space, so each opens in a new tab.
+// Coaching, Clubs. Same for everyone (G35): what you have is on Home. A card opens the item's page.
 import { useState } from 'react';
 import { AppLink } from '@/components/ui/links';
 import { EmptyState, Heading, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@/components/ui/mds';
-import type { CatalogItem, CatalogKind, CatalogSpace } from '../api/catalog';
+import type { CatalogKind, CatalogSpace } from '../api/catalog';
 import { CatalogCards } from './CatalogCards';
 import styles from './Discover.module.css';
 
 const TAB_LABELS: Record<CatalogKind, string> = { program: 'Programs', coaching: 'Coaching', club: 'Clubs' };
 
-type Props = {
-  spaces: CatalogSpace[];
-  /** Signed out: link to sign in (shows what you own). Absent when signed in. */
-  signInHref?: string;
-};
+type Props = { spaces: CatalogSpace[] };
 
 const hostOf = (address: string) => new URL(address).host;
 const initial = (name: string) => name.trim().charAt(0).toUpperCase();
 
-export function Discover({ spaces, signInHref }: Props) {
+export function Discover({ spaces }: Props) {
   const [slug, setSlug] = useState(spaces[0]?.slug);
   const space = spaces.find((s) => s.slug === slug) ?? spaces[0];
   if (!space) return <EmptyState title="No spaces yet" description="Spaces show up here once they open." />;
@@ -47,12 +42,12 @@ export function Discover({ spaces, signInHref }: Props) {
           </button>
         ))}
       </div>
-      <SpacePanel key={space.slug} space={space} signInHref={signInHref} />
+      <SpacePanel key={space.slug} space={space} />
     </Stack>
   );
 }
 
-function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: string }) {
+function SpacePanel({ space }: { space: CatalogSpace }) {
   const [tab, setTab] = useState<string>(space.tabs[0]?.kind ?? '');
   return (
     <section id="discover-space" aria-labelledby="discover-space-name" className={styles.panel}>
@@ -60,9 +55,7 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
         <Heading level={2} id="discover-space-name">
           {space.name}
         </Heading>
-        <AppLink href={space.siteHref} newTab>
-          Visit site
-        </AppLink>
+        <AppLink href={space.siteHref}>Open space page</AppLink>
       </div>
       {space.tabs.length === 0 ? (
         <Text tone="muted">Nothing here yet.</Text>
@@ -77,33 +70,11 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
           </TabList>
           {space.tabs.map((t) => (
             <TabPanel key={t.kind} value={t.kind} className={styles.tabPanel}>
-              <Stack gap="group">
-                {t.owned.length > 0 ? <Items title="Yours" items={t.owned} /> : null}
-                {t.available.length > 0 ? <Items title="Available" items={t.available} /> : null}
-                {signInHref ? (
-                  <Text variant="note" tone="muted">
-                    Bought or joined something already? <AppLink href={signInHref}>Sign in</AppLink> to see it here.
-                  </Text>
-                ) : null}
-              </Stack>
+              <CatalogCards label={TAB_LABELS[t.kind]} items={t.items} />
             </TabPanel>
           ))}
         </Tabs>
       )}
-    </section>
-  );
-}
-
-function Items({ title, items }: { title: string; items: CatalogItem[] }) {
-  const id = `discover-${title.toLowerCase()}`;
-  return (
-    <section aria-labelledby={id}>
-      <Stack gap="base">
-        <Heading level={3} id={id} variant="subtitle">
-          {title}
-        </Heading>
-        <CatalogCards label={title} items={items} newTab />
-      </Stack>
     </section>
   );
 }

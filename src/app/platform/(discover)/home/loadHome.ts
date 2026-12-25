@@ -4,13 +4,13 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { HUB_SLUG } from '@/config/platform';
-import { myThings } from '@/features/platform/api/activity';
+import { myThings } from '@/features/platform/api/myThings';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { platformSignInFor } from '@/lib/platformPaths';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
-export const loadActivity = cache(async (returnTo: string) => {
+export const loadHome = cache(async (returnTo: string) => {
   const now = new Date();
   const viewer = await currentViewer(HUB_SLUG);
   if (!viewer?.profile) redirect(platformSignInFor(returnTo));

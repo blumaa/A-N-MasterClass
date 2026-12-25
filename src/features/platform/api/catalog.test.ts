@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import type { Offer, Product, ProductKind } from '@/lib/data/types';
-import { availableHere, discoverCatalog } from './catalog';
+import { availableHere, availableIn, discoverCatalog } from './catalog';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 const ORIGIN = 'https://masterclass.vercel.app';
@@ -92,7 +92,7 @@ describe('discover catalog', () => {
 
     const [tab] = (await catalog())[0]?.tabs ?? [];
     expect(tab?.kind).toBe('program');
-    expect(tab?.available).toEqual([
+    expect(tab?.items).toEqual([
       {
         id: 'jam',
         kind: 'program',
@@ -100,11 +100,11 @@ describe('discover catalog', () => {
         subtitle: 'Tunes',
         coverSrc: 'img/jam.png',
         price: '€49.00',
-        href: 'https://fiddle.vercel.app/checkout/jam-basic',
+        owned: false,
+        buyHref: 'https://fiddle.vercel.app/checkout/jam-basic',
         pageHref: 'https://fiddle.vercel.app/program/jam',
       },
     ]);
-    expect(tab?.owned).toEqual([]);
   });
 
   it('tabs in order Programs, Coaching; empty tabs, community (free, G29) and other kinds left out', async () => {
@@ -117,24 +117,21 @@ describe('discover catalog', () => {
     );
     offer('all', 1000, ['chat', 'lessons', 'tabs', 'hidden']);
 
-    expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.available.map((i) => i.id)])).toEqual([
+    expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.items.map((i) => i.id)])).toEqual([
       ['coaching', ['lessons']],
     ]);
   });
 
-  it('signed in: products the person holds are owned and open on the space signed in', async () => {
+  it('same list for everyone; what the person holds is marked, only sellable things listed', async () => {
     repo.db.products.push(product('jam', 'program'), product('waltz', 'program'), product('gift', 'program'));
     offer('jam', 4900, ['jam']);
     offer('waltz', 4900, ['waltz']);
     grant('jam', 'p1');
     grant('gift', 'p1');
 
-    const [tab] = (await catalog('p1'))[0]?.tabs ?? [];
-    expect(tab?.owned.map((i) => [i.id, i.price, i.href])).toEqual([
-      ['jam', null, '/open/fiddle?next=%2Fprogram%2Fjam'],
-      ['gift', null, '/open/fiddle?next=%2Fprogram%2Fgift'],
-    ]);
-    expect(tab?.available.map((i) => i.id)).toEqual(['waltz']);
+    const items = async (who: string | null) => (await catalog(who))[0]?.tabs[0]?.items.map((i) => [i.id, i.owned]);
+    expect(await items('p1')).toEqual([['jam', true], ['waltz', false]]);
+    expect(await items(null)).toEqual([['jam', false], ['waltz', false]]);
   });
 
   it('signed in: buy and visit keep the person signed in on the space (hand-off)', async () => {
@@ -143,38 +140,20 @@ describe('discover catalog', () => {
 
     const [space] = await catalog('p1');
     expect(space?.siteHref).toBe('/open/fiddle?next=%2F');
-    expect(space?.tabs[0]?.available.map((i) => i.href)).toEqual(['/open/fiddle?next=%2Fcheckout%2Fwaltz']);
+    expect(space?.tabs[0]?.items.map((i) => [i.pageHref, i.buyHref])).toEqual([['/open/fiddle?next=%2Fprogram%2Fwaltz', '/open/fiddle?next=%2Fcheckout%2Fwaltz']]);
   });
 
-  it('Clubs tab (G32): published clubs, free without an offer; joined ones are owned', async () => {
-    repo.db.products.push(product('book', 'club'), product('jamclub', 'club'), product('soon', 'club', { status: 'draft' }));
+  it('Clubs tab (G32): published clubs, free without an offer', async () => {
+    repo.db.products.push(product('book', 'club'), product('soon', 'club', { status: 'draft' }));
     repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW });
 
-    const [out] = (await catalog())[0]?.tabs ?? [];
-    expect(out?.kind).toBe('club');
-    expect(out?.owned).toEqual([]);
-    expect(out?.available.map((i) => [i.id, i.price, i.href])).toEqual([
-      ['book', 'Free', 'https://fiddle.vercel.app/club/book'],
-      ['jamclub', 'Free', 'https://fiddle.vercel.app/club/jamclub'],
-    ]);
-
-    const [mine] = (await catalog('p1'))[0]?.tabs ?? [];
-    expect(mine?.owned.map((i) => [i.id, i.price, i.href])).toEqual([['book', null, '/open/fiddle?next=%2Fclub%2Fbook']]);
-    expect(mine?.available.map((i) => i.id)).toEqual(['jamclub']);
-  });
-
-  it('signed out: nothing is owned', async () => {
-    repo.db.products.push(product('jam', 'program'));
-    offer('jam', 0, ['jam']);
-    grant('jam', 'p1');
-
-    const [tab] = (await catalog())[0]?.tabs ?? [];
-    expect(tab?.owned).toEqual([]);
-    expect(tab?.available.map((i) => i.price)).toEqual(['Free']);
+    const [tab] = (await catalog('p1'))[0]?.tabs ?? [];
+    expect(tab?.kind).toBe('club');
+    expect(tab?.items.map((i) => [i.id, i.price, i.owned, i.buyHref])).toEqual([['book', 'Free', true, '/open/fiddle?next=%2Fclub%2Fbook']]);
   });
 });
 
-describe('available here (Library of one space)', () => {
+describe('available here (one space)', () => {
   const available = async (profileId: string) => {
     const space = (await repo.spaces()).find((s) => s.id === spaceId);
     if (!space) throw new Error('no space');
@@ -188,10 +167,24 @@ describe('available here (Library of one space)', () => {
     offer('lessons', 0, ['lessons']);
     grant('jam', 'p1');
 
-    expect((await available('p1')).map((i) => [i.kind, i.id, i.price, i.href, i.pageHref])).toEqual([
+    expect((await available('p1')).map((i) => [i.kind, i.id, i.price, i.buyHref, i.pageHref])).toEqual([
       ['program', 'waltz', '€49.00', '/checkout/waltz', '/program/waltz'],
       ['coaching', 'lessons', 'Free', '/checkout/lessons', '/coaching/lessons'],
       ['club', 'book', 'Free', '/club/book', '/club/book'],
     ]);
+  });
+});
+
+describe('available in (Home, several spaces)', () => {
+  it('what the person can still get in live spaces, named by space, opened through the hand-off', async () => {
+    repo.db.products.push(product('jam', 'program'), product('waltz', 'program', { subtitle: 'Three beats' }));
+    offer('jam', 4900, ['jam']);
+    offer('waltz', 4900, ['waltz']);
+    grant('jam', 'p1');
+    const live = (await repo.spaces()).filter((s) => s.id === spaceId);
+    const ctx = { profileId: 'p1', now: NOW, memberPath, imageSrc: (p: string) => p };
+
+    expect((await availableIn(repo, live, ctx)).map((i) => [i.id, i.subtitle, i.pageHref])).toEqual([['waltz', 'Fiddle', '/open/fiddle?next=%2Fprogram%2Fwaltz']]);
+    expect(await availableIn(repo, live.map((s) => ({ ...s, status: 'draft' as const })), ctx)).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@ import { studioClubMeetingHref } from '@/features/clubs/paths';
 import { clubChannelPath, clubScope } from '@/features/community/api/clubMeetings';
 import { studioClubEvents } from '@/features/community/api/studioEvents';
 import { MeetupEditor } from '@/features/community/components/MeetupEditor';
-import { openCommunityAt } from '@/features/community/paths';
+import { openCommunityAt } from '@/lib/routes';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';

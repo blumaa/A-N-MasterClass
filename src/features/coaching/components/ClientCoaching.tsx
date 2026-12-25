@@ -1,6 +1,7 @@
 // Client page of a coaching product (Kajabi Coaching + Scheduler): balance, booking with the
 // coach's open slots, and the client's upcoming and past sessions. Times in the client's zone,
 // the coach's zone as secondary.
+import type { ReactNode } from 'react';
 import { LinkRow } from '@/components/ui/links';
 import { Badge, EmptyState, Field, Heading, ListGroup, Stack, Text, Textarea } from '@/components/ui/mds';
 import { zonedText } from '@/lib/time/zonedText';
@@ -76,9 +77,15 @@ function Booking({ data, viewerZone }: { data: Data; viewerZone: string }) {
   );
 }
 
-/** viewerZone: the client's zone (viewer zone cookie, else the coach's). */
-export function ClientCoaching({ data, viewerZone }: { data: Data; viewerZone: string }) {
-  const { product, hasAccess, isEditor, settings } = data;
+/** What the coaching is, in one line. */
+const summary = ({ kind, sessionsIncluded, sessionMinutes }: Data['program']): string =>
+  kind === 'one_on_one'
+    ? `${sessionsIncluded} one-to-one ${sessionsIncluded === 1 ? 'session' : 'sessions'}, ${sessionMinutes} minutes each.`
+    : `Group sessions, ${sessionMinutes} minutes each.`;
+
+/** viewerZone: the client's zone (viewer zone cookie, else the coach's). offer: price and Buy, for people without access. */
+export function ClientCoaching({ data, viewerZone, offer }: { data: Data; viewerZone: string; offer?: ReactNode }) {
+  const { product, program, hasAccess, isEditor, settings } = data;
   const zones = { viewerZone, coachZone: settings.timeZone };
   return (
     <Stack gap="loose">
@@ -87,11 +94,12 @@ export function ClientCoaching({ data, viewerZone }: { data: Data; viewerZone: s
           {product.title}
         </Heading>
         {product.subtitle ? <Text tone="muted">{product.subtitle}</Text> : null}
+        <Text>{summary(program)}</Text>
       </Stack>
       {hasAccess ? (
         <Booking data={data} viewerZone={viewerZone} />
       ) : (
-        <Text>{isEditor ? 'Staff preview: clients with access book here.' : 'You do not have access to this coaching yet.'}</Text>
+        (offer ?? (isEditor ? <Text>Staff preview: clients with access book here.</Text> : null))
       )}
       <Sessions label="Upcoming sessions" sessions={data.upcoming} product={product.slug} zones={zones} />
       <Sessions label="Past sessions" sessions={data.past} product={product.slug} zones={zones} />

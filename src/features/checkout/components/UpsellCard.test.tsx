@@ -6,11 +6,11 @@ const upsell = { slug: 'vip', title: 'VIP', description: 'Live calls', priceCent
 
 describe('UpsellCard', () => {
   it('offers the upsell with a yes link to its checkout and a no-thanks link', () => {
-    render(<UpsellCard upsell={upsell} locale="en" declineHref="/library" />);
+    render(<UpsellCard upsell={upsell} locale="en" declineHref="/programs/rope" />);
     expect(screen.getByRole('heading', { name: 'VIP' })).toBeInTheDocument();
     expect(screen.getByText('Live calls')).toBeInTheDocument();
     expect(screen.getByText('€99.00')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Yes, add VIP/ })).toHaveAttribute('href', '/checkout/vip');
-    expect(screen.getByRole('link', { name: 'No thanks' })).toHaveAttribute('href', '/library');
+    expect(screen.getByRole('link', { name: 'No thanks' })).toHaveAttribute('href', '/programs/rope');
   });
 });

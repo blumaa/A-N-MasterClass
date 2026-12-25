@@ -34,5 +34,5 @@ export async function fileDownload(
   return { path: file.filePath, name: downloadName(file.title, file.filePath) };
 }
 
-/** Library section: published download products the viewer holds an active grant for. */
+/** "Yours" on the space page: published download products the viewer holds an active grant for. */
 export const myDownloads = (repo: Repo, viewer: Viewer, now: Date): Promise<Product[]> => heldProducts(repo, viewer, 'download', now);

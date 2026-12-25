@@ -1,4 +1,4 @@
-// Product card for library grids: cover (or a lettered placeholder in the brand accent),
+// Product card for product grids: cover (or a lettered placeholder in the brand accent),
 // kind label, title, subtitle and optional extra content. With href the title link stretches over the card.
 import Image from 'next/image';
 import type { ReactNode } from 'react';

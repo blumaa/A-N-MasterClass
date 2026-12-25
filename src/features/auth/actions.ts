@@ -4,8 +4,8 @@
 import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
-import { libraryHref, safeNext, signInHref } from '@/lib/routes';
-import { platformAdminHref, platformHomeHref, platformSignInHref } from '@/lib/platformPaths';
+import { safeNext, signInHref } from '@/lib/routes';
+import { homeHref, platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
 
 export type AuthFormState = { message: string } | null;
@@ -20,14 +20,14 @@ async function signIn(form: FormData, next: string): Promise<AuthFormState> {
   redirect(next);
 }
 
-/** Space sign-in: back to the page that sent them here (`next`), else the library. */
+/** Space sign-in: back to the page that sent them here (`next`), else Home. */
 export async function signInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, safeNext(form.get('next')) ?? libraryHref);
+  return signIn(form, safeNext(form.get('next')) ?? homeHref(false));
 }
 
-/** Platform host sign-in (anyone with an account): back to `next`, else Discover Kinbaku. */
+/** Platform host sign-in (anyone with an account): back to `next`, else Home. */
 export async function platformSignInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, safeNext(form.get('next')) ?? platformHomeHref);
+  return signIn(form, safeNext(form.get('next')) ?? homeHref(true));
 }
 
 export async function signOutAction(): Promise<void> {
@@ -44,9 +44,9 @@ async function savePassword(form: FormData, next: string, signIn: string): Promi
   redirect(next);
 }
 
-/** Space: on to `next` (the page picks it by role), else the library. */
+/** Space: on to `next` (the page picks it by role), else Home. */
 export async function setPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return savePassword(form, safeNext(form.get('next')) ?? libraryHref, signInHref);
+  return savePassword(form, safeNext(form.get('next')) ?? homeHref(false), signInHref);
 }
 
 /** Platform host (G1): after the platform sign-in link (super admin or creator), lands on the admin area. */

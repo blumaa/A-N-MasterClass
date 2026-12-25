@@ -13,7 +13,7 @@ const member = {
   avatarSrc: null,
   unread: 2,
   links: [
-    { label: 'Library', href: '/library' },
+    { label: 'Home', href: '/home' },
     { label: 'Settings', href: '/settings' },
   ],
 };
@@ -43,7 +43,7 @@ describe('SpaceHeader', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
     fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }));
     const panel = screen.getByRole('dialog', { name: 'Account' });
-    expect(within(panel).getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library');
+    expect(within(panel).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/home');
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe('SpaceHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const sheet = screen.getByRole('dialog', { name: 'Menu' });
     expect(within(sheet).getByRole('link', { name: 'About' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: 'Library' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Home' })).toBeInTheDocument();
   });
 
   it('shows a notification bell with the unread count', () => {
@@ -66,11 +66,11 @@ describe('SpaceHeader', () => {
   });
 
   it('lists a link once in the phone menu when site and account share it', () => {
-    const withLibrary = [...site, { label: 'Library', href: '/library' }];
-    render(<SpaceHeader spaceName="Fiddle" site={withLibrary} account={member} signInHref={null} signOut={signOut} />);
+    const withHome = [...site, { label: 'Home', href: '/home' }];
+    render(<SpaceHeader spaceName="Fiddle" site={withHome} account={member} signInHref={null} signOut={signOut} />);
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const sheet = screen.getByRole('dialog', { name: 'Menu' });
-    expect(within(sheet).getAllByRole('link', { name: 'Library' })).toHaveLength(1);
+    expect(within(sheet).getAllByRole('link', { name: 'Home' })).toHaveLength(1);
   });
 
   it('shows the logo in place of the name, still linking home', () => {

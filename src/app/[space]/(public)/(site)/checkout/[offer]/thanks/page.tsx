@@ -9,7 +9,9 @@ import { upsellFor } from '@/features/checkout/api/upsell';
 import { UpsellCard } from '@/features/checkout/components/UpsellCard';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
-import { libraryHref, setPasswordHref } from '@/lib/routes';
+import { checkoutOffer } from '@/features/checkout/api/checkout';
+import { setPasswordFor, spaceOffersHref } from '@/lib/routes';
+import { offerLanding } from '../offerLanding';
 
 export const metadata: Metadata = { title: 'Thank you', robots: { index: false } };
 
@@ -19,6 +21,9 @@ export default async function ThanksPage({ params, searchParams }: PageProps<'/[
   if (!viewer) notFound();
   const pending = query.status === 'pending';
   const upsell = pending ? null : await upsellFor(getRepo(), viewer.space.id, offer, viewer.profile?.id ?? null, new Date());
+  const bought = await checkoutOffer(getRepo(), viewer.space.id, offer);
+  // Offer unpublished since: the space page still lists what they have.
+  const landing = bought ? await offerLanding(getRepo(), bought.productIds) : spaceOffersHref;
   return (
     <Stack gap="base">
       <Heading level={1} variant="title">
@@ -32,12 +37,12 @@ export default async function ThanksPage({ params, searchParams }: PageProps<'/[
       {query.status === 'welcome' && viewer.profile ? (
         <>
           <Text tone="secondary">Set a password now so you can sign in again later.</Text>
-          <ButtonLink href={setPasswordHref}>Set your password</ButtonLink>
+          <ButtonLink href={setPasswordFor(landing)}>Set your password</ButtonLink>
         </>
       ) : !pending && viewer.profile && !upsell ? (
-        <ButtonLink href={libraryHref}>Go to your library</ButtonLink>
+        <ButtonLink href={landing}>Open what you bought</ButtonLink>
       ) : null}
-      {upsell ? <UpsellCard upsell={upsell} locale={viewer.space.locale} declineHref={libraryHref} /> : null}
+      {upsell ? <UpsellCard upsell={upsell} locale={viewer.space.locale} declineHref={landing} /> : null}
     </Stack>
   );
 }

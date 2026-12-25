@@ -29,11 +29,13 @@ export function ClubCards({ clubs, imageSrc }: { clubs: ClubCard[]; imageSrc: (p
 
 type HeadProps = ClubCard & {
   signedIn: boolean;
+  /** Free account, then back to this club. */
+  joinHref: string;
   /** Into the club's Discover channel; null when out of reach or deleted. */
   channelHref: string | null;
 };
 
-export function ClubHead({ club, joined, signedIn, channelHref }: HeadProps) {
+export function ClubHead({ club, joined, signedIn, joinHref, channelHref }: HeadProps) {
   const membership = { clubId: club.id };
   return (
     <Stack gap="base">
@@ -52,7 +54,14 @@ export function ClubHead({ club, joined, signedIn, channelHref }: HeadProps) {
             Open club group
           </ButtonLink>
         ) : null}
-        {signedIn ? null : <ButtonLink href={signInFor(clubHref(club.slug))}>Sign in to join</ButtonLink>}
+        {signedIn ? null : (
+          <>
+            <ButtonLink href={joinHref}>Join free</ButtonLink>
+            <ButtonLink href={signInFor(clubHref(club.slug))} variant="secondary">
+              Sign in
+            </ButtonLink>
+          </>
+        )}
         {signedIn && !joined ? (
           <ActionForm action={clubMembershipAction} inline fields={{ op: 'join', ...membership }} submit="Join club" variant="primary" done="You joined" />
         ) : null}

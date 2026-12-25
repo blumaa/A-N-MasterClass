@@ -1,5 +1,5 @@
-// Platform top bar (Discover Kinbaku and admin): brand (back to Discover Kinbaku), Community (hub, G29), optional links,
-// then the account menu (who, role, My activity, password, sign out) or, signed out, Join free + Sign in.
+// Platform top bar (Discover Kinbaku and admin): brand (back to Discover Kinbaku), Home when signed in (G35), Community (hub, G29), optional links,
+// then the account menu (who, role, password, sign out) or, signed out, Join free + Sign in.
 // Platform host serves no push worker, so sign out is a plain form (not the space SignOutForm).
 import type { ReactNode } from 'react';
 import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
@@ -8,7 +8,7 @@ import { AppLink, ButtonLink } from '@/components/ui/links';
 import { PLATFORM_NAME } from '@/config/platform';
 import { signOutAction } from '@/features/auth/actions';
 import { communityIndexHref } from '@/features/community/paths';
-import { platformActivityHref, platformHomeHref, platformJoinHref, platformPasswordHref, platformSignInHref } from '@/lib/platformPaths';
+import { platformDiscoverHref, platformHomeHref, platformJoinHref, platformPasswordHref, platformSignInHref } from '@/lib/platformPaths';
 import styles from './PlatformHeader.module.css';
 
 /** roleLabel: platform role (super admin, creator); null for buyers (no admin area, no password page). */
@@ -18,11 +18,16 @@ export function PlatformHeader({ account, children }: { account: Account | null;
   return (
     <header className={styles.header}>
       <span className={styles.brand}>
-        <AppLink href={platformHomeHref} variant="plain">
+        <AppLink href={platformDiscoverHref} variant="plain">
           {PLATFORM_NAME}
         </AppLink>
       </span>
       <div className={styles.end}>
+        {account ? (
+          <AppLink href={platformHomeHref} variant="plain">
+            Home
+          </AppLink>
+        ) : null}
         <AppLink href={communityIndexHref} variant="plain">
           Community
         </AppLink>
@@ -39,9 +44,6 @@ export function PlatformHeader({ account, children }: { account: Account | null;
               </form>
             }
           >
-            <AppLink href={platformActivityHref} variant="plain">
-              My activity
-            </AppLink>
             {account.roleLabel ? (
               <AppLink href={platformPasswordHref} variant="plain">
                 Change password

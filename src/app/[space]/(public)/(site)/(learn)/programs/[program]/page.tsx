@@ -4,9 +4,8 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ButtonLink } from '@/components/ui/links';
-import { EmptyState, Heading, Stack, Text } from '@/components/ui/mds';
-import { availableHere, type CatalogItem } from '@/features/platform/api/catalog';
-import { actionLabel } from '@/features/platform/components/CatalogCards';
+import { Heading, Stack, Text } from '@/components/ui/mds';
+import { OfferPanel } from '@/features/platform/components/OfferPanel';
 import { certificateShareToken } from '@/features/programs/api/certificateShare';
 import { programOutline } from '@/features/programs/api/outline';
 import { CertificateShare } from '@/features/programs/components/CertificateShare';
@@ -14,8 +13,7 @@ import { ProgramOutline } from '@/features/programs/components/ProgramOutline';
 import { certificateShareHref, stepHref } from '@/features/programs/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
-import { siteImageSrc } from '@/lib/storage/siteImageSrc';
-import { memberPath } from '@/app/catalogPaths';
+import { offerOf } from '@/app/[space]/offerOf';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
 type Props = PageProps<'/[space]/programs/[program]'>;
@@ -39,11 +37,6 @@ async function shareUrl(data: NonNullable<Awaited<ReturnType<typeof load>>>): Pr
   return token ? `${headersOrigin(h)}${certificateShareHref(token)}` : null;
 }
 
-async function programOffer({ viewer, outline, now }: NonNullable<Awaited<ReturnType<typeof load>>>): Promise<CatalogItem | null> {
-  const items = await availableHere(getRepo(), viewer.space, { profileId: viewer.profile?.id ?? null, now, memberPath, imageSrc: siteImageSrc });
-  return items.find((i) => i.id === outline.program.id) ?? null;
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);
   return data ? { title: data.outline.program.title } : {};
@@ -52,10 +45,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProgramPage({ params }: Props) {
   const data = await load(params);
   if (!data) notFound();
-  const { outline, now } = data;
+  const { viewer, outline, now } = data;
   const share = outline.certificateReady ? await shareUrl(data) : null;
   const { program, hasAccess, continueStepId, completed } = outline;
-  const offer = hasAccess ? null : await programOffer(data);
+  const offer = hasAccess ? null : await offerOf(viewer, program.id, now);
   return (
     <Stack gap="loose">
       <Stack gap="tight">
@@ -69,13 +62,7 @@ export default async function ProgramPage({ params }: Props) {
           <ButtonLink href={stepHref(program.slug, continueStepId)}>{completed > 0 ? 'Continue' : 'Start'}</ButtonLink>
         </div>
       ) : null}
-      {hasAccess ? null : (
-        <EmptyState
-          title="Not enrolled"
-          description={offer ? `${offer.price}. Get access to open every lesson.` : 'Not for sale right now. Ask the instructor for access.'}
-          action={offer ? <ButtonLink href={offer.href}>{actionLabel(offer)}</ButtonLink> : undefined}
-        />
-      )}
+      {hasAccess ? null : <OfferPanel offer={offer} gain="Opens every lesson below." />}
       <ProgramOutline outline={outline} now={now} />
       {outline.certificateReady ? <CertificateShare program={program.slug} url={share} /> : null}
     </Stack>

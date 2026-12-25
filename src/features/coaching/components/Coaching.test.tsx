@@ -83,13 +83,15 @@ describe('ClientCoaching', () => {
     expect(screen.getByText('Nov 11, 2026, 5:00 PM GMT+9 · Coach: Nov 11, 2026, 9:00 AM GMT+1')).toBeInTheDocument();
   });
 
-  it('fails closed while the calendar is down, and tells non-holders they lack access', () => {
+  it('fails closed while the calendar is down, and shows non-holders the offer', () => {
     const { unmount } = render(<ClientCoaching data={data({ calendarDown: true, slots: [] })} viewerZone="Europe/Berlin" />);
     expect(screen.getByRole('status')).toHaveTextContent(/cannot be checked/);
     expect(screen.queryByRole('button', { name: 'Book' })).toBeNull();
     unmount();
-    render(<ClientCoaching data={data({ hasAccess: false, remaining: 0, slots: [] })} viewerZone="Europe/Berlin" />);
-    expect(screen.getByText(/do not have access/)).toBeInTheDocument();
+    render(<ClientCoaching data={data({ hasAccess: false, remaining: 0, slots: [] })} viewerZone="Europe/Berlin" offer={<p>Buy it</p>} />);
+    expect(screen.getByText('Buy it')).toBeInTheDocument();
+    expect(screen.getByText(/minutes each\.$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Book' })).toBeNull();
   });
 });
 

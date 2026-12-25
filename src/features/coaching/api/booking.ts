@@ -100,12 +100,12 @@ export async function clientCoaching(
   };
 }
 
-/** Library section: published coaching products the viewer holds an active grant for. */
+/** "Yours" on the space page: published coaching products the viewer holds an active grant for. */
 export const myCoaching = (repo: Repo, viewer: Viewer, now: Date): Promise<Product[]> => heldProducts(repo, viewer, 'coaching', now);
 
 export type HeldSession = { session: Pick<CoachingSession, 'id' | 'title' | 'startsAt' | 'endsAt'>; product: Product; timeZone: string };
 
-/** Scheduled sessions (own 1:1, group) of coaching products the person holds, any space (My activity, G33). */
+/** Scheduled sessions (own 1:1, group) of coaching products the person holds, any space (Home, G35). */
 export async function heldSessions(repo: Repo, profileId: string, held: readonly Product[]): Promise<HeldSession[]> {
   const found = await Promise.all(
     held.map(async (product) => {

@@ -1,5 +1,5 @@
 // Discover Kinbaku (platform home): every live space, its programs, coaching and clubs (community is free on /community, G29).
-// Public; signed in (platform host session) it also shows what the person owns.
+// Public and the same for everyone (G35); signed in, links hand the session over.
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Container, Heading, Stack, Text } from '@/components/ui/mds';
@@ -9,7 +9,7 @@ import { discoverCatalog } from '@/features/platform/api/catalog';
 import { Discover } from '@/features/platform/components/Discover';
 import { sessionProfileId } from '@/lib/auth/session';
 import { getRepo } from '@/lib/data/getRepo';
-import { platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
+import { platformAdminHref } from '@/lib/platformPaths';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { memberPath } from '../../catalogPaths';
@@ -51,7 +51,7 @@ export default async function DiscoverPage() {
               <Heading level={1}>{PLATFORM_NAME}</Heading>
               <Text tone="muted">Pick a space to see its programs, coaching and clubs.</Text>
             </Stack>
-            <Discover spaces={spaces} signInHref={profileId ? undefined : platformSignInHref} />
+            <Discover spaces={spaces} />
           </Stack>
         </main>
       </Container>

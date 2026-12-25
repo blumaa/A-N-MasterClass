@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation';
 import { MonthCalendar } from '@/components/MonthCalendar/MonthCalendar';
 import { Stack, Text } from '@/components/ui/mds';
 import { ClubHead } from '@/features/clubs/components/MemberClubs';
-import { clubMonthHref } from '@/features/clubs/paths';
+import { clubHref, clubMonthHref } from '@/features/clubs/paths';
 import { clubChannelPath, clubDates } from '@/features/community/api/clubMeetings';
 import { MeetupList } from '@/features/community/components/Meetups';
-import { openCommunityAt } from '@/features/community/paths';
+import { platformJoinFor, platformOpenHref } from '@/lib/platformPaths';
+import { openCommunityAt } from '@/lib/routes';
 import { localDate, shiftMonth } from '@/lib/calendar/month';
 import { getRepo } from '@/lib/data/getRepo';
 import { formatTime } from '@/lib/format/date';
@@ -32,9 +33,11 @@ export default async function ClubRoute({ params, searchParams }: Props) {
     ? await Promise.all([clubDates(repo, scope, { month, viewerZone, now: new Date() }), clubChannelPath(repo, scope)])
     : [null, null];
   const place = meetingPlace(slug);
+  // New account on the platform host, then back to this club signed in.
+  const joinHref = openCommunityAt(platformJoinFor(platformOpenHref(viewer.space.slug, clubHref(slug))));
   return (
     <Stack gap="loose">
-      <ClubHead club={club} joined={joined} signedIn={viewer.profile !== null} channelHref={channel && openCommunityAt(channel)} />
+      <ClubHead club={club} joined={joined} signedIn={viewer.profile !== null} joinHref={joinHref} channelHref={channel && openCommunityAt(channel)} />
       {dates ? (
         <>
           <MonthCalendar
