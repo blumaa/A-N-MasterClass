@@ -49,6 +49,25 @@ describe('CommunityFrame', () => {
     }
   });
 
+  it('a title used in two sections says which space it belongs to', () => {
+    render(
+      <CommunityFrame
+        community={community}
+        sections={[
+          { id: 'g', label: 'Public', channels: [{ ...channel, title: 'General' }] },
+          { id: 'h', label: 'Fiddle', channels: [{ ...channel, id: 'ch2', title: 'General' }, { ...channel, id: 'ch3', title: 'Porch' }] },
+        ]}
+        activeId="ch1"
+        signedIn={false}
+      >
+        <p>body</p>
+      </CommunityFrame>,
+    );
+    const names = (group: string) => within(screen.getAllByRole('group', { name: group })[0]!).getAllByRole('link').map((l) => l.textContent);
+    expect(names('Public')).toEqual(['General · Public']);
+    expect(names('Fiddle')).toEqual(['General · Fiddle', 'Porch']);
+  });
+
   it('one named group per section (G31)', () => {
     const porch = { ...channel, id: 'ch2', title: 'Porch' };
     render(

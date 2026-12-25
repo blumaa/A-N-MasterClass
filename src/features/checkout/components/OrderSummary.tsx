@@ -1,6 +1,7 @@
 // Order lines as the buyer will pay them (G23). Display only: the server prices the order.
 import { Text } from '@/components/ui/mds';
 import { formatMoney, type Currency } from '@/lib/commerce/money';
+import { FREE_LABEL } from '@/lib/commerce/recurring';
 import styles from './OrderSummary.module.css';
 
 type Props = {
@@ -29,7 +30,7 @@ export function OrderSummary({ lines, totalCents, currency, locale }: Props) {
           <Text variant="label">Total</Text>
         </dt>
         <dd data-testid="total">
-          <Text variant="label">{totalCents === 0 ? 'Free' : money(totalCents)}</Text>
+          <Text variant="label">{totalCents === 0 ? FREE_LABEL : money(totalCents)}</Text>
         </dd>
       </div>
     </dl>

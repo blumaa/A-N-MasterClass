@@ -1,15 +1,17 @@
 'use client';
 // Discover Kinbaku (umbrella page): a row of spaces; the chosen one opens below with tabs Programs,
-// Coaching. Each tab: what you own (Open, signed in on the space) and what is for sale
+// Coaching, Clubs. Each tab: what you own (Open, signed in on the space) and what is for sale
 // (Buy now, the space checkout). Every link goes to a space, so each opens in a new tab.
 import { useState } from 'react';
 import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
 import { AppLink, ButtonLink } from '@/components/ui/links';
+import { FREE_LABEL } from '@/lib/commerce/recurring';
 import { EmptyState, Heading, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@/components/ui/mds';
 import type { CatalogItem, CatalogKind, CatalogSpace } from '../api/catalog';
 import styles from './Discover.module.css';
 
-const TAB_LABELS: Record<CatalogKind, string> = { program: 'Programs', coaching: 'Coaching' };
+const TAB_LABELS: Record<CatalogKind, string> = { program: 'Programs', coaching: 'Coaching', club: 'Clubs' };
+const FREE_ACTION: Record<CatalogKind, string> = { program: 'Get it free', coaching: 'Get it free', club: 'Join free' };
 
 type Props = {
   spaces: CatalogSpace[];
@@ -65,7 +67,7 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
         </AppLink>
       </div>
       {space.tabs.length === 0 ? (
-        <Text tone="muted">Nothing for sale here yet.</Text>
+        <Text tone="muted">Nothing here yet.</Text>
       ) : (
         <Tabs value={tab} onChange={setTab}>
           <TabList label={`${space.name} areas`}>
@@ -78,11 +80,11 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
           {space.tabs.map((t) => (
             <TabPanel key={t.kind} value={t.kind} className={styles.tabPanel}>
               <Stack gap="group">
-                {t.owned.length > 0 ? <Items title="Yours" items={t.owned} /> : null}
-                {t.available.length > 0 ? <Items title="Available" items={t.available} /> : null}
+                {t.owned.length > 0 ? <Items kind={t.kind} title="Yours" items={t.owned} /> : null}
+                {t.available.length > 0 ? <Items kind={t.kind} title="Available" items={t.available} /> : null}
                 {signInHref ? (
                   <Text variant="note" tone="muted">
-                    Bought something already? <AppLink href={signInHref}>Sign in</AppLink> to see it here.
+                    Bought or joined something already? <AppLink href={signInHref}>Sign in</AppLink> to see it here.
                   </Text>
                 ) : null}
               </Stack>
@@ -94,7 +96,7 @@ function SpacePanel({ space, signInHref }: { space: CatalogSpace; signInHref?: s
   );
 }
 
-function Items({ title, items }: { title: string; items: CatalogItem[] }) {
+function Items({ kind, title, items }: { kind: CatalogKind; title: string; items: CatalogItem[] }) {
   const id = `discover-${title.toLowerCase()}`;
   return (
     <section aria-labelledby={id}>
@@ -108,7 +110,7 @@ function Items({ title, items }: { title: string; items: CatalogItem[] }) {
               <div className={styles.buy}>
                 {item.price ? <Text className={styles.price}>{item.price}</Text> : null}
                 <ButtonLink href={item.href} variant={item.price ? 'primary' : 'secondary'} newTab>
-                  {item.price === null ? 'Open' : item.price === 'Free' ? 'Get it free' : 'Buy now'}
+                  {item.price === null ? 'Open' : item.price === FREE_LABEL ? FREE_ACTION[kind] : 'Buy now'}
                 </ButtonLink>
               </div>
             </ProductCard>

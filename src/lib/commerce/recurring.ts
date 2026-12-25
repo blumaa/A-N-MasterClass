@@ -12,6 +12,9 @@ export const INSTALLMENT_LIMITS: Record<BillingInterval, { min: number; max: num
   year: { min: 2, max: 5 },
 };
 
+/** Shown instead of a zero price. */
+export const FREE_LABEL = 'Free';
+
 export const TRIAL_DAYS_MAX = 365;
 
 export type RecurringTerms = {
@@ -65,7 +68,7 @@ const EVERY: Record<BillingInterval, string> = { week: 'weekly', month: 'monthly
 /** Checkout and account price line, e.g. "7-day free trial, then €15.00 per month". */
 export function priceTermsLabel(t: RecurringTerms, locale: string): string {
   const money = formatMoney(t.priceCents, t.currency, locale);
-  if (t.kind === 'one_time' || t.billingInterval === null) return t.priceCents === 0 ? 'Free' : money;
+  if (t.kind === 'one_time' || t.billingInterval === null) return t.priceCents === 0 ? FREE_LABEL : money;
   if (t.kind === 'payment_plan') return `${t.installments} ${EVERY[t.billingInterval]} payments of ${money}`;
   const recurring = `${money} per ${t.billingInterval}`;
   return t.trialDays ? `${t.trialDays}-day free trial, then ${recurring}` : recurring;

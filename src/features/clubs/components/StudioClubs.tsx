@@ -1,10 +1,11 @@
 // Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club:
-// details, meetings and channel (children: community feature, composed by the page), members, delete.
+// details, draft notice, link to its automatic Discover channel, meetings (children: community feature, composed by the page), members, delete.
 import type { ReactNode } from 'react';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
-import { BackLink, LinkRow } from '@/components/ui/links';
-import { EmptyState, Field, Heading, Input, ListGroup, ListItem, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { ButtonLink, LinkRow } from '@/components/ui/links';
+import { EmptyState, Field, Heading, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
 import type { ClubPerson, ClubSummary, StudioClub } from '../api/studio';
 import { studioClubHref, studioClubsHref } from '../paths';
 import { ClubForm } from './forms';
@@ -71,17 +72,35 @@ function Members({ clubId, members, locale }: { clubId: string; members: ClubPer
   );
 }
 
-type EditorProps = StudioClub & { imageSrc: ImageSrc; locale: string; children: ReactNode };
+type EditorProps = StudioClub & { imageSrc: ImageSrc; locale: string; /** The club's channel; null once staff deleted it. */ channelHref: string | null; children: ReactNode };
 
-export function ClubEditor({ club, members, imageSrc, locale, children }: EditorProps) {
+export function ClubEditor({ club, members, imageSrc, locale, channelHref, children }: EditorProps) {
   return (
     <Stack gap="loose">
-      <Stack gap="tight">
-        <BackLink href={studioClubsHref}>Clubs</BackLink>
-        <Heading level={1} variant="title">
-          {club.title}
-        </Heading>
-      </Stack>
+      <PageHeader
+        title={club.title}
+        crumbs={[{ label: 'Clubs', href: studioClubsHref }]}
+        badges={<PublishStatusBadge status={club.status} />}
+        actions={
+          channelHref ? (
+            <ButtonLink href={channelHref} variant="secondary" size="sm">
+              Open club channel
+            </ButtonLink>
+          ) : null
+        }
+      />
+      {club.status === 'draft' ? (
+        <Stack gap="tight">
+          <Text>Only staff see this club. Publish it to show it on your site and on Discover, so people can join.</Text>
+          <ClubForm
+            inline
+            variant="primary"
+            fields={{ op: 'updateProduct', productId: club.id, status: 'published' }}
+            submit="Publish club"
+            done="Published"
+          />
+        </Stack>
+      ) : null}
       <ClubForm fields={{ op: 'updateProduct', productId: club.id }} submit="Save details">
         <ProductFields product={club} imageSrc={imageSrc} />
       </ClubForm>

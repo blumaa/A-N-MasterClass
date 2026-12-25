@@ -135,9 +135,8 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('Nobody joined yet')).toBeVisible();
 
-  await page.getByRole('combobox', { name: 'Status' }).selectOption('published');
-  await page.getByRole('button', { name: 'Save details' }).click();
-  await expectSaved(page);
+  await page.getByRole('button', { name: 'Publish club' }).click();
+  await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
 
   const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
   await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
@@ -162,9 +161,8 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await page.goto('/studio/clubs');
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
   await page.getByRole('button', { name: 'Create club' }).click();
-  await page.getByRole('combobox', { name: 'Status' }).selectOption('published');
-  await page.getByRole('button', { name: 'Save details' }).click();
-  await expectSaved(page);
+  await page.getByRole('button', { name: 'Publish club' }).click();
+  await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
   const add = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add meeting' }) });
   await add.getByRole('textbox', { name: 'Title' }).fill('Chapter 1');
   await add.getByLabel('Join link (https)').fill('https://zoom.us/j/1');
@@ -176,7 +174,15 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   const context = await browser.newContext();
   const member = await context.newPage();
   await signInAs(member, WHO.student);
-  await member.goto('/clubs');
+  // Found on Discover (Clubs tab), opened on the space.
+  const discover = new URL(page.url());
+  discover.hostname = 'localhost';
+  await member.goto(discover.origin);
+  await member.getByRole('group', { name: 'Spaces' }).getByRole('button', { name: /alexander/i }).click();
+  await member.getByRole('tab', { name: 'Clubs' }).click();
+  await expect(member.getByText(title, { exact: true })).toBeVisible();
+  await expect(member.getByRole('link', { name: /Join free/ }).first()).toBeVisible();
+  await member.goto(new URL('/clubs', page.url()).href);
   await member.getByRole('link', { name: title }).click();
   await expect(member.getByText('Join to see meeting dates')).toBeVisible();
   await member.getByRole('button', { name: 'Join club' }).click();

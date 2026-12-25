@@ -1,8 +1,9 @@
 // A chat channel: latest lines, then the send box (when the viewer may send) and who is typing.
 import type { FormAction } from '@/components/ActionForm/ActionForm';
-import { Heading, Stack, Text } from '@/components/ui/mds';
+import { Stack, Text } from '@/components/ui/mds';
 import type { TypingConfig } from '@/components/Typing/typingConfig';
 import type { CommunityPage } from '../api/feed';
+import { ChannelHeading } from './ChannelHeading';
 import { ChatComposer } from './ChatComposer';
 import { MessageList } from './MessageList';
 
@@ -15,12 +16,10 @@ type Props = {
 };
 
 export function ChannelChat({ page, action, report, signedIn, typing = null }: Props) {
-  const { channel, rules, messages, members } = page;
+  const { sections, channel, rules, messages, members } = page;
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        {channel.title}
-      </Heading>
+      <ChannelHeading channel={channel} sections={sections} />
       <MessageList messages={messages} action={action} report={signedIn ? report : undefined} />
       <ChatComposer
         typing={typing}

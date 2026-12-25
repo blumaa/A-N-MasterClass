@@ -19,21 +19,6 @@ function ChannelForm({ channel }: { channel: Channel }) {
   );
 }
 
-/** Channel of a club (G32). It comes and goes with the club, so no add, move or delete. */
-export function ClubChannelEditor({ channels }: { channels: readonly Channel[] }) {
-  return (
-    <Stack gap="base">
-      <Heading level={2} variant="subtitle">
-        Private channel
-      </Heading>
-      <Text tone="muted">It lives inside Discover Kinbaku. Only club members and your staff see it.</Text>
-      {channels.map((c) => (
-        <ChannelForm key={c.id} channel={c} />
-      ))}
-    </Stack>
-  );
-}
-
 function ChannelRow({ channel, first, last }: { channel: Channel; first: boolean; last: boolean }) {
   const id = { channelId: channel.id };
   return (

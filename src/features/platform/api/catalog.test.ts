@@ -137,6 +137,23 @@ describe('discover catalog', () => {
     expect(space?.tabs[0]?.available.map((i) => i.href)).toEqual(['/open/fiddle?next=%2Fcheckout%2Fwaltz']);
   });
 
+  it('Clubs tab (G32): published clubs, free without an offer; joined ones are owned', async () => {
+    repo.db.products.push(product('book', 'club'), product('jamclub', 'club'), product('soon', 'club', { status: 'draft' }));
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW });
+
+    const [out] = (await catalog())[0]?.tabs ?? [];
+    expect(out?.kind).toBe('club');
+    expect(out?.owned).toEqual([]);
+    expect(out?.available.map((i) => [i.id, i.price, i.href])).toEqual([
+      ['book', 'Free', 'https://fiddle.vercel.app/club/book'],
+      ['jamclub', 'Free', 'https://fiddle.vercel.app/club/jamclub'],
+    ]);
+
+    const [mine] = (await catalog('p1'))[0]?.tabs ?? [];
+    expect(mine?.owned.map((i) => [i.id, i.price, i.href])).toEqual([['book', null, '/open/fiddle?next=%2Fclub%2Fbook']]);
+    expect(mine?.available.map((i) => i.id)).toEqual(['jamclub']);
+  });
+
   it('signed out: nothing is owned', async () => {
     repo.db.products.push(product('jam', 'program'));
     offer('jam', 0, ['jam']);

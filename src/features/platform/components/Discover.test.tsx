@@ -58,6 +58,12 @@ describe('Discover', () => {
     expect(screen.getByRole('link', { name: /Get it free/ })).toHaveAttribute('href', 'https://banjo.vercel.app/checkout/pickers');
   });
 
+  it('clubs tab: join for free, not buy (G32)', () => {
+    render(<Discover spaces={[{ ...banjo, tabs: [{ kind: 'club', owned: [], available: [item('Book club', 'Free', 'https://banjo.vercel.app/clubs/book')] }] }]} />);
+    expect(screen.getByRole('tab', { name: 'Clubs' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Join free/ })).toHaveAttribute('href', 'https://banjo.vercel.app/clubs/book');
+  });
+
   it('signed out: invites sign in to see what you own', () => {
     render(<Discover spaces={[banjo]} signInHref="/login" />);
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
@@ -68,9 +74,9 @@ describe('Discover', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
-  it('space with nothing for sale: points to its site', () => {
+  it('space with nothing yet: points to its site', () => {
     render(<Discover spaces={[{ ...banjo, tabs: [] }]} />);
-    expect(screen.getByText('Nothing for sale here yet.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing here yet.')).toBeInTheDocument();
     expect(screen.queryByRole('tab')).toBeNull();
   });
 

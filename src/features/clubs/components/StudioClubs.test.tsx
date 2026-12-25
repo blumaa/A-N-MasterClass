@@ -25,9 +25,9 @@ describe('ClubList', () => {
 });
 
 describe('ClubEditor', () => {
-  const editor = (members: { profileId: string; name: string; joinedAt: Date }[]) =>
+  const editor = (members: { profileId: string; name: string; joinedAt: Date }[], over: Partial<Product> = {}, channelHref: string | null = '/open-community?next=x') =>
     render(
-      <ClubEditor club={club} members={members} imageSrc={String} locale="en">
+      <ClubEditor club={{ ...club, ...over }} channelHref={channelHref} members={members} imageSrc={String} locale="en">
         <p>Meetings here</p>
       </ClubEditor>,
     );
@@ -41,6 +41,29 @@ describe('ClubEditor', () => {
     expect(members.getByRole('button', { name: 'Remove Robin' })).toBeInTheDocument();
     expect(screen.getByText('Meetings here')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
+  });
+
+  it('draft: says members cannot see it and offers Publish', () => {
+    editor([]);
+    expect(screen.getByText(/Only staff see this club/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish club' })).toBeInTheDocument();
+  });
+
+  it('published: no draft notice', () => {
+    editor([], { status: 'published' });
+    expect(screen.queryByText(/Only staff see this club/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publish club' })).toBeNull();
+  });
+
+  it('links to the automatic channel, no channel form', () => {
+    editor([]);
+    expect(screen.getByRole('link', { name: 'Open club channel' })).toHaveAttribute('href', '/open-community?next=x');
+    expect(screen.queryByLabelText('Channel title')).toBeNull();
+  });
+
+  it('no channel link once staff deleted the channel', () => {
+    editor([], {}, null);
+    expect(screen.queryByRole('link', { name: 'Open club channel' })).toBeNull();
   });
 
   it('says when nobody joined', () => {

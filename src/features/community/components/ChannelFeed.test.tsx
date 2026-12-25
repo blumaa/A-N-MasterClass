@@ -111,6 +111,17 @@ describe('ChannelFeed', () => {
   });
 });
 
+describe('channel heading', () => {
+  const sections = [{ id: 's', label: 'Fiddle', channels: [channel()] }];
+
+  it('names the space the channel belongs to, feed and chat', () => {
+    const { rerender } = render(<ChannelFeed page={page({ sections })} action={action} report={action} signedIn />);
+    expect(screen.getByText('Fiddle')).toBeInTheDocument();
+    rerender(<ChannelChat page={page({ sections })} action={action} report={action} signedIn />);
+    expect(screen.getByText('Fiddle')).toBeInTheDocument();
+  });
+});
+
 describe('ChannelChat', () => {
   const chat = channel({ kind: 'chat', title: 'Lounge' });
   const line = {

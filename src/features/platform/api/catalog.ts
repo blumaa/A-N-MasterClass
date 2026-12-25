@@ -1,16 +1,16 @@
 // Discover Kinbaku catalog (umbrella page): live spaces with an address, each with its Programs
-// and Coaching products. Community is not sold (G29): free hub + any grant opens the space one. Available = has a published offer; Buy opens the space checkout
+// and Coaching products, and its published Clubs (G32: free to join, no offer; joined = owned). Community is not sold (G29): free hub + any grant opens the space one. Available = has a published offer; Buy opens the space checkout
 // of the cheapest one. Owned (signed in, active grant) = opens on the space. Signed in, every link to a space
 // goes through the hand-off so the person stays signed in there (sessions are per domain).
 // Status is checked here too: RLS shows drafts to staff and super admins.
 import { checkoutPath } from '@/lib/commerce/paths';
-import { priceTermsLabel } from '@/lib/commerce/recurring';
+import { FREE_LABEL, priceTermsLabel } from '@/lib/commerce/recurring';
 import type { Repo } from '@/lib/data/repo';
 import type { Offer, Product, Space } from '@/lib/data/types';
 import { platformOpenHref } from '@/lib/platformPaths';
 import { spaceLinks } from './addresses';
 
-export const CATALOG_KINDS = ['program', 'coaching'] as const;
+export const CATALOG_KINDS = ['program', 'coaching', 'club'] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 /** price null = owned. href: space checkout (available) or hand-off to the product (owned). */
@@ -52,12 +52,13 @@ const spaceLink = (space: Space, address: string, ctx: CatalogContext) => (path:
   ctx.profileId ? platformOpenHref(space.slug, path) : address + path;
 
 async function spaceTabs(repo: Repo, space: Space, link: (path: string) => string, ctx: CatalogContext): Promise<CatalogTab[]> {
-  const [products, cheapest, grants] = await Promise.all([
+  const [products, cheapest, grants, clubs] = await Promise.all([
     repo.products(space.id),
     cheapestOffers(repo, space.id),
     ctx.profileId ? repo.grants(space.id, ctx.profileId, ctx.now) : Promise.resolve([]),
+    ctx.profileId ? repo.clubsJoined(ctx.profileId) : Promise.resolve([]),
   ]);
-  const held = new Set(grants.map((g) => g.productId));
+  const held = new Set([...grants.map((g) => g.productId), ...clubs.map((c) => c.clubId)]);
   const itemOf = (p: Product, price: string | null, href: string): CatalogItem => ({
     id: p.id,
     title: p.title,
@@ -71,7 +72,9 @@ async function spaceTabs(repo: Repo, space: Space, link: (path: string) => strin
     if (p.status !== 'published' || !isCatalogKind(p.kind)) continue;
     const tab = tabs[CATALOG_KINDS.indexOf(p.kind)];
     const offer = cheapest.get(p.id);
-    if (held.has(p.id)) tab?.owned.push(itemOf(p, null, link(ctx.memberPath(p.kind, p.slug))));
+    const page = link(ctx.memberPath(p.kind, p.slug));
+    if (held.has(p.id)) tab?.owned.push(itemOf(p, null, page));
+    else if (p.kind === 'club') tab?.available.push(itemOf(p, FREE_LABEL, page));
     else if (offer) tab?.available.push(itemOf(p, priceTermsLabel(offer, space.locale), link(checkoutPath(offer.slug))));
   }
   return tabs.filter((t) => t.owned.length + t.available.length > 0);

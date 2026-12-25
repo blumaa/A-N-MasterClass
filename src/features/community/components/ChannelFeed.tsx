@@ -1,21 +1,20 @@
 // One channel: composer (when the viewer may post) above the posts, pinned first (repo order).
 import type { FormAction } from '@/components/ActionForm/ActionForm';
-import { EmptyState, Heading, Stack, Text } from '@/components/ui/mds';
+import { EmptyState, Stack, Text } from '@/components/ui/mds';
 import { POST_PHOTOS_MAX } from '@/lib/storage/communityFiles';
 import type { CommunityPage } from '../api/feed';
 import { postHref } from '../paths';
+import { ChannelHeading } from './ChannelHeading';
 import { Composer } from './Composer';
 import { PostCard } from './PostCard';
 
 type Props = { page: Extract<CommunityPage, { kind: 'open' }>; action: FormAction; report: FormAction; signedIn: boolean };
 
 export function ChannelFeed({ page, action, report, signedIn }: Props) {
-  const { community, channel, rules, posts, members } = page;
+  const { community, sections, channel, rules, posts, members } = page;
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        {channel.title}
-      </Heading>
+      <ChannelHeading channel={channel} sections={sections} />
       {rules.post ? (
         <Composer
           action={action}
