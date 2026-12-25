@@ -20,18 +20,26 @@ begin
     (sp, tests.get_supabase_uid('cert_editor'), 'assistant', now());
   insert into public.products (id, space_id, kind, slug, title, status)
     values (prog, sp, 'program', 'cert-prog', 'Cert program', 'published');
-  insert into public.modules (id, program_id, title, status, position) values
-    (m1, prog, 'One', 'published', 0),
-    (m2, prog, 'Draft', 'draft', 1);
-  insert into public.steps (id, module_id, title, status) values
-    ('20c00000-0000-4000-8000-000000000001', m1, 'A', 'published'),
-    ('20c00000-0000-4000-8000-000000000002', m1, 'B', 'published'),
-    ('20c00000-0000-4000-8000-000000000003', m1, 'Draft step', 'draft'),
-    ('20c00000-0000-4000-8000-000000000004', m2, 'In draft module', 'published');
+  insert into public.lessons (id, space_id, title, status) values
+    (m1, sp, 'One', 'published'),
+    (m2, sp, 'Draft', 'draft');
+  insert into public.program_lessons (program_id, lesson_id, position) values
+    (prog, m1, 0),
+    (prog, m2, 1);
+  insert into public.steps (id, space_id, title, status) values
+    ('20c00000-0000-4000-8000-000000000001', sp, 'A', 'published'),
+    ('20c00000-0000-4000-8000-000000000002', sp, 'B', 'published'),
+    ('20c00000-0000-4000-8000-000000000003', sp, 'Draft step', 'draft'),
+    ('20c00000-0000-4000-8000-000000000004', sp, 'In draft module', 'published');
+  insert into public.lesson_steps (lesson_id, step_id, position) values
+    (m1, '20c00000-0000-4000-8000-000000000001', 0),
+    (m1, '20c00000-0000-4000-8000-000000000002', 1),
+    (m1, '20c00000-0000-4000-8000-000000000003', 2),
+    (m2, '20c00000-0000-4000-8000-000000000004', 0);
   insert into public.grants (product_id, profile_id, source)
     values (prog, tests.get_supabase_uid('cert_student'), 'manual');
-  insert into public.step_progress (profile_id, step_id)
-    values (tests.get_supabase_uid('cert_student'), '20c00000-0000-4000-8000-000000000001');
+  insert into public.step_progress (profile_id, program_id, step_id)
+    values (tests.get_supabase_uid('cert_student'), prog, '20c00000-0000-4000-8000-000000000001');
 end $$;
 
 select throws_ok($$ insert into public.products (space_id, kind, slug, title, certificates)
@@ -49,7 +57,8 @@ select throws_ok($$ select public.issue_certificate('20a00000-0000-4000-8000-000
   '23514', null, 'unfinished program: no certificate');
 select throws_ok($$ insert into public.certificates (program_id, profile_id)
   values ('20a00000-0000-4000-8000-000000000001', auth.uid()) $$, '42501', null, 'no direct insert');
-insert into public.step_progress (profile_id, step_id) values (auth.uid(), '20c00000-0000-4000-8000-000000000002');
+insert into public.step_progress (profile_id, program_id, step_id)
+  values (auth.uid(), '20a00000-0000-4000-8000-000000000001', '20c00000-0000-4000-8000-000000000002');
 select isnt((public.issue_certificate('20a00000-0000-4000-8000-000000000001')).id, null,
   'every published step done: issued (draft steps and modules do not count)');
 select results_eq($$ select (public.issue_certificate('20a00000-0000-4000-8000-000000000001')).id $$,

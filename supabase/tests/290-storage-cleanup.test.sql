@@ -41,9 +41,17 @@ begin
     (prog, a, 'program', 'rope-1', 'Rope 1', 'published', null),
     (pod, a, 'podcast', 'pod', 'Pod', 'published', null),
     (dl, a, 'download', 'dl', 'DL', 'published', null);
-  insert into public.modules (id, program_id, title, status) values (modl, prog, 'M', 'published');
-  insert into public.steps (id, module_id, title, status) values (stp, modl, 'Intro', 'published');
-  insert into public.parts (step_id, kind, file_path) values (stp, 'download', a || '/' || prog || '/part.pdf');
+  insert into public.lessons (id, space_id, title, status) values
+    (modl, a, 'M', 'published');
+  insert into public.program_lessons (program_id, lesson_id, position) values
+    (prog, modl, 0);
+  insert into public.steps (id, space_id, title, status) values
+    (stp, a, 'Intro', 'published');
+  insert into public.lesson_steps (lesson_id, step_id, position) values
+    (modl, stp, 0);
+  insert into public.resources (id, space_id, kind, title, file_path) values
+    ('29000000-0000-4000-8000-000000000301', a, 'document', 'Handout', a || '/library/part.pdf');
+  insert into public.parts (step_id, resource_id) values (stp, '29000000-0000-4000-8000-000000000301');
   insert into public.episodes (product_id, title, audio_path, audio_bytes) values (pod, 'E1', a || '/' || pod || '/e1.mp3', 10);
   insert into public.product_files (product_id, title, file_path, size_bytes) values (dl, 'F', a || '/' || dl || '/f.zip', 10);
   insert into public.grants (product_id, profile_id, source) values (comm, member, 'manual'), (comm, friend, 'manual');
@@ -121,7 +129,7 @@ select ok(exists (select 1 from public.storage_trash, ids where path = ids.a || 
 
 -- Deleting a space reaches every path table and Vault.
 delete from public.spaces using ids where id = ids.a;
-select is((select count(*)::int from public.storage_trash where bucket = 'resources'), 3, 'part, episode and download file queued');
+select is((select count(*)::int from public.storage_trash where bucket = 'resources'), 3, 'document, episode and download file queued');
 select is((select count(*)::int from public.storage_trash, ids where bucket = 'site' and path like ids.a || '/%'), 5,
   'both photos, logo, favicon and cover queued');
 select is((select count(*)::int from vault.secrets s, ids where s.id = ids.secret), 0, 'payment secret left Vault');

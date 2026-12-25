@@ -20,15 +20,20 @@ begin
   insert into public.space_profiles (space_id, profile_id) values (sp, tests.get_supabase_uid('share_student'));
   insert into public.products (id, space_id, kind, slug, title, status, certificates)
     values (prog, sp, 'program', 'share-prog', 'Share program', 'published', true);
-  insert into public.modules (id, program_id, title, status, position) values (m1, prog, 'One', 'published', 0);
-  insert into public.steps (id, module_id, title, status)
-    values ('32c00000-0000-4000-8000-000000000001', m1, 'A', 'published');
+  insert into public.lessons (id, space_id, title, status) values
+    (m1, sp, 'One', 'published');
+  insert into public.program_lessons (program_id, lesson_id, position) values
+    (prog, m1, 0);
+  insert into public.steps (id, space_id, title, status) values
+    ('32c00000-0000-4000-8000-000000000001', sp, 'A', 'published');
+  insert into public.lesson_steps (lesson_id, step_id, position) values
+    (m1, '32c00000-0000-4000-8000-000000000001', 0);
   insert into public.grants (product_id, profile_id, source) values
     (prog, tests.get_supabase_uid('share_student'), 'manual'),
     (prog, tests.get_supabase_uid('share_nameless'), 'manual');
-  insert into public.step_progress (profile_id, step_id) values
-    (tests.get_supabase_uid('share_student'), '32c00000-0000-4000-8000-000000000001'),
-    (tests.get_supabase_uid('share_nameless'), '32c00000-0000-4000-8000-000000000001');
+  insert into public.step_progress (profile_id, program_id, step_id) values
+    (tests.get_supabase_uid('share_student'), prog, '32c00000-0000-4000-8000-000000000001'),
+    (tests.get_supabase_uid('share_nameless'), prog, '32c00000-0000-4000-8000-000000000001');
 end $$;
 
 create temp table share_seen (label text primary key, token text);
