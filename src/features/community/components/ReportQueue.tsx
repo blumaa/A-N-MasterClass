@@ -4,10 +4,10 @@
 import { ActionForm, type FormAction } from '@/components/ActionForm/ActionForm';
 import { EmptyState, Heading, Inline, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
 import { formatDateTime } from '@/lib/format/date';
-import type { ReportStatus, ReportTarget } from '@/lib/data/types';
+import type { ReportStatus } from '@/lib/data/types';
 import type { ReportEntry, ReportQueue as Queue } from '../api/reports';
+import { TARGET_LABELS } from './labels';
 
-const TARGET: Record<ReportTarget, string> = { post: 'Post', comment: 'Comment', message: 'Chat line' };
 const STATUS: Record<ReportStatus, string> = { open: 'Reported', dismissed: 'Dismissed', removed: 'Removed', hidden: 'Hidden' };
 
 function Details({ e }: { e: ReportEntry }) {
@@ -53,7 +53,7 @@ function Entries({ label, entries, open, action }: { label: string; entries: Rep
         <ListItem
           key={e.id}
           href={e.href}
-          title={`${TARGET[e.targetType]} in ${e.channel}`}
+          title={`${TARGET_LABELS[e.targetType]} in ${e.channel}`}
           description={<Details e={e} />}
           actions={open ? <Actions e={e} action={action} /> : undefined}
         />

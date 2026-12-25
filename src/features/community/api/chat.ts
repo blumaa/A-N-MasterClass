@@ -126,7 +126,7 @@ async function run(ctx: Ctx, cmd: ChatCommand): Promise<CommandResult> {
     case 'sendMessage': {
       const found = await channelScope(ctx.repo, ctx.viewer, cmd.channelId, ctx.now);
       if (!found) return NOT_FOUND;
-      if (found.channel.kind !== 'chat') return { ok: false, error: 'invalid', message: 'Feed channels take posts.' };
+      if (found.channel.kind !== 'chat') return { ok: false, error: 'invalid', message: 'Post groups take posts, not messages.' };
       if (!found.rules.post) return FORBIDDEN;
       const problem = attachmentProblem(cmd.attachment);
       if (problem) return problem;

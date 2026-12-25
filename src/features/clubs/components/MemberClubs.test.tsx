@@ -38,7 +38,7 @@ describe('ClubHead', () => {
     unmount();
     head(true, true, '/open-community?next=x');
     expect(screen.getByRole('button', { name: 'Leave club' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open club channel' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open club group' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Join club' })).toBeNull();
   });
 });

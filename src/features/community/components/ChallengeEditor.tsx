@@ -36,7 +36,7 @@ export function ChallengeEditor({ communityId, groups, challenges }: Props) {
       <Heading level={2} variant="subtitle">
         Challenges
       </Heading>
-      <Text tone="muted">Members of the group enter once while it runs. Times show in UTC.</Text>
+      <Text tone="muted">Members with the access level enter once while it runs. Times show in UTC.</Text>
       <ul aria-label="Challenges" className={styles.rows}>
         {challenges.map((c) => (
           <li key={c.id} className={styles.channelRow}>
@@ -58,7 +58,7 @@ export function ChallengeEditor({ communityId, groups, challenges }: Props) {
         New challenge
       </Heading>
       <EventsForm fields={{ op: 'createChallenge', communityId }} submit="Add challenge">
-        <RowSelect name="accessGroupId" label="Access group" value={groups[0]?.id ?? ''} options={groups} />
+        <RowSelect name="accessGroupId" label="Access level" value={groups[0]?.id ?? ''} options={groups} />
         <Details />
       </EventsForm>
     </Stack>

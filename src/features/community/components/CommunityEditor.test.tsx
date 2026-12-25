@@ -55,7 +55,7 @@ const view = (over: Partial<StudioCommunity> = {}): StudioCommunity => ({
 });
 
 /** Channel rows only (rows hold nested member and moderator lists). */
-const channelRows = (): HTMLElement[] => [...screen.getByRole('list', { name: 'Channels' }).children] as HTMLElement[];
+const channelRows = (): HTMLElement[] => [...screen.getByRole('list', { name: 'Groups' }).children] as HTMLElement[];
 
 describe('CommunityList', () => {
   it('links each community to its editor', () => {
@@ -71,7 +71,7 @@ describe('CommunityEditor', () => {
     expect(within(rows[0]!).queryByRole('button', { name: 'Move up' })).toBeNull();
     expect(within(rows[0]!).getByRole('button', { name: 'Move down' })).toBeInTheDocument();
     expect(within(rows[1]!).getByRole('button', { name: 'Move up' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add channel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add group' })).toBeInTheDocument();
   });
 
   it('private channels pick members: picked ones can be removed, the rest added', () => {
@@ -114,12 +114,12 @@ describe('CommunityEditor', () => {
 
   it('lists access groups; only non-default groups can be deleted', () => {
     render(<CommunityEditor imageSrc={String} view={view()} />);
-    const groups = within(screen.getByRole('list', { name: 'Access groups' })).getAllByRole('listitem');
+    const groups = within(screen.getByRole('list', { name: 'Access levels' })).getAllByRole('listitem');
     expect(groups).toHaveLength(2);
     expect(within(groups[0]!).getByText('Default')).toBeInTheDocument();
     expect(within(groups[0]!).queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(within(groups[1]!).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add group' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add access level' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save messaging' })).toBeInTheDocument();
   });
 

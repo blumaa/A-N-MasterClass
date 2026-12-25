@@ -84,7 +84,7 @@ export function ClubEditor({ club, members, imageSrc, locale, channelHref, child
         actions={
           channelHref ? (
             <ButtonLink href={channelHref} variant="secondary" size="sm">
-              Open club channel
+              Open club group
             </ButtonLink>
           ) : null
         }
@@ -116,7 +116,7 @@ export function ClubEditor({ club, members, imageSrc, locale, channelHref, child
         variant="danger"
         submit="Delete club"
         done="Deleted"
-        confirm={{ title: `Delete "${club.title}"?`, description: 'Its members, meetings and Discover channel with all posts are deleted too.' }}
+        confirm={{ title: `Delete "${club.title}"?`, description: 'Its members, meetings and Discover group with all posts are deleted too.' }}
         fields={{ op: 'deleteClub', productId: club.id }}
       />
     </Stack>

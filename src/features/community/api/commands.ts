@@ -165,7 +165,7 @@ async function run(ctx: Ctx, cmd: CommunityCommand): Promise<CommandResult> {
     case 'createPost': {
       const found = await channelScope(ctx, cmd.channelId);
       if (!found) return NOT_FOUND;
-      if (found.channel.kind !== 'feed') return { ok: false, error: 'invalid', message: 'Chat channels take messages.' };
+      if (found.channel.kind !== 'feed') return { ok: false, error: 'invalid', message: 'Chat groups take messages.' };
       if (!found.rules.post) return FORBIDDEN;
       const photos = cmd.photos ?? [];
       const problem = photoProblem(found.community, found.channel.id, photos);

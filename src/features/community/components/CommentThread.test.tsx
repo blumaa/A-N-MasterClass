@@ -19,14 +19,14 @@ const comment: CommentNode = {
   replies: [],
 };
 
-const thread = (closed: boolean) => (
-  <CommentThread action={vi.fn()} target={{ type: 'post', id: 'p1' }} comments={[comment]} members={[]} canComment closed={closed} moderate={false} report={vi.fn()} />
+const thread = (closed: boolean, type: 'post' | 'step' = 'post') => (
+  <CommentThread action={vi.fn()} target={{ type, id: 't1' }} comments={[comment]} members={[]} canComment closed={closed} moderate={false} report={vi.fn()} />
 );
 
 describe('CommentThread', () => {
-  it('open thread: comment composer; reply composer only after Reply is clicked', () => {
+  it('open post: reply composer; reply composer only after Reply is clicked', () => {
     render(thread(false));
-    expect(screen.getByLabelText('Write a comment')).toBeInTheDocument();
+    expect(screen.getByLabelText('Write a reply')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reply to Robin' }));
     const box = screen.getByRole('combobox', { name: 'Reply to Robin' });
@@ -40,9 +40,19 @@ describe('CommentThread', () => {
 
   it('closed thread (locked or unpublished post): no composers, says why', () => {
     render(thread(true));
-    expect(screen.queryByLabelText('Write a comment')).toBeNull();
+    expect(screen.queryByLabelText('Write a reply')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
-    expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
+    expect(screen.getByText('Replies are closed.')).toBeInTheDocument();
     expect(screen.getByText('Report')).toBeInTheDocument();
+  });
+
+  it('post gets replies, lesson gets comments', () => {
+    const { unmount } = render(thread(false));
+    expect(screen.getByRole('region', { name: 'Replies' })).toBeInTheDocument();
+    expect(screen.queryByText(/comment/i)).toBeNull();
+    unmount();
+    render(thread(false, 'step'));
+    expect(screen.getByRole('region', { name: 'Comments' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Write a comment')).toBeInTheDocument();
   });
 });

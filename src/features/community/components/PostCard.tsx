@@ -29,7 +29,7 @@ type Props = {
 
 const STATUS_BADGE = { pending: 'Waiting for approval', rejected: 'Not approved' } as const;
 
-const commentsLabel = (n: number): string => (n === 1 ? '1 comment' : `${n} comments`);
+const repliesLabel = (n: number): string => (n === 1 ? '1 reply' : `${n} replies`);
 
 export function PostCard({ post, action, href, moderate, signedIn, report, afterDelete, addPhotos = false }: Props) {
   const id = { postId: post.id };
@@ -55,7 +55,7 @@ export function PostCard({ post, action, href, moderate, signedIn, report, after
           {addPhotos && room > 0 ? <PhotoAdder action={action} postId={post.id} channelId={post.channelId} room={room} /> : null}
           <ReactionBar action={action} targetType="post" targetId={post.id} reactions={post.reactions} enabled={signedIn} />
           <Inline gap="tight">
-            {href ? <AppLink href={href}>{commentsLabel(post.commentCount)}</AppLink> : null}
+            {href ? <AppLink href={href}>{repliesLabel(post.commentCount)}</AppLink> : null}
             {moderate ? (
               <>
                 <ActionForm action={action} inline variant="ghost" submit={post.pinned ? 'Unpin' : 'Pin'} fields={{ op: 'pinPost', ...id, pinned: String(!post.pinned) }} />
@@ -75,7 +75,7 @@ export function PostCard({ post, action, href, moderate, signedIn, report, after
                 inline
                 variant="ghost"
                 submit="Delete"
-                confirm={{ title: 'Delete this post?', description: 'Its comments are deleted too.' }}
+                confirm={{ title: 'Delete this post?', description: 'Its replies are deleted too.' }}
                 fields={{ op: 'deletePost', ...id, ...(afterDelete ? { redirectTo: afterDelete } : {}) }}
               />
             ) : null}

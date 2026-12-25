@@ -22,7 +22,7 @@ describe('toDataError', () => {
     [
       '23503',
       'update or delete on table "access_groups" violates foreign key constraint "meetups_access_group_id_fkey" on table "meetups"',
-      /^group in use$/,
+      /^access level in use$/,
     ],
     ['23514', 'new row for relation "posts" violates check constraint "posts_body_check"', /^body must be 1\.\.10000 chars$/],
     ['23P01', 'conflicting key value violates exclusion constraint "coaching_sessions_no_overlap"', /^overlaps another session$/],

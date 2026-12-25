@@ -24,8 +24,8 @@ export type NotificationItem = {
 export const FEED_LIMIT = 50;
 
 const PHRASES: Record<NotificationType, (target: string) => string> = {
-  comment: () => 'commented on your post',
-  reply: () => 'replied to your comment',
+  comment: () => 'replied to your post',
+  reply: () => 'replied to you',
   mention: () => 'mentioned you',
   reaction: () => 'reacted to your contribution',
   step_comment: (target) => `commented on ${target}`,

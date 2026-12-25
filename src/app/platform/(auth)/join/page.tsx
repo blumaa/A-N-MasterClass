@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Join Discover Kinbaku' };
 export default async function JoinPage() {
   if (await sessionProfileId()) redirect(communityIndexHref);
   return (
-    <AuthPanel title="Join Discover Kinbaku" intro="Free. Read and post in the community channels with everyone.">
+    <AuthPanel title="Join Discover Kinbaku" intro="Free. Read and post in the community groups with everyone.">
       <JoinForm signInHref={platformSignInFor(communityIndexHref)} />
     </AuthPanel>
   );

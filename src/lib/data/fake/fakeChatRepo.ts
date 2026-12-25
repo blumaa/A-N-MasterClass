@@ -66,7 +66,7 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
       checkTitle(input.title);
       const isDefault = input.isDefault ?? false;
       if (isDefault && db.accessGroups.some((g) => g.communityId === input.communityId && g.isDefault)) {
-        throw new ConstraintError('a community has one default group');
+        throw new ConstraintError('a community has one default access level');
       }
       const spaceId = input.spaceId ?? null;
       if (spaceId !== null) {
@@ -95,7 +95,7 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
         db.offerProducts.some((o) => o.accessGroupId === gid) ||
         db.challenges.some((c) => c.accessGroupId === gid) ||
         db.meetups.some((m) => m.accessGroupId === gid);
-      if (used) throw new ConstraintError('group in use');
+      if (used) throw new ConstraintError('access level in use');
       db.accessGroups = db.accessGroups.filter((g) => g.id !== gid);
     },
 

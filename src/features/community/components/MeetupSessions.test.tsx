@@ -76,8 +76,8 @@ describe('MeetupEditor', () => {
       <MeetupEditor communityId="c1" fixed={{ accessGroupId: 'g1', channelId: 'ch1' }} meetups={[{ ...meetup, rsvpCount: 0 }]} noun="meeting" sessionHref={(id) => `/x/${id}`} />,
     );
     expect(screen.getByRole('heading', { name: 'Meetings' })).toBeInTheDocument();
-    expect(screen.queryByLabelText('Access group')).toBeNull();
-    expect(screen.queryByLabelText('Discussion channel')).toBeNull();
+    expect(screen.queryByLabelText('Access level')).toBeNull();
+    expect(screen.queryByLabelText('Discussion group')).toBeNull();
     expect(container.querySelector('input[name="accessGroupId"]')).toHaveValue('g1');
     expect(container.querySelector('input[name="channelId"]')).toHaveValue('ch1');
     expect(screen.getByRole('link', { name: 'Events in this series' })).toHaveAttribute('href', '/x/m1');

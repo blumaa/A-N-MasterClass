@@ -49,7 +49,7 @@ export function ClubHead({ club, joined, signedIn, channelHref }: HeadProps) {
       <Inline gap="base">
         {channelHref ? (
           <ButtonLink href={channelHref} variant="secondary">
-            Open club channel
+            Open club group
           </ButtonLink>
         ) : null}
         {signedIn ? null : <ButtonLink href={signInFor(clubHref(club.slug))}>Sign in to join</ButtonLink>}
@@ -66,7 +66,7 @@ export function ClubHead({ club, joined, signedIn, channelHref }: HeadProps) {
             done="You left"
             confirm={{
               title: `Leave ${club.title}?`,
-              description: 'You lose the club channel and your coming RSVPs. You can join again any time.',
+              description: 'You lose the club group and your coming RSVPs. You can join again any time.',
               tone: 'warning',
             }}
           />

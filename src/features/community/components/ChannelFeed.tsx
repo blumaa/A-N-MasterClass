@@ -27,7 +27,7 @@ export function ChannelFeed({ page, action, report, signedIn }: Props) {
           files={{ kind: 'photo', target: 'channel', id: channel.id, max: POST_PHOTOS_MAX }}
         />
       ) : channel.readOnly ? (
-        <Text tone="muted">Only staff post in this channel.</Text>
+        <Text tone="muted">Only staff post in this group.</Text>
       ) : null}
       {posts.length === 0 ? (
         <EmptyState title="No posts yet" />

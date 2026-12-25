@@ -5,7 +5,7 @@ import { NotificationBell } from './NotificationBell';
 vi.mock('@/features/community/actions', () => ({ markAllReadAction: vi.fn(async () => null) }));
 
 const items = [
-  { id: 'n1', text: 'Sam commented on your post', href: '/community/porch/posts/p1', createdAt: '2026-12-01T10:00:00.000Z', unread: true },
+  { id: 'n1', text: 'Sam replied to your post', href: '/community/porch/posts/p1', createdAt: '2026-12-01T10:00:00.000Z', unread: true },
   { id: 'n2', text: 'Lena reacted to your contribution', href: null, createdAt: '2026-11-30T10:00:00.000Z', unread: false },
 ];
 
@@ -27,7 +27,7 @@ describe('NotificationBell', () => {
 
     expect(fetch).toHaveBeenCalledWith('/notifications/recent.json', expect.objectContaining({ cache: 'no-store' }));
     const panel = await screen.findByRole('dialog', { name: 'Notifications' });
-    expect(await within(panel).findByRole('link', { name: /Sam commented on your post/ })).toHaveAttribute('href', '/community/porch/posts/p1');
+    expect(await within(panel).findByRole('link', { name: /Sam replied to your post/ })).toHaveAttribute('href', '/community/porch/posts/p1');
     expect(within(panel).getByText('Lena reacted to your contribution')).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/notifications');
     expect(within(panel).getByRole('button', { name: 'Mark all read' })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('NotificationBell', () => {
     const fetch = mockFetch({ items });
     const { rerender } = render(<NotificationBell unread={1} />);
     fireEvent.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
-    await screen.findByRole('link', { name: /Sam commented/ });
+    await screen.findByRole('link', { name: /Sam replied/ });
     rerender(<NotificationBell unread={0} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });

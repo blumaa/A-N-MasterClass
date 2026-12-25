@@ -49,7 +49,7 @@ function ChannelRow({ channel, group, first, last, members, picked, moderators }
           <Badge tone="neutral">{group}</Badge>
         </div>
         <CommunityForm inline fields={{ op: 'updateChannel', ...id }} submit="Save">
-          <Field label="Channel title">
+          <Field label="Group title">
             <Input name="title" defaultValue={channel.title} required />
           </Field>
           <ChoiceSelect name="privacy" label="Who sees it" value={channel.privacy} options={CHANNEL_PRIVACIES} labels={PRIVACY_LABELS} />
@@ -64,7 +64,7 @@ function ChannelRow({ channel, group, first, last, members, picked, moderators }
           inline
           variant="ghost"
           submit="Delete"
-          confirm={{ title: `Delete channel "${channel.title}"?`, description: 'Everything in it is deleted too.' }}
+          confirm={{ title: `Delete group "${channel.title}"?`, description: 'Everything in it is deleted too.' }}
           fields={{ op: 'deleteChannel', ...id }}
         />
       </div>
@@ -87,9 +87,9 @@ export function ChannelEditor({ communityId, channels, groups, members, channelM
   return (
     <Stack gap="base">
       <Heading level={2} variant="subtitle">
-        Channels
+        Groups
       </Heading>
-      <ul aria-label="Channels" className={styles.rows}>
+      <ul aria-label="Groups" className={styles.rows}>
         {channels.map((c, i) => (
           <ChannelRow
             key={c.id}
@@ -103,14 +103,14 @@ export function ChannelEditor({ communityId, channels, groups, members, channelM
           />
         ))}
       </ul>
-      <CommunityForm inline fields={{ op: 'createChannel', communityId }} submit="Add channel">
-        <Field label="New channel title">
+      <CommunityForm inline fields={{ op: 'createChannel', communityId }} submit="Add group">
+        <Field label="New group title">
           <Input name="title" required />
         </Field>
         <ChoiceSelect name="kind" label="Type" value="feed" options={CHANNEL_KINDS} labels={KIND_LABELS} />
         <ChoiceSelect name="privacy" label="Who sees it" value="public" options={CHANNEL_PRIVACIES} labels={PRIVACY_LABELS} />
         <YesNoSelect name="readOnly" label="Who can write" value={false} yes="Staff only" no="All who see it" />
-        <Field label="Access group">
+        <Field label="Access level">
           <Select name="accessGroupId" defaultValue={groups.find((g) => g.isDefault)?.id}>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>

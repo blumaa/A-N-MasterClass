@@ -12,7 +12,7 @@ function GroupRow({ group }: { group: AccessGroup }) {
     <li className={styles.channelRow}>
       {group.isDefault ? <Badge tone="neutral">Default</Badge> : null}
       <CommunityForm inline fields={{ op: 'updateGroup', ...id }} submit="Save">
-        <Field label="Group title">
+        <Field label="Access level title">
           <Input name="title" defaultValue={group.title} required />
         </Field>
         <YesNoSelect name="directory" label="Member directory" value={group.directory} yes="Shown" no="Hidden" />
@@ -26,7 +26,7 @@ function GroupRow({ group }: { group: AccessGroup }) {
           inline
           variant="ghost"
           submit="Delete"
-          confirm={{ title: `Delete group "${group.title}"?` }}
+          confirm={{ title: `Delete access level "${group.title}"?` }}
           fields={{ op: 'deleteGroup', ...id }}
         />
       )}
@@ -40,16 +40,16 @@ export function GroupEditor({ communityId, groups, settings }: Props) {
   return (
     <Stack gap="base">
       <Heading level={2} variant="subtitle">
-        Access groups
+        Access levels
       </Heading>
-      <Text tone="muted">Offers grant a group. Channels belong to one group.</Text>
-      <ul aria-label="Access groups" className={styles.rows}>
+      <Text tone="muted">Decides who sees a group and which features they get. Each group has one access level.</Text>
+      <ul aria-label="Access levels" className={styles.rows}>
         {groups.map((g) => (
           <GroupRow key={g.id} group={g} />
         ))}
       </ul>
-      <CommunityForm inline fields={{ op: 'createGroup', communityId }} submit="Add group">
-        <Field label="New group title">
+      <CommunityForm inline fields={{ op: 'createGroup', communityId }} submit="Add access level">
+        <Field label="New access level title">
           <Input name="title" required />
         </Field>
       </CommunityForm>

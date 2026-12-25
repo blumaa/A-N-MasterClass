@@ -26,6 +26,12 @@ type Props = {
   report?: FormAction;
 };
 
+/** Words on screen: a post gets replies, a lesson gets comments. */
+const WORDS = {
+  post: { one: 'reply', many: 'Replies', submit: 'Reply', signIn: 'Sign in to reply.' },
+  step: { one: 'comment', many: 'Comments', submit: 'Comment', signIn: 'Sign in to comment.' },
+} as const;
+
 type ItemProps = Omit<Props, 'comments' | 'target'> & { comment: CommentItem; target: Props['target'] };
 
 function Comment({ comment, action, moderate, canComment, target, report }: ItemProps) {
@@ -46,7 +52,7 @@ function Comment({ comment, action, moderate, canComment, target, report }: Item
           <ActionForm action={action} inline variant="ghost" submit={comment.hidden ? 'Unhide' : 'Hide'} fields={{ op: 'hideComment', ...id, hidden: String(!comment.hidden) }} />
         ) : null}
         {comment.canDelete ? (
-          <ActionForm action={action} inline variant="ghost" submit="Delete" confirm={{ title: 'Delete this comment?' }} fields={{ op: 'deleteComment', ...id }} />
+          <ActionForm action={action} inline variant="ghost" submit="Delete" confirm={{ title: `Delete this ${WORDS[target.type].one}?` }} fields={{ op: 'deleteComment', ...id }} />
         ) : null}
         {/* Only comments on posts are reportable (lesson comments have no channel). */}
         {report && target.type === 'post' && canComment && !comment.mine ? (
@@ -60,13 +66,14 @@ function Comment({ comment, action, moderate, canComment, target, report }: Item
 export function CommentThread(props: Props) {
   const { action, target, comments, members, canComment, closed = false } = props;
   const write = canComment && !closed;
+  const words = WORDS[target.type];
   const fields = { op: 'createComment', targetType: target.type, targetId: target.id };
   return (
-    <Stack gap="loose" as="section" aria-label="Comments">
+    <Stack gap="loose" as="section" aria-label={words.many}>
       <Heading level={2}>
-        Comments
+        {words.many}
       </Heading>
-      {comments.length === 0 ? <Text tone="muted">No comments yet.</Text> : null}
+      {comments.length === 0 ? <Text tone="muted">{`No ${words.many.toLowerCase()} yet.`}</Text> : null}
       {comments.map((c) => (
         <Stack key={c.id} gap="base">
           <Comment {...props} comment={c} />
@@ -83,9 +90,9 @@ export function CommentThread(props: Props) {
         </Stack>
       ))}
       {write ? (
-        <Composer action={action} fields={fields} members={members} submit="Comment" label="Write a comment" placeholder="Write a comment… use @ to mention" />
+        <Composer action={action} fields={fields} members={members} submit={words.submit} label={`Write a ${words.one}`} placeholder={`Write a ${words.one}… use @ to mention`} />
       ) : (
-        <Text tone="muted">{closed ? 'Comments are closed.' : 'Sign in to comment.'}</Text>
+        <Text tone="muted">{closed ? `${words.many} are closed.` : words.signIn}</Text>
       )}
     </Stack>
   );

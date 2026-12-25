@@ -107,7 +107,7 @@ describe('ChannelFeed', () => {
   it('explains read-only channels instead of a composer', () => {
     render(<ChannelFeed page={page({ channel: channel({ readOnly: true }) })} action={action} report={action} signedIn />);
     expect(screen.queryByLabelText('Write in News')).toBeNull();
-    expect(screen.getByText('Only staff post in this channel.')).toBeTruthy();
+    expect(screen.getByText('Only staff post in this group.')).toBeTruthy();
   });
 });
 
@@ -154,6 +154,6 @@ describe('ChannelChat', () => {
     render(<ChannelChat page={page({ channel: { ...chat, readOnly: true }, messages: [] })} action={action} report={action} signedIn={false} />);
     expect(screen.queryByLabelText('Message Lounge')).toBeNull();
     expect(screen.getByText('No messages yet')).toBeTruthy();
-    expect(screen.getByText('Only staff send in this channel.')).toBeTruthy();
+    expect(screen.getByText('Only staff send in this group.')).toBeTruthy();
   });
 });

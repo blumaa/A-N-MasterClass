@@ -167,6 +167,6 @@ function constraintMessage(e: ConstraintError): string {
   if (e.message === OFFER_LINK_SELF) return 'An offer cannot be its own bump or upsell.';
   if (e.message === OFFER_LINK_SPACE) return 'Pick offers of this site only.';
   if (/space/.test(e.message)) return 'Pick products of this site only.';
-  if (/access group/.test(e.message)) return 'Pick an access group of that community.';
+  if (/access group/.test(e.message)) return 'Pick an access level of that community.';
   return e.message;
 }

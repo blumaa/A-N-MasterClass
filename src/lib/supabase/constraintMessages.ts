@@ -46,7 +46,7 @@ import { bodyRangeMessage, COMMENT_MAX, ENTRY_MAX, MESSAGE_MAX, POST_MAX, REPORT
 
 const SLUG_TAKEN = 'slug taken';
 const INVALID_SLUG = 'invalid slug';
-const GROUP_IN_USE = 'group in use';
+const GROUP_IN_USE = 'access level in use';
 const END_AFTER_START = 'end must be after start';
 
 const BY_NAME: Readonly<Record<string, string>> = {
@@ -79,7 +79,7 @@ const BY_NAME: Readonly<Record<string, string>> = {
   pages_one_home: 'space already has a home page',
   pages_home_is_page: 'home must be a page',
   pages_one_legal_kind: 'legal page taken',
-  access_groups_one_default: 'a community has one default group',
+  access_groups_one_default: 'a community has one default access level',
   dm_threads_community_id_a_id_b_id_key: 'thread exists',
   modules_release_after_days_check: 'release_after_days >= 0',
   parts_vimeo_ref: INVALID_VIMEO_REF,

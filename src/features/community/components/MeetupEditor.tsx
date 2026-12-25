@@ -27,7 +27,7 @@ function Details({ m, channels }: { m?: Meetup; channels?: readonly Channel[] })
         <Input type="url" name="location" defaultValue={m?.location} required />
       </Field>
       {channels ? (
-        <RowSelect name="channelId" label="Discussion channel" value={m?.channelId ?? ''} options={channels} none="None" />
+        <RowSelect name="channelId" label="Discussion group" value={m?.channelId ?? ''} options={channels} none="None" />
       ) : null}
       <TimeFields timeZone={m?.timeZone ?? DEFAULT_ZONE} startsAt={m?.startsAt} endsAt={m?.endsAt} />
       <RepeatFields repeat={m?.repeat} />
@@ -82,7 +82,7 @@ export function MeetupEditor({ communityId, groups, channels, fixed, meetups, no
         New {noun}
       </Heading>
       <EventsForm fields={{ op: 'createMeetup', communityId, ...fixed }} submit={`Add ${noun}`}>
-        {groups ? <RowSelect name="accessGroupId" label="Access group" value={groups[0]?.id ?? ''} options={groups} /> : null}
+        {groups ? <RowSelect name="accessGroupId" label="Access level" value={groups[0]?.id ?? ''} options={groups} /> : null}
         <Details channels={channels} />
       </EventsForm>
     </Stack>

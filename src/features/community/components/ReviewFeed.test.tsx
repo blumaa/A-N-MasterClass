@@ -57,7 +57,7 @@ describe('ReviewFeed', () => {
   });
 
   it('log: filter form and entries', () => {
-    view({ community, tab: 'log', filter: { action: 'lock', from: '2026-11-01', to: null }, entries: [entry] });
+    view({ community, tab: 'log', filter: { action: 'lock', from: '2026-11-01', to: null }, entries: [entry, { ...entry, id: 'l2', targetType: 'comment' }] });
     const form = screen.getByRole('search', { name: 'Filter log' });
     expect(form).toHaveAttribute('method', 'get');
     expect(within(form).getByLabelText('Action')).toHaveValue('lock');
@@ -65,6 +65,7 @@ describe('ReviewFeed', () => {
     expect(within(form).getByLabelText('To')).toHaveValue('');
     const list = screen.getByRole('list', { name: 'Moderation log' });
     expect(list).toHaveTextContent('Sam locked a post in General');
+    expect(list).toHaveTextContent('Sam locked a reply in General');
     expect(list).toHaveTextContent('spam');
   });
 

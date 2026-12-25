@@ -7,6 +7,7 @@ import { formatDateTime } from '@/lib/format/date';
 import { MODERATION_ACTIONS, type ModerationAction } from '@/lib/data/types';
 import { REVIEW_TABS, type LogFilter, type LogItem, type Review, type ReviewTab } from '../api/review';
 import { postHref, reviewTabHref } from '../paths';
+import { TARGET_LABELS } from './labels';
 import { PostCard } from './PostCard';
 import { ReportQueue } from './ReportQueue';
 
@@ -111,7 +112,7 @@ function Log({ page, filter, entries }: { page: string; filter: LogFilter; entri
             <ListItem
               key={e.id}
               href={e.href ?? undefined}
-              title={`${e.actor} ${DID[e.action]} a ${e.targetType} in ${e.channel}`}
+              title={`${e.actor} ${DID[e.action]} a ${TARGET_LABELS[e.targetType].toLowerCase()} in ${e.channel}`}
               description={e.preview ?? 'Content deleted'}
               trailing={<Text variant="meta">{formatDateTime(e.createdAt)}</Text>}
             />

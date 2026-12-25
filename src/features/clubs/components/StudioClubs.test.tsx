@@ -57,13 +57,13 @@ describe('ClubEditor', () => {
 
   it('links to the automatic channel, no channel form', () => {
     editor([]);
-    expect(screen.getByRole('link', { name: 'Open club channel' })).toHaveAttribute('href', '/open-community?next=x');
-    expect(screen.queryByLabelText('Channel title')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open club group' })).toHaveAttribute('href', '/open-community?next=x');
+    expect(screen.queryByLabelText('Group title')).toBeNull();
   });
 
   it('no channel link once staff deleted the channel', () => {
     editor([], {}, null);
-    expect(screen.queryByRole('link', { name: 'Open club channel' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open club group' })).toBeNull();
   });
 
   it('says when nobody joined', () => {

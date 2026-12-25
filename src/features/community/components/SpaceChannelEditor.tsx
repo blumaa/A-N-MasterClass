@@ -11,7 +11,7 @@ import styles from './community.module.css';
 function ChannelForm({ channel }: { channel: Channel }) {
   return (
     <CommunityForm inline fields={{ op: 'updateChannel', channelId: channel.id }} submit="Save">
-      <Field label="Channel title">
+      <Field label="Group title">
         <Input name="title" defaultValue={channel.title} required />
       </Field>
       <YesNoSelect name="readOnly" label="Who can write" value={channel.readOnly} yes="Staff only" no="All who see it" />
@@ -35,7 +35,7 @@ function ChannelRow({ channel, first, last }: { channel: Channel; first: boolean
           inline
           variant="ghost"
           submit="Delete"
-          confirm={{ title: `Delete channel "${channel.title}"?`, description: 'Everything in it is deleted too.' }}
+          confirm={{ title: `Delete group "${channel.title}"?`, description: 'Everything in it is deleted too.' }}
           fields={{ op: 'deleteChannel', ...id }}
         />
       </div>
@@ -47,20 +47,20 @@ export function SpaceChannelEditor({ channels }: { channels: readonly Channel[] 
   return (
     <Stack gap="base">
       <Heading level={2} variant="subtitle">
-        Private channels
+        Private groups
       </Heading>
-      <Text tone="muted">These channels live inside Discover Kinbaku. Only your customers and your staff see them.</Text>
+      <Text tone="muted">These groups live inside Discover Kinbaku. Only your customers and your staff see them.</Text>
       {channels.length === 0 ? (
-        <Text tone="muted">No private channels yet.</Text>
+        <Text tone="muted">No private groups yet.</Text>
       ) : (
-        <ul aria-label="Channels" className={styles.rows}>
+        <ul aria-label="Groups" className={styles.rows}>
           {channels.map((c, i) => (
             <ChannelRow key={c.id} channel={c} first={i === 0} last={i === channels.length - 1} />
           ))}
         </ul>
       )}
-      <CommunityForm inline fields={{ op: 'createSpaceChannel' }} submit="Add channel">
-        <Field label="New channel title">
+      <CommunityForm inline fields={{ op: 'createSpaceChannel' }} submit="Add group">
+        <Field label="New group title">
           <Input name="title" required />
         </Field>
         <ChoiceSelect name="kind" label="Type" value="feed" options={CHANNEL_KINDS} labels={KIND_LABELS} />

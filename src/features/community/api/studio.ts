@@ -199,7 +199,7 @@ async function saveSettings(repo: Repo, communityId: string, patch: CommunitySet
 /** New channel in the viewer's space group; the first one makes the group. */
 async function createSpaceChannel(repo: Repo, viewer: Viewer, c: Extract<StudioCommunityCommand, { op: 'createSpaceChannel' }>) {
   const hub = await hubCommunity(repo);
-  if (!hub || isHubSpace(viewer.space)) throw new ConstraintError('hub channels are made in the hub community');
+  if (!hub || isHubSpace(viewer.space)) throw new ConstraintError('groups of the hub are made in the hub community');
   const group =
     (await spaceGroup(repo, hub, viewer.space.id)) ??
     (await repo.createAccessGroup({ communityId: hub.id, title: viewer.space.name, spaceId: viewer.space.id }));
@@ -209,15 +209,15 @@ async function createSpaceChannel(repo: Repo, viewer: Viewer, c: Extract<StudioC
 
 async function defaultGroup(repo: Repo, communityId: string): Promise<string> {
   const group = (await repo.accessGroups(communityId)).find((g) => g.isDefault);
-  if (!group) throw new ConstraintError('community has no default group');
+  if (!group) throw new ConstraintError('community has no default access level');
   return group.id;
 }
 
 async function setChannelMember(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelMember' }>) {
   const channel = await repo.channel(c.channelId);
   const community = channel && (await repo.product(channel.communityId));
-  if (!channel || !community) throw new ConstraintError('channel not found');
-  if (channel.privacy !== 'private') throw new ConstraintError('only private channels have picked members');
+  if (!channel || !community) throw new ConstraintError('group not found');
+  if (channel.privacy !== 'private') throw new ConstraintError('only private groups have picked members');
   if (c.on && !(await directory(repo, community)).some((m) => m.id === c.profileId)) {
     throw new ConstraintError('not a member of this community');
   }
@@ -235,7 +235,7 @@ async function requireTrustedPick(repo: Repo, community: Product, profileId: str
 async function setChannelModerator(repo: Repo, c: Extract<StudioCommunityCommand, { op: 'setChannelModerator' }>) {
   const channel = await repo.channel(c.channelId);
   const community = channel && (await repo.product(channel.communityId));
-  if (!channel || !community) throw new ConstraintError('channel not found');
+  if (!channel || !community) throw new ConstraintError('group not found');
   if (c.on) await requireTrustedPick(repo, community, c.profileId);
   await repo.setChannelModerator(c.channelId, c.profileId, c.on);
 }
@@ -272,7 +272,7 @@ async function run({ repo, viewer }: Ctx, c: StudioCommunityCommand): Promise<st
     case 'deleteChannel': {
       const channel = await repo.channel(c.channelId);
       if (channel && (await repo.channels(channel.communityId)).length <= 1) {
-        throw new ConstraintError('a community needs at least one channel');
+        throw new ConstraintError('a community needs at least one group');
       }
       // Rows cascade; DB triggers queue their files (storage_trash).
       return void (await repo.deleteChannel(c.channelId));

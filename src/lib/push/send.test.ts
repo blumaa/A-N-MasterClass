@@ -13,7 +13,7 @@ const sub = (profileId: string, endpoint: string, spaceId: string = SEED_IDS.ale
   userAgent: null,
 });
 
-const msg = (recipientId: string, body = 'Alexander commented on your post', over: Partial<PushMessage> = {}): PushMessage => ({
+const msg = (recipientId: string, body = 'Alexander replied to your post', over: Partial<PushMessage> = {}): PushMessage => ({
   recipientId,
   type: 'comment',
   title: 'Alexander',
@@ -38,7 +38,7 @@ describe('sendPush', () => {
     const send = vi.fn<PushSend>(async () => {});
     await sendPush({ repo, send, report: vi.fn() }, SEED_IDS.alexander, [msg(SEED_IDS.student)]);
     expect(send.mock.calls.map(([s]) => s.endpoint).sort()).toEqual(['https://push.test/laptop', 'https://push.test/phone']);
-    expect(JSON.parse(send.mock.calls[0]![1])).toEqual({ title: 'Alexander', body: 'Alexander commented on your post', url: '/community/c/p1' });
+    expect(JSON.parse(send.mock.calls[0]![1])).toEqual({ title: 'Alexander', body: 'Alexander replied to your post', url: '/community/c/p1' });
   });
 
   it('adds the space icon to the payload when there is one', async () => {

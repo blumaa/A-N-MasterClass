@@ -38,7 +38,7 @@ export function ChannelChat({ page, action, report, signedIn, typing = null }: P
             : null
         }
       />
-      {!rules.post && channel.readOnly ? <Text tone="muted">Only staff send in this channel.</Text> : null}
+      {!rules.post && channel.readOnly ? <Text tone="muted">Only staff send in this group.</Text> : null}
     </Stack>
   );
 }

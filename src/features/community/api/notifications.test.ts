@@ -38,7 +38,7 @@ describe('notificationFeed', () => {
     expect(await notificationFeed(repo, student)).toEqual([
       {
         id: expect.any(String),
-        text: 'Alexander commented on your post',
+        text: 'Alexander replied to your post',
         link: { kind: 'post', community: 'community', postId },
         createdAt: NOW,
         unread: true,
@@ -87,7 +87,7 @@ describe('describeNotifications', () => {
       { recipientId: SEED_IDS.assistant, actorId: SEED_IDS.student, type: 'report' as const, postId: null, stepId: null, communityId: SEED_IDS.community },
     ];
     expect(await describeNotifications(repo, SEED_IDS.alexander, rows)).toEqual([
-      { recipientId: SEED_IDS.student, text: 'Alexander commented on your post', link: { kind: 'post', community: 'community', postId } },
+      { recipientId: SEED_IDS.student, text: 'Alexander replied to your post', link: { kind: 'post', community: 'community', postId } },
       {
         recipientId: SEED_IDS.alexanderOwner,
         text: 'Robin (student) commented on Introduction',
