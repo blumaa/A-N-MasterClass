@@ -6,8 +6,8 @@ import { completeStepAction, type CompleteState } from '../actions';
 
 const MESSAGES: Record<NonNullable<CompleteState>['error'], string> = {
   signed_out: 'Sign in to track your progress.',
-  not_found: 'This lesson no longer exists.',
-  not_open: 'This lesson is not open yet.',
+  not_found: 'This step no longer exists.',
+  not_open: 'This step is not open yet.',
 };
 
 type Props = { programSlug: string; stepId: string; done: boolean };

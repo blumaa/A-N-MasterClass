@@ -79,18 +79,13 @@ function mentionSpans(markup: string): MentionSpan[] {
   return spans;
 }
 
-/* The human-readable text shown in the field for a markup body. */
-export function getPlainText(markup: string): string {
-  let out = '';
-  let last = 0;
-  TOKEN.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = TOKEN.exec(markup)) !== null) {
-    out += markup.slice(last, m.index) + mentionDisplay(m[1]!);
-    last = m.index + m[0].length;
-  }
-  return out + markup.slice(last);
+/* The markup with every mention as plain `@name`, ids gone. `shown` picks the name to print. */
+export function plainMentions(markup: string, shown: (name: string) => string): string {
+  return markup.replace(TOKEN, (_, name: string) => mentionDisplay(shown(name)));
 }
+
+/* The human-readable text shown in the field for a markup body. */
+export const getPlainText = (markup: string): string => plainMentions(markup, (name) => name);
 
 /* Map a display index to the matching markup index. A position strictly inside
    a mention resolves by `mode`: 'start' snaps to the token's opening (a splice

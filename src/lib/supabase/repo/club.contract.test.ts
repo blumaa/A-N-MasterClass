@@ -1,11 +1,13 @@
 // Clubs Supabase repo against the linked project, as the service client (RLS: supabase/tests/510-clubs).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HUB_SLUG } from '@/config/platform';
-import { CLUB_NOT_OPEN } from '@/lib/data/errors';
+import { CLUB_IN_USE, CLUB_NOT_OPEN, CLUB_PAID } from '@/lib/data/errors';
 import type { Product } from '@/lib/data/types';
 import { createClubRepo, type ClubRepo } from './club';
+import { createCommerceRepo } from './commerce';
 import { createCommunityRepo, type CommunityRepo } from './community';
 import { createCoreRepo, type CoreRepo } from './core';
+import { createEventsRepo, type EventsRepo } from './events';
 import { createContractSpace, contractEnabled, type ContractSpace } from './testing/contractSpace';
 
 describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
@@ -13,6 +15,7 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
   let repo: ClubRepo;
   let core: CoreRepo;
   let community: CommunityRepo;
+  let meetups: EventsRepo;
   let hubId: string;
   let member: string;
   let club: Product;
@@ -25,6 +28,7 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     repo = createClubRepo(ctx);
     core = createCoreRepo(ctx);
     community = createCommunityRepo(ctx);
+    meetups = createEventsRepo(ctx);
     const hub = (await core.spaceBySlug(HUB_SLUG))!;
     hubId = (await core.products(hub.id)).find((p) => p.kind === 'community')!.id;
     member = await fx.newUser('member');
@@ -49,6 +53,57 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     await repo.leaveClub(club.id, member);
     await repo.leaveClub(club.id, member);
     expect(await repo.clubMembers(club.id)).toEqual([]);
+  });
+
+  it('email choices, sent emails, one reminder per person and date', async () => {
+    await repo.joinClub(club.id, member);
+    await repo.setClubEmails(club.id, member, { emailMessages: false });
+    expect(await repo.clubMembers(club.id)).toMatchObject([{ emailReminders: true, emailMessages: false }]);
+
+    const email = await repo.addClubEmail({ clubId: club.id, sentBy: member, subject: 'Hi', body: 'There' });
+    await repo.finishClubEmail(email.id, { sent: 1, failed: 0 });
+    expect(await repo.clubEmails(club.id)).toMatchObject([{ subject: 'Hi', sentBy: member, sent: 1, failed: 0 }]);
+    expect((await core.profilesByIds([member])).map((p) => p.id)).toEqual([member]);
+
+    const group = (await groupOf(club.id))!;
+    const startsAt = new Date(Date.now() + 86_400_000);
+    const meetup = await meetups.createMeetup({
+      communityId: hubId,
+      accessGroupId: group.id,
+      title: 'Chapter 1',
+      channelId: null,
+      description: '',
+      location: 'https://example.test/call',
+      repeat: null,
+      createdAt: new Date(),
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      timeZone: 'Europe/Berlin',
+    });
+    const date = { clubId: club.id, meetupId: meetup.id, occurrence: 0 };
+    expect(await repo.claimClubReminders(date, [member])).toEqual([member]);
+    expect(await repo.claimClubReminders(date, [member])).toEqual([]);
+  });
+
+  it('paid club (G44): bought, not joined; ends with access; not deleted while sold or held', async () => {
+    const commerce = createCommerceRepo({ db: async () => fx.admin, admin: () => fx.admin });
+    const paid = await core.createProduct({ spaceId: fx.spaceId, kind: 'club', slug: 'paid-club', title: 'Paid club' });
+    await core.updateProduct(paid.id, { status: 'published' });
+    const offer = await commerce.createOffer({ spaceId: fx.spaceId, slug: 'paid-club', title: 'Paid club', priceCents: 1000, currency: 'EUR' });
+    await commerce.setOfferItems(offer.id, [{ productId: paid.id, accessGroupId: null }]);
+    await commerce.updateOffer(offer.id, { status: 'published' });
+    await expect(repo.joinClub(paid.id, member)).rejects.toThrow(CLUB_PAID);
+    await expect(repo.deleteClub(paid.id)).rejects.toThrow(CLUB_IN_USE);
+
+    const grant = await core.createGrant({ productId: paid.id, profileId: member, source: 'manual' });
+    expect(await repo.clubMembers(paid.id)).toMatchObject([{ profileId: member, byGrant: true }]);
+    await commerce.setOfferItems(offer.id, []);
+    await expect(repo.deleteClub(paid.id)).rejects.toThrow(CLUB_IN_USE);
+    await core.revokeGrant(grant.id);
+    expect(await repo.clubMembers(paid.id)).toEqual([]);
+    expect(await repo.dropEndedClubMembers()).toBeGreaterThanOrEqual(1);
+    await repo.deleteClub(paid.id);
+    expect(await core.product(paid.id)).toBeNull();
   });
 
   it('delete takes the group; other product kinds stay', async () => {

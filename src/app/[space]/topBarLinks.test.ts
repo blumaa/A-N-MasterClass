@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLinks, headerLinks } from './topBarLinks';
+import { accountLinks, headerLinks, previewChoices } from './topBarLinks';
 
 const site = [
   { label: 'Blog', href: '/blog' },
@@ -24,6 +24,11 @@ describe('headerLinks', () => {
   it('keeps a Clubs link the site already has', () => {
     const own = [{ label: 'Our clubs', href: '/clubs' }];
     expect(headerLinks({ site: own, signedIn: true, studio: false, clubs: true }).map((l) => l.label)).toEqual(['Home', 'Our clubs', 'Community']);
+  });
+
+  it('Library after Clubs, for people of a space that has one (G39)', () => {
+    const labels = headerLinks({ site: [], signedIn: true, studio: false, clubs: true, library: true }).map((l) => l.label);
+    expect(labels).toEqual(['Home', 'Clubs', 'Library', 'Community']);
   });
 
   it('no community sections on a space (G31: the one community lives in Discover)', () => {
@@ -89,5 +94,17 @@ describe('accountLinks', () => {
       ['Moderation', '/moderation'],
       ['Settings', '/settings'],
     ]);
+  });
+});
+
+describe('previewChoices (G38)', () => {
+  it('offers the modes not on, and the way back during one', () => {
+    expect(previewChoices(undefined, false)).toEqual(['member', 'unpaid']);
+    expect(previewChoices('member', false)).toEqual(['unpaid', null]);
+    expect(previewChoices('unpaid', false)).toEqual(['member', null]);
+  });
+
+  it('nothing is sold on the hub: member only', () => {
+    expect(previewChoices(undefined, true)).toEqual(['member']);
   });
 });

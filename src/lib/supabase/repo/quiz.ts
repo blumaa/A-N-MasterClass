@@ -25,6 +25,7 @@ const toQuestion = (r: QuestionRow): QuizQuestion => ({
 
 export const toAttempt = (r: Row<'quiz_attempts'>): QuizAttempt => ({
   id: r.id,
+  programId: r.program_id,
   partId: r.part_id,
   profileId: r.profile_id,
   score: r.score,
@@ -73,17 +74,20 @@ export function createQuizRepo({ db }: RepoCtx): QuizRepo {
     async deleteQuizQuestion(id) {
       check(await (await db()).from('quiz_questions').delete().eq('id', id));
     },
-    async submitQuiz(partId, _profileId, optionIds) {
-      const row = unwrap(await (await db()).rpc('submit_quiz', { target_part: partId, picked: [...optionIds] }));
+    async submitQuiz(programId, partId, _profileId, optionIds) {
+      const row = unwrap(
+        await (await db()).rpc('submit_quiz', { target_program: programId, target_part: partId, picked: [...optionIds] }),
+      );
       return toAttempt(row);
     },
-    async quizAttempts(profileId, partIds) {
+    async quizAttempts(profileId, programId, partIds) {
       if (partIds.length === 0) return [];
       const rows = unwrap(
         await (await db())
           .from('quiz_attempts')
           .select('*')
           .eq('profile_id', profileId)
+          .eq('program_id', programId)
           .in('part_id', [...partIds])
           .order('created_at', { ascending: false }),
       );

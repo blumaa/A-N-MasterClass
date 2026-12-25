@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { clubBySlug, clubCards, clubMembership, myClubs, type MembershipCommand } from './member';
+import { clubBySlug, clubCards, clubMembership, myClubs } from './member';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
 let repo: FakeRepo;
 let clubId: string;
 
 const as = async (id: string | null, space = 'natasha') => (await resolveViewer(repo, space, id))!;
-const run = async (op: MembershipCommand['op'], who: string | null = SEED_IDS.student, space?: string) =>
+const run = async (op: 'join' | 'leave', who: string | null = SEED_IDS.student, space?: string) =>
   clubMembership(repo, repo, await as(who, space), { op, clubId });
 
 beforeEach(async () => {
@@ -50,6 +50,22 @@ describe('clubMembership', () => {
     const kim = await repo.createProfile('kim@example.test');
     await run('join', kim.id);
     expect((await repo.personProfile(kim.id))?.displayName).toBe('kim');
+  });
+
+  it('member picks which emails to get; kept to their own row', async () => {
+    await run('join');
+    const student = await as(SEED_IDS.student);
+    expect((await clubBySlug(repo, student, 'book-club'))?.emails).toEqual({ emailReminders: true, emailMessages: true });
+    expect(await clubMembership(repo, repo, student, { op: 'emails', clubId, emailReminders: false, emailMessages: true })).toEqual({ ok: true });
+    expect((await clubBySlug(repo, student, 'book-club'))?.emails).toEqual({ emailReminders: false, emailMessages: true });
+    expect((await clubBySlug(repo, await as(null), 'book-club'))?.emails).toBeNull();
+  });
+
+  it('a paid club is bought, not joined (G44)', async () => {
+    const offer = await repo.createOffer({ spaceId: SEED_IDS.natasha, slug: 'o', title: 'O', priceCents: 100, currency: 'EUR' });
+    await repo.setOfferItems(offer.id, [{ productId: clubId, accessGroupId: null }]);
+    await repo.updateOffer(offer.id, { status: 'published' });
+    expect(await run('join')).toEqual({ ok: false, error: 'invalid', message: 'This club is paid. Buy it to join.' });
   });
 
   it('refuses visitors, other spaces and drafts', async () => {

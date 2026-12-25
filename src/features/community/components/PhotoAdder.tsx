@@ -22,11 +22,13 @@ export function PhotoAdder({ action, postId, channelId, room }: Props) {
       <input type="hidden" name="op" value="addPostPhotos" />
       <input type="hidden" name="postId" value={postId} />
       <CommunityFiles key={round} kind="photo" target="channel" id={channelId} max={room} onChange={setFiles} />
-      <div>
-        <Button type="submit" variant="secondary" size="sm" loading={pending} disabled={files.ready === 0 || files.busy}>
-          Add photos
-        </Button>
-      </div>
+      {files.ready > 0 || files.busy ? (
+        <div>
+          <Button type="submit" size="sm" loading={pending} disabled={files.busy}>
+            Save photos
+          </Button>
+        </div>
+      ) : null}
       {state ? (
         <Text role="alert" tone="danger" variant="note">
           {state.message}

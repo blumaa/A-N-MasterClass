@@ -31,7 +31,7 @@ describe('ProgramCards', () => {
 
   it('spells out progress so it reads without the bar', () => {
     cards([item()]);
-    expect(screen.getByText('3 of 10 lessons · 30%')).toBeInTheDocument();
+    expect(screen.getByText('3 of 10 steps · 30%')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/programs/floorwork/st4');
   });
 

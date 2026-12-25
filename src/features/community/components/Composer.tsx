@@ -8,8 +8,8 @@ import { Button, Text } from '@mond-design-system/react';
 import type { ActionState, FormAction } from '@/components/ActionForm/ActionForm';
 import { MentionTextarea } from '@/components/mentions/MentionTextarea';
 import type { MentionOption } from '@/lib/mentions/markup';
-import styles from '@/components/ActionForm/ActionForm.module.css';
 import { CommunityFiles, type CommunityFilesProps, type FilesState } from './CommunityFiles';
+import styles from './community.module.css';
 
 export type ComposerFiles = Omit<CommunityFilesProps, 'onChange'>;
 
@@ -53,14 +53,14 @@ export function Composer({ action, fields, members, submit, label, placeholder, 
     else onType?.();
   };
   return (
-    <form {...form} className={styles.stacked}>
+    <form {...form} className={styles.composer}>
       {Object.entries(fields).map(([name, v]) => (
         <input key={name} type="hidden" name={name} value={v} />
       ))}
       <input type="hidden" name="body" value={value} />
       <MentionTextarea value={value} onChange={edit} onBlur={onStop} members={members} rows={rows} placeholder={placeholder} aria-label={label} />
-      {files ? <CommunityFiles key={round} {...files} onChange={setAttached} /> : null}
-      <div>
+      <div className={styles.tools}>
+        {files ? <CommunityFiles key={round} {...files} onChange={setAttached} /> : <span />}
         <Button type="submit" size="sm" loading={pending} disabled={empty || attached.busy}>
           {submit}
         </Button>

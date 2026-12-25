@@ -3,7 +3,7 @@
 import { HUB_SLUG } from '@/config/platform';
 import { fromPlainText } from '@/lib/doc/doc';
 import { DEFAULT_RULES } from '@/lib/scheduling/slots';
-import { ALL_GROUP_FEATURES, type Channel } from '../types';
+import { ALL_GROUP_FEATURES, type Channel, type Resource } from '../types';
 import { emptyDb, type Db } from './db';
 
 const DAY = 86_400_000;
@@ -27,8 +27,7 @@ export const SEED_IDS = {
   lounge: 'chan-lounge',
   members: 'group-members',
   coaching: 'prod-coaching',
-  podcast: 'prod-podcast',
-  downloads: 'prod-downloads',
+  patterns: 'prod-patterns',
 } as const;
 
 export function seedDb(now: Date = new Date()): Db {
@@ -36,9 +35,9 @@ export function seedDb(now: Date = new Date()): Db {
   const ids = SEED_IDS;
 
   db.spaces.push(
-    { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
-    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false },
+    { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   db.profiles.push(
     { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
@@ -110,65 +109,67 @@ export function seedDb(now: Date = new Date()): Db {
     },
   );
 
-  const mod = (id: string, title: string, position: number, extra: Partial<Db['modules'][number]> = {}) => ({
-    id,
+  // Content library of Alexander's space, then how Shibari 101 uses it.
+  const published = { spaceId: ids.alexander, description: null, status: 'published' as const };
+  db.lessons.push(
+    { ...published, id: 'lesson-welcome', title: 'Welcome' },
+    { ...published, id: 'lesson-basics', title: 'Basics' },
+    { ...published, id: 'lesson-week2', title: 'Week two' },
+    { ...published, id: 'lesson-live', title: 'Live session replay' },
+  );
+  const inProgram = (lessonId: string, position: number, extra: Partial<Db['programLessons'][number]> = {}) => ({
+    id: `place-${lessonId}`,
     programId: ids.program,
-    title,
-    description: null,
+    lessonId,
     position,
-    status: 'published' as const,
     unlockAfterStepId: null,
     unlockQuizPartId: null,
     releaseAfterDays: null,
     releaseAt: null,
     ...extra,
   });
-  db.modules.push(
-    mod('mod-welcome', 'Welcome', 0),
-    mod('mod-basics', 'Basics', 1, { unlockAfterStepId: 'step-safety' }),
-    mod('mod-week2', 'Week two', 2, { releaseAfterDays: 7 }),
-    mod('mod-live', 'Live session replay', 3, { releaseAt: new Date(now.getTime() + 30 * DAY) }),
+  db.programLessons.push(
+    inProgram('lesson-welcome', 0),
+    inProgram('lesson-basics', 1, { unlockAfterStepId: 'step-safety' }),
+    inProgram('lesson-week2', 2, { releaseAfterDays: 7 }),
+    inProgram('lesson-live', 3, { releaseAt: new Date(now.getTime() + 30 * DAY) }),
   );
 
-  const step = (id: string, moduleId: string, title: string, position: number) => ({
-    id,
-    moduleId,
-    title,
-    description: null,
-    position,
-    status: 'published' as const,
-  });
-  db.steps.push(
-    step('step-intro', 'mod-welcome', 'Introduction', 0),
-    step('step-safety', 'mod-welcome', 'Safety first', 1),
-    step('step-single-column', 'mod-basics', 'Single column tie', 0),
-    step('step-double-column', 'mod-basics', 'Double column tie', 1),
-    step('step-week2', 'mod-week2', 'Putting it together', 0),
-    step('step-replay', 'mod-live', 'Replay', 0),
-  );
+  const step = (id: string, lessonId: string, title: string, position: number) => {
+    db.steps.push({ ...published, id, title });
+    db.lessonSteps.push({ id: `place-${id}`, lessonId, stepId: id, position });
+  };
+  step('step-intro', 'lesson-welcome', 'Introduction', 0);
+  step('step-safety', 'lesson-welcome', 'Safety first', 1);
+  step('step-single-column', 'lesson-basics', 'Single column tie', 0);
+  step('step-double-column', 'lesson-basics', 'Double column tie', 1);
+  step('step-week2', 'lesson-week2', 'Putting it together', 0);
+  step('step-replay', 'lesson-live', 'Replay', 0);
 
-  const part = (id: string, stepId: string, position: number, extra: Partial<Db['parts'][number]>) => ({
-    id,
-    stepId,
-    kind: 'text' as const,
-    title: null,
-    position,
-    text: null,
-    vimeoId: null,
-    aspect: null,
-    filePath: null,
-    fileSize: null,
-    altText: null,
-    passPercent: null,
-    ...extra,
-  });
-  db.parts.push(
-    part('part-intro-video', 'step-intro', 0, { kind: 'video', title: 'Welcome', vimeoId: '76979871', aspect: 16 / 9 }),
-    part('part-intro-text', 'step-intro', 1, { text: fromPlainText('Welcome to Shibari 101. Watch the video, then tick Complete & Continue.') }),
-    part('part-safety-text', 'step-safety', 0, { text: fromPlainText('Always keep safety shears within reach.') }),
-    part('part-safety-pdf', 'step-safety', 1, { kind: 'download', title: 'Safety checklist (PDF)', filePath: 'shibari-101/safety.pdf', fileSize: 240_000 }),
-    part('part-single', 'step-single-column', 0, { text: fromPlainText('Single column tie walkthrough.') }),
-  );
+  // One resource and the block that shows it: part-x holds res-x.
+  const block = (name: string, stepId: string, position: number, resource: Pick<Resource, 'kind' | 'title'> & Partial<Resource>, title: string | null = null) => {
+    db.resources.push({
+      id: `res-${name}`,
+      spaceId: ids.alexander,
+      text: null,
+      url: null,
+      vimeoId: null,
+      aspect: null,
+      filePath: null,
+      fileSize: null,
+      altText: null,
+      tags: [],
+      inLibrary: false,
+      createdAt: now,
+      ...resource,
+    });
+    db.parts.push({ id: `part-${name}`, stepId, position, title, passPercent: null, resourceId: `res-${name}` });
+  };
+  block('intro-video', 'step-intro', 0, { kind: 'video', title: 'Welcome video', vimeoId: '76979871', aspect: 16 / 9, tags: ['welcome'] }, 'Welcome');
+  block('intro-text', 'step-intro', 1, { kind: 'text', title: 'Welcome text', text: fromPlainText('Welcome to Shibari 101. Watch the video, then tick Complete & Continue.'), tags: ['welcome'] });
+  block('safety-text', 'step-safety', 0, { kind: 'text', title: 'Safety rules', text: fromPlainText('Always keep safety shears within reach.'), tags: ['safety'] });
+  block('safety-pdf', 'step-safety', 1, { kind: 'document', title: 'Safety checklist (PDF)', filePath: 'shibari-101/safety.pdf', fileSize: 240_000, tags: ['safety'] });
+  block('single', 'step-single-column', 0, { kind: 'text', title: 'Single column tie walkthrough', text: fromPlainText('Single column tie walkthrough.') });
 
   db.grants.push({
     id: 'grant-student-101',
@@ -277,7 +278,7 @@ export function seedDb(now: Date = new Date()): Db {
   });
 
   seedCoaching(db, now);
-  seedMedia(db, now);
+  seedPatternPack(db, now);
   seedContacts(db, now);
   return db;
 }
@@ -353,61 +354,32 @@ function seedCoaching(db: Db, now: Date): void {
   });
 }
 
-/** Private podcast with two episodes (one scheduled) and a download pack, both held by the student. */
-function seedMedia(db: Db, now: Date): void {
-  const ids = SEED_IDS;
-  const product = (id: string, kind: 'podcast' | 'download', slug: string, title: string, subtitle: string, position: number) => ({
+/** A second, still empty program, held by the student. */
+function seedPatternPack(db: Db, now: Date): void {
+  const { alexander: spaceId, patterns: id, student: profileId } = SEED_IDS;
+  db.products.push({
     id,
-    spaceId: ids.alexander,
-    kind,
-    slug,
-    title,
-    subtitle,
-    status: 'published' as const,
-    position,
+    spaceId,
+    kind: 'program',
+    slug: 'pattern-pack',
+    title: 'Pattern Pack',
+    subtitle: 'Printable tie diagrams',
+    status: 'published',
+    position: 4,
     themeOverride: null,
     certificates: false,
     coverPath: null,
   });
-  db.products.push(
-    product(ids.podcast, 'podcast', 'rope-talk', 'Rope Talk', 'Members-only podcast', 3),
-    product(ids.downloads, 'download', 'pattern-pack', 'Pattern Pack', 'Printable tie diagrams', 4),
-  );
-  db.podcasts.push({ productId: ids.podcast, author: 'Alexander', explicit: false, order: 'episodic' });
-  const ep = (id: string, title: string, publishAt: Date, createdAt: Date) => ({
-    id,
-    productId: ids.podcast,
-    title,
-    type: 'full' as const,
-    season: 1,
-    showNotes: '',
-    audioPath: `rope-talk/${id}.mp3`,
-    audioBytes: 24_000_000,
-    durationS: 1500,
-    explicit: false,
-    publishAt,
-    createdAt,
+  db.grants.push({
+    id: `grant-student-${id}`,
+    productId: id,
+    profileId,
+    source: 'manual',
+    status: 'active',
+    grantedAt: new Date(now.getTime() - 2 * DAY),
+    expiresAt: null,
+    orderId: null,
+    subscriptionId: null,
+    accessGroupId: null,
   });
-  db.episodes.push(
-    ep('ep-welcome', 'Welcome to Rope Talk', new Date(now.getTime() - 7 * DAY), new Date(now.getTime() - 8 * DAY)),
-    ep('ep-tension', 'Tension and timing', new Date(now.getTime() + 7 * DAY), new Date(now.getTime() - DAY)),
-  );
-  db.productFiles.push(
-    { id: 'file-single-column', productId: ids.downloads, title: 'Single column tie', filePath: 'pattern-pack/single-column.pdf', sizeBytes: 1_200_000, createdAt: new Date(now.getTime() - 3 * DAY) },
-    { id: 'file-hip-harness', productId: ids.downloads, title: 'Hip harness', filePath: 'pattern-pack/hip-harness.pdf', sizeBytes: 2_400_000, createdAt: new Date(now.getTime() - 2 * DAY) },
-  );
-  for (const productId of [ids.podcast, ids.downloads]) {
-    db.grants.push({
-      id: `grant-student-${productId}`,
-      productId,
-      profileId: ids.student,
-      source: 'manual',
-      status: 'active',
-      grantedAt: new Date(now.getTime() - 2 * DAY),
-      expiresAt: null,
-      orderId: null,
-      subscriptionId: null,
-      accessGroupId: null,
-    });
-  }
 }

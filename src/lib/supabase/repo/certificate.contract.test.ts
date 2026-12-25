@@ -6,12 +6,16 @@ import { supabasePublic } from '@/config/supabase';
 import type { Database } from '@/lib/db/database.types';
 import { CERTIFICATE_NEEDS_NAME, CERTIFICATE_NOT_EARNED, CERTIFICATES_OFF, CERTIFICATES_PROGRAM_ONLY } from '@/lib/data/errors';
 import { createCertificateRepo, type CertificateRepo } from './certificate';
+import type { ContentRepo } from '@/lib/data/contentRepo';
+import { createContentRepo } from './content';
 import { createCoreRepo, type CoreRepo } from './core';
+import { publishedStep } from './testing/publishedStep';
 import { contractEnabled, createContractSpace, type ContractSpace } from './testing/contractSpace';
 
 describe.skipIf(!contractEnabled)('certificate repo (Supabase contract)', () => {
   let fx: ContractSpace;
   let core: CoreRepo;
+  let content: ContentRepo;
   let member: CertificateRepo;
   let student: string;
   let program: string;
@@ -19,14 +23,13 @@ describe.skipIf(!contractEnabled)('certificate repo (Supabase contract)', () => 
 
   beforeAll(async () => {
     fx = await createContractSpace('cert');
-    core = createCoreRepo({ db: async () => fx.admin, admin: () => fx.admin });
+    const ctx = { db: async () => fx.admin, admin: () => fx.admin };
+    core = createCoreRepo(ctx);
     const prog = await core.createProduct({ spaceId: fx.spaceId, kind: 'program', slug: 'cert', title: 'C' });
     program = prog.id;
     await core.updateProduct(program, { status: 'published' });
-    const mod = await core.createModule({ programId: program, title: 'M' });
-    await core.updateModule(mod.id, { status: 'published' });
-    step = (await core.createStep({ moduleId: mod.id, title: 'S' })).id;
-    await core.updateStep(step, { status: 'published' });
+    content = createContentRepo(ctx);
+    step = await publishedStep(content, fx.spaceId, program);
     student = await fx.newUser('student');
     await core.createGrant({ productId: program, profileId: student, source: 'manual' });
     const client = await fx.signIn('student', student);
@@ -47,7 +50,7 @@ describe.skipIf(!contractEnabled)('certificate repo (Supabase contract)', () => 
     await expect(member.issueCertificate(program, student)).rejects.toThrow(CERTIFICATES_OFF);
     expect((await core.updateProduct(program, { certificates: true })).certificates).toBe(true);
     await expect(member.issueCertificate(program, student)).rejects.toThrow(CERTIFICATE_NOT_EARNED);
-    await core.setStepComplete(student, step, true);
+    await content.setStepComplete(student, program, step, true);
     const cert = await member.issueCertificate(program, student);
     expect(cert).toMatchObject({ programId: program, profileId: student });
     expect(cert.issuedAt).toBeInstanceOf(Date);

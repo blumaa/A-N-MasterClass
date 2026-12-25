@@ -29,6 +29,22 @@ describe('ActionForm', () => {
     await vi.waitFor(() => expect(title).toHaveValue(''));
   });
 
+  it('calls onDone after a success only', async () => {
+    const onDone = vi.fn();
+    const action = vi.fn(async (_prev: unknown, form: FormData) => (form.get('title') === 'bad' ? { message: 'Bad title' } : null));
+    render(
+      <ActionForm action={action} fields={{}} submit="Add" onDone={onDone}>
+        <input name="title" aria-label="Title" defaultValue="bad" />
+      </ActionForm>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await screen.findByRole('alert');
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'good' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  });
+
   it('shows a returned success message as a toast', async () => {
     const action = vi.fn(async () => ({ message: 'Thanks', ok: true as const }));
     render(<ActionForm action={action} fields={{}} submit="Send" />);

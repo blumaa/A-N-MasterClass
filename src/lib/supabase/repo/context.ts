@@ -41,6 +41,11 @@ export function check({ error }: { error: PgError | null }): void {
   if (error) throw toDataError(error);
 }
 
+/** Ids travel in the URL of a filter: lists of any length go in pieces. */
+export function chunked<T>(items: T[], size = 100): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+}
+
 export const toDate = (v: string): Date => new Date(v);
 export const toDateOrNull = (v: string | null): Date | null => (v === null ? null : new Date(v));
 export const isoOrNull = (v: Date | null | undefined): string | null | undefined =>
@@ -49,7 +54,7 @@ export const isoOrNull = (v: Date | null | undefined): string | null | undefined
 /** Next position among siblings: max + 1, 0 when none (same as the fake repo). */
 export async function nextPosition(
   db: Db,
-  table: 'products' | 'modules' | 'steps' | 'parts' | 'channels' | 'post_photos',
+  table: 'products' | 'program_lessons' | 'lesson_steps' | 'parts' | 'channels' | 'post_photos',
   column: string,
   value: string,
 ): Promise<number> {

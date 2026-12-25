@@ -43,7 +43,8 @@ describe('CommentThread', () => {
     expect(screen.queryByLabelText('Write a reply')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Reply to Robin' })).toBeNull();
     expect(screen.getByText('Replies are closed.')).toBeInTheDocument();
-    expect(screen.getByText('Report')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More for this reply by Robin' }));
+    expect(screen.getByRole('menuitem', { name: 'Report' })).toBeInTheDocument();
   });
 
   it('post gets replies, lesson gets comments', () => {

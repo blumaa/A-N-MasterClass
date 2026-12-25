@@ -1,13 +1,16 @@
-// Super admin's view-as form: "View as member" while viewing as admin, "Switch back" while as member.
+// One button of the staff preview (G38): start a preview, or switch back (`to` null).
 import { SubmitButton } from '@/components/SubmitButton/SubmitButton';
-import { viewAsMemberAction } from '@/features/auth/viewAsActions';
+import { viewAsAction } from '@/features/auth/viewAsActions';
+import type { ViewAs } from '@/lib/auth/viewAsMode';
 
-export function ViewAsSwitch({ asMember }: { asMember: boolean }) {
+const LABELS: Record<ViewAs, string> = { member: 'Use as member', unpaid: 'See as someone who hasn’t paid' };
+
+export function ViewAsSwitch({ to }: { to: ViewAs | null }) {
   return (
-    <form action={viewAsMemberAction}>
-      <input type="hidden" name="on" value={asMember ? '0' : '1'} />
+    <form action={viewAsAction}>
+      <input type="hidden" name="mode" value={to ?? ''} />
       <SubmitButton variant="ghost" size="sm">
-        {asMember ? 'Switch back' : 'View as member'}
+        {to ? LABELS[to] : 'Switch back'}
       </SubmitButton>
     </form>
   );

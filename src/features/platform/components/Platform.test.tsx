@@ -20,7 +20,7 @@ const actions = vi.hoisted(() => ({
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-const SPACE = { id: 's1', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true } as const;
+const SPACE = { id: 's1', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false } as const;
 const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: false, isCreator: true });
 const NEEDS_LINK = { kind: 'needs_link' } as const;
 

@@ -34,3 +34,5 @@
   align-items: flex-end;
   gap: var(--mds-space-3, 0.75rem);
 }
+
+/* Library search: fields share the row, wrap on a phone, button on the field line. */

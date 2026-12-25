@@ -1,0 +1,17 @@
+/* Date beside its times; phones put the date on its own line. */
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--mds-space-3);
+  align-items: start;
+}
+
+@media (max-width: 40rem) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .row > :first-child {
+    grid-column: 1 / -1;
+  }
+}

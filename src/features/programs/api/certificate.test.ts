@@ -27,7 +27,7 @@ const pdfDicts = (doc: PDFDocument) =>
 
 const as = async (profileId: string | null): Promise<Viewer> => (await resolveViewer(repo, 'alexander', profileId))!;
 const finish = async () => {
-  for (const s of ALL_STEPS) await repo.setStepComplete(SEED_IDS.student, s, true);
+  for (const s of ALL_STEPS) await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, s, true);
 };
 
 describe('programCertificate (G26)', () => {
@@ -35,7 +35,7 @@ describe('programCertificate (G26)', () => {
     await finish();
     expect(await programCertificate(repo, await as(SEED_IDS.student), 'shibari-101', NOW, NO_LOGO)).toBeNull();
     await repo.updateProduct(SEED_IDS.program, { certificates: true });
-    await repo.setStepComplete(SEED_IDS.student, 'step-replay', false);
+    await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, 'step-replay', false);
     expect(await programCertificate(repo, await as(SEED_IDS.student), 'shibari-101', NOW, NO_LOGO)).toBeNull();
   });
 

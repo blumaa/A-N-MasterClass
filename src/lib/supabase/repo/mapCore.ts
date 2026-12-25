@@ -1,12 +1,9 @@
 // Row (snake_case, ISO strings, jsonb) -> domain type (camelCase, Date). Core tables only.
 // jsonb shapes are guarded by SQL checks (is_brand_colors), so the casts below trust the DB.
-import { docOf } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
 import type {
   Grant,
   Member,
-  Module,
-  Part,
   PersonProfile,
   Product,
   Profile,
@@ -14,7 +11,6 @@ import type {
   SpaceDomain,
   SpaceBranding,
   SpaceProfile,
-  Step,
 } from '@/lib/data/types';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import { toDate, toDateOrNull, type Row } from './context';
@@ -26,6 +22,7 @@ export const toSpace = (r: Row<'spaces'>): Space => ({
   status: r.status as Space['status'],
   locale: r.locale,
   isTest: r.is_test,
+  libraryOn: r.library_on,
 });
 
 export const toSpaceDomain = (r: Row<'space_domains'>): SpaceDomain => ({
@@ -81,44 +78,6 @@ export const toProduct = (r: Row<'products'>): Product => ({
   themeOverride: r.theme_override as BrandColors | null,
   certificates: r.certificates,
   coverPath: r.cover_path,
-});
-
-export const toModule = (r: Row<'modules'>): Module => ({
-  id: r.id,
-  programId: r.program_id,
-  title: r.title,
-  description: r.description,
-  position: r.position,
-  status: r.status as Module['status'],
-  unlockAfterStepId: r.unlock_after_step_id,
-  unlockQuizPartId: r.unlock_quiz_part_id,
-  releaseAfterDays: r.release_after_days,
-  releaseAt: toDateOrNull(r.release_at),
-});
-
-export const toStep = (r: Row<'steps'>): Step => ({
-  id: r.id,
-  moduleId: r.module_id,
-  title: r.title,
-  description: r.description,
-  position: r.position,
-  status: r.status as Step['status'],
-});
-
-/** Part.text lives in parts.body as a TipTap document (older rows: a plain string). */
-export const toPart = (r: Row<'parts'>): Part => ({
-  id: r.id,
-  stepId: r.step_id,
-  kind: r.kind as Part['kind'],
-  title: r.title,
-  position: r.position,
-  text: docOf(r.body),
-  vimeoId: r.vimeo_id,
-  aspect: r.aspect,
-  filePath: r.file_path,
-  fileSize: r.file_size,
-  altText: r.alt_text,
-  passPercent: r.pass_percent,
 });
 
 export const toGrant = (r: Row<'grants'>): Grant => ({

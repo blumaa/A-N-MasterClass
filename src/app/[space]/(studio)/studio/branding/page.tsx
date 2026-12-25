@@ -1,4 +1,4 @@
-// Studio > Branding: colours, fonts, header, logo, icon (G15: branding.manage; site title: settings.manage).
+// Studio > Space page > Look: colours, fonts, header, logo, icon (G15: branding.manage; site title: settings.manage).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack, Text } from '@/components/ui/mds';
@@ -11,8 +11,9 @@ import { viewerCan } from '@/lib/auth/viewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { DEFAULT_BRAND } from '@/tokens/resolveBrand';
+import { SectionHead } from '../SectionHead';
 
-export const metadata: Metadata = { title: 'Branding' };
+export const metadata: Metadata = { title: 'Look' };
 
 export default async function StudioBrandingPage({ params }: PageProps<'/[space]/studio/branding'>) {
   const viewer = await currentViewer((await params).space);
@@ -21,9 +22,7 @@ export default async function StudioBrandingPage({ params }: PageProps<'/[space]
   const marks = await spaceMarks(getRepo(), viewer.space.id);
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Branding
-      </Heading>
+      <SectionHead section="Space page" role={viewer.role} />
       <Text tone="secondary">Seven colours drive every surface. Text must stay readable, so hard-to-read combinations cannot be saved.</Text>
       <BrandingEditor
         action={saveBrandingAction}

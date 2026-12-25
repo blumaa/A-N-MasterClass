@@ -107,15 +107,14 @@ describe('discover catalog', () => {
     ]);
   });
 
-  it('tabs in order Programs, Coaching; empty tabs, community (free, G29) and other kinds left out', async () => {
+  it('tabs in order Programs, Coaching; empty tabs, community left out (free, G29)', async () => {
     repo.db.products.push(
       product('chat', 'community'),
       product('lessons', 'coaching'),
-      product('tabs', 'download'),
       product('nooffer', 'program'),
       product('hidden', 'program', { status: 'draft' }),
     );
-    offer('all', 1000, ['chat', 'lessons', 'tabs', 'hidden']);
+    offer('all', 1000, ['chat', 'lessons', 'hidden']);
 
     expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.items.map((i) => i.id)])).toEqual([
       ['coaching', ['lessons']],
@@ -145,11 +144,23 @@ describe('discover catalog', () => {
 
   it('Clubs tab (G32): published clubs, free without an offer', async () => {
     repo.db.products.push(product('book', 'club'), product('soon', 'club', { status: 'draft' }));
-    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW });
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW, emailReminders: true, emailMessages: true, byGrant: false });
 
     const [tab] = (await catalog('p1'))[0]?.tabs ?? [];
     expect(tab?.kind).toBe('club');
     expect(tab?.items.map((i) => [i.id, i.price, i.owned, i.buyHref])).toEqual([['book', 'Free', true, '/open/fiddle?next=%2Fclub%2Fbook']]);
+  });
+
+  it('a club in a published offer has its price; who left while still paying joins again (G44)', async () => {
+    repo.db.products.push(product('book', 'club'));
+    offer('book', 1000, ['book']);
+    const club = async (who: string | null) => (await catalog(who))[0]?.tabs[0]?.items.map((i) => [i.price, i.owned, i.buyHref]);
+
+    expect(await club('p1')).toEqual([['€10.00', false, '/open/fiddle?next=%2Fcheckout%2Fbook']]);
+    grant('book', 'p1');
+    expect(await club('p1')).toEqual([['Free', false, '/open/fiddle?next=%2Fclub%2Fbook']]);
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW, emailReminders: true, emailMessages: true, byGrant: true });
+    expect((await club('p1'))?.[0]?.[1]).toBe(true);
   });
 });
 

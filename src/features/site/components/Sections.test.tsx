@@ -46,7 +46,7 @@ describe('Sections', () => {
     render(
       <Sections
         sections={[section('curriculum', { heading: '', programSlug: 'shibari-101' })]}
-        refs={{ ...NO_REFS, curricula: { 'shibari-101': { title: 'Shibari 101', modules: [{ title: 'Welcome', steps: ['Intro', 'Safety'] }] } } }}
+        refs={{ ...NO_REFS, curricula: { 'shibari-101': { title: 'Shibari 101', lessons: [{ title: 'Welcome', steps: ['Intro', 'Safety'] }] } } }}
       />,
     );
     expect(screen.getByRole('heading', { name: 'Shibari 101' })).toBeInTheDocument();

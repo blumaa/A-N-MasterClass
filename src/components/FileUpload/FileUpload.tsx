@@ -13,7 +13,6 @@ import styles from './FileUpload.module.css';
 export type StoredFile = { path: string; bytes: number };
 
 export type FileUploadProps = {
-  productId: string;
   kind: UploadKind;
   label: string;
   /** Hidden input names the form command reads. */
@@ -42,13 +41,13 @@ function hint(kind: UploadKind): string {
   return types ? `${types}. ${size}` : size;
 }
 
-export function FileUpload({ productId, kind, label, pathName, sizeName, current }: FileUploadProps) {
+export function FileUpload({ kind, label, pathName, sizeName, current }: FileUploadProps) {
   const [upload, setUpload] = useState<Upload | null>(null);
 
   async function send(file: File) {
     const update = (next: Partial<Upload>) => setUpload((u) => (u?.file === file ? { ...u, ...next } : u));
     setUpload({ file, status: 'uploading', percent: 0 });
-    const ticket = await requestUploadAction({ productId, kind, fileName: file.name, sizeBytes: file.size });
+    const ticket = await requestUploadAction({ kind, fileName: file.name, sizeBytes: file.size });
     if (!ticket.ok) return update({ status: 'error', error: ticket.message });
     try {
       await putFile(ticket.uploadUrl, file, (percent) => update({ percent }));

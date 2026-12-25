@@ -27,8 +27,8 @@ export function ProgramCards({ items, imageSrc, headingLevel = 2, subtitle, link
         kind="Program"
         headingLevel={headingLevel}
       >
-        <ProgressBar value={pct} label={`${program.title} progress`} valueText={`${completed} of ${total} lessons complete`} />
-        <Text variant="note" tone="muted">{`${completed} of ${total} lessons · ${pct}%`}</Text>
+        <ProgressBar value={pct} label={`${program.title} progress`} valueText={`${completed} of ${total} steps complete`} />
+        <Text variant="note" tone="muted">{`${completed} of ${total} steps · ${pct}%`}</Text>
         <div>
           <ButtonLink href={linkTo(continueStepId ? stepHref(program.slug, continueStepId) : programHref(program.slug))}>
             {completed > 0 ? 'Continue' : 'Start'}

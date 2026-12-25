@@ -270,7 +270,7 @@
   margin-inline: auto;
 }
 
-.modules {
+.lessons {
   display: flex;
   flex-direction: column;
   gap: var(--mds-space-3, 0.75rem);
@@ -280,7 +280,7 @@
   counter-reset: module;
 }
 
-.module {
+.lesson {
   padding: var(--mds-space-4, 1rem) var(--mds-space-5, 1.25rem);
   border: 1px solid var(--mds-border-subtle);
   border-radius: var(--mds-radius-card);

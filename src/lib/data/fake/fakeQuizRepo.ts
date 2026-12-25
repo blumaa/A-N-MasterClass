@@ -6,6 +6,7 @@ import { ConstraintError, QUIZ_EMPTY, QUIZ_OPTION_LABEL, QUIZ_PROMPT, QUIZ_QUEST
 import type { Repo } from '../repo';
 import type { QuizAttempt, QuizQuestion } from '../types';
 import type { Db } from './db';
+import { byPosition } from './rows';
 
 type QuizRepo = Pick<
   Repo,
@@ -17,15 +18,14 @@ export type FakeQuizOption = { id: string; questionId: string; label: string; po
 
 const PROMPT_MAX = 1000;
 const LABEL_MAX = 500;
-const byPosition = <T extends { position: number }>(rows: T[]): T[] => rows.toSorted((a, b) => a.position - b.position);
 
-/** Cascade: drop quiz rows of these parts and clear module locks on them (SQL: FKs). */
+/** Cascade: drop quiz rows of these parts and clear lesson locks on them (SQL: FKs). */
 export function removeQuizParts(db: Db, partIds: ReadonlySet<string>): void {
   const questions = new Set(db.quizQuestions.filter((q) => partIds.has(q.partId)).map((q) => q.id));
   db.quizOptions = db.quizOptions.filter((o) => !questions.has(o.questionId));
   db.quizQuestions = db.quizQuestions.filter((q) => !questions.has(q.id));
   db.quizAttempts = db.quizAttempts.filter((a) => !partIds.has(a.partId));
-  for (const m of db.modules) {
+  for (const m of db.programLessons) {
     if (m.unlockQuizPartId && partIds.has(m.unlockQuizPartId)) m.unlockQuizPartId = null;
   }
 }
@@ -56,7 +56,7 @@ export function createFakeQuizRepo(db: Db, id: (prefix: string) => string): Quiz
     },
     async saveQuizQuestion({ partId, questionId, prompt, options }) {
       if (options.length < 2 || !options.some((o) => o.correct)) throw new ConstraintError(QUIZ_QUESTION_OPTIONS);
-      if (db.parts.find((p) => p.id === partId)?.kind !== 'quiz') throw new Error('quiz not found');
+      if (db.parts.find((p) => p.id === partId)?.resourceId !== null) throw new Error('quiz not found');
       if (!prompt.trim() || prompt.length > PROMPT_MAX) throw new ConstraintError(QUIZ_PROMPT);
       if (options.some((o) => !o.label.trim() || o.label.length > LABEL_MAX)) throw new ConstraintError(QUIZ_OPTION_LABEL);
       const multiple = options.filter((o) => o.correct).length > 1;
@@ -80,9 +80,9 @@ export function createFakeQuizRepo(db: Db, id: (prefix: string) => string): Quiz
       db.quizOptions = db.quizOptions.filter((o) => o.questionId !== qid);
       db.quizQuestions = db.quizQuestions.filter((q) => q.id !== qid);
     },
-    async submitQuiz(partId, profileId, optionIds) {
+    async submitQuiz(programId, partId, profileId, optionIds) {
       const part = db.parts.find((p) => p.id === partId);
-      if (part?.kind !== 'quiz') throw new Error('quiz not open');
+      if (part?.resourceId !== null) throw new Error('quiz not open');
       const questions = db.quizQuestions.filter((q) => q.partId === partId).toSorted((a, b) => a.position - b.position);
       if (questions.length === 0) throw new ConstraintError(QUIZ_EMPTY);
       const graded = questions.map((q) => {
@@ -91,6 +91,7 @@ export function createFakeQuizRepo(db: Db, id: (prefix: string) => string): Quiz
       });
       const row: QuizAttempt = {
         id: id('attempt'),
+        programId,
         partId,
         profileId,
         ...gradeQuiz(graded, optionIds, part.passPercent),
@@ -99,10 +100,10 @@ export function createFakeQuizRepo(db: Db, id: (prefix: string) => string): Quiz
       db.quizAttempts.push(row);
       return row;
     },
-    async quizAttempts(profileId, partIds) {
+    async quizAttempts(profileId, programId, partIds) {
       const parts = new Set(partIds);
       return db.quizAttempts
-        .filter((a) => a.profileId === profileId && parts.has(a.partId))
+        .filter((a) => a.profileId === profileId && a.programId === programId && parts.has(a.partId))
         .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     },
   };

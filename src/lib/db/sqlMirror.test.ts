@@ -11,8 +11,7 @@ import {
   CHANNEL_PRIVACIES,
   COMMENT_TARGETS,
   DEFAULT_POINT_VALUES,
-  EPISODE_MAX_BYTES,
-  EPISODE_TYPES,
+  AUDIO_MAX_BYTES,
   LEADERBOARD_VISIBILITIES,
   NOTIFICATION_TYPES,
   BILLING_INTERVALS,
@@ -25,7 +24,6 @@ import {
   ORDER_STATUSES,
   PAGE_KINDS,
   PAYMENT_ENVS,
-  PODCAST_ORDERS,
   POST_STATUSES,
   POINT_REASONS,
   POINT_VALUE_MAX,
@@ -33,8 +31,8 @@ import {
   REPEAT_EVERY_MAX,
   REPEAT_FREQS,
   REPORT_STATUSES,
-  PART_ALT_MAX,
 } from '@/lib/data/types';
+import { ALT_TEXT_MAX, RESOURCE_KINDS, RESOURCE_TAGS_MAX, RESOURCE_TITLE_MAX, RESOURCE_URL_MAX } from '@/lib/data/contentTypes';
 import { FONT_IDS } from '@/lib/fonts/catalog';
 import { SECTION_KINDS } from '@/lib/site/sections';
 import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, POST_PHOTOS_MAX } from '@/lib/storage/communityFiles';
@@ -241,18 +239,9 @@ describe('SQL mirrors: community', () => {
   });
 });
 
-describe('SQL mirrors: podcasts', () => {
-  it('podcast_settings order check equals PODCAST_ORDERS', () => {
-    expect(list(/podcast_settings_order check \(episode_order in \(([^)]+)\)\)/)).toEqual([...PODCAST_ORDERS]);
-  });
-
-  it('episodes type check equals EPISODE_TYPES', () => {
-    expect(list(/episodes_type check \(type in \(([^)]+)\)\)/)).toEqual([...EPISODE_TYPES]);
-  });
-
-  it('episode size limit and bucket limit equal EPISODE_MAX_BYTES', () => {
-    expect(sql).toContain(`check (audio_bytes between 1 and ${EPISODE_MAX_BYTES})`);
-    expect(sql).toContain(`('resources', 'resources', false, ${EPISODE_MAX_BYTES})`);
+describe('SQL mirrors: content library files', () => {
+  it('bucket limit equals AUDIO_MAX_BYTES', () => {
+    expect(sql).toContain(`('resources', 'resources', false, ${AUDIO_MAX_BYTES})`);
   });
 
   it('community bucket limit and types equal COMMUNITY_MAX_BYTES and ATTACHMENT_TYPES', () => {
@@ -279,12 +268,19 @@ describe('SQL mirrors: meetups', () => {
 
 describe('SQL mirrors: Vimeo refs and lesson images', () => {
   const pattern = VIMEO_REF.source.replaceAll('\\/', '/');
-  it.each(['parts_vimeo_ref', 'meetups_replay', 'meetup_occurrences_replay'])('%s check equals VIMEO_REF', (name) => {
+  it.each(['resources_vimeo_ref', 'meetups_replay', 'meetup_occurrences_replay'])('%s check equals VIMEO_REF', (name) => {
     const checks = [...sql.matchAll(new RegExp(`${name} check \\(\\w+ ~ '([^']+)'\\)`, 'g'))];
     expect(checks.at(-1)?.[1]).toBe(pattern);
   });
 
-  it('parts alt_text length equals PART_ALT_MAX', () => {
-    expect(sql).toContain(`char_length(alt_text) <= ${PART_ALT_MAX}`);
+  it('resources limits equal contentTypes', () => {
+    expect(sql).toContain(`resources_alt_text check (char_length(alt_text) <= ${ALT_TEXT_MAX})`);
+    expect(sql).toContain(`char_length(title) <= ${RESOURCE_TITLE_MAX}`);
+    expect(sql).toContain(`char_length(url) <= ${RESOURCE_URL_MAX}`);
+    expect(sql).toContain(`cardinality(tags) <= ${RESOURCE_TAGS_MAX}`);
+  });
+
+  it('resources_kind check equals RESOURCE_KINDS', () => {
+    expect(list(/resources_kind check \(kind in \(([^)]+)\)\)/)?.toSorted()).toEqual([...RESOURCE_KINDS].toSorted());
   });
 });

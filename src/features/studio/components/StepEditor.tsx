@@ -1,69 +1,34 @@
-// Studio > Lesson: title, description, status, content blocks.
-import { Field, Heading, Input, Stack, Textarea } from '@/components/ui/mds';
-import { BackLink, ButtonLink } from '@/components/ui/links';
-import { ChoiceSelect } from '@/components/fields/fields';
-import { ADDABLE_PART_KINDS, PART_KIND_LABELS } from '../partKinds';
-import type { CurriculumStep, EditorQuestion } from '../api/curriculum';
-import { studioProgramHref } from '../paths';
-import { CommandForm } from './CommandForm';
+// Studio > Step: details, content blocks, add, where it is used. Same editor inside a program and in the library.
+import { Heading, Stack, Text } from '@/components/ui/mds';
+import type { LibraryStep } from '../api/library';
+import { AddToStep } from './AddToStep';
+import { ContentActions } from './ContentActions';
+import { DetailsForm } from './DetailsForm';
 import { PartEditor } from './PartEditor';
-import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
+import { SharedNote } from './SharedNote';
 
-type Props = {
-  programId: string;
-  programSlug: string;
-  step: CurriculumStep;
-  previewHref: string;
-  /** Member route of a part's file (image preview). */
-  partFileHref: (partId: string) => string;
-  quizzes: Record<string, EditorQuestion[]>;
-};
-
-export function StepEditor({ programId, programSlug, step, previewHref, partFileHref, quizzes }: Props) {
-  const back = studioProgramHref(programSlug);
+export function StepEditor({ data }: { data: LibraryStep }) {
+  const { step, parts, places, quizzes, resources, resourceUses } = data;
   return (
     <Stack gap="loose">
-      <div>
-        <BackLink href={back}>curriculum</BackLink>{' '}
-        <ButtonLink href={previewHref} variant="secondary">
-          Preview as student
-        </ButtonLink>
-      </div>
-      <CommandForm fields={{ op: 'updateStep', stepId: step.id }} submit="Save lesson">
-        <Field label="Title">
-          <Input name="title" defaultValue={step.title} required />
-        </Field>
-        <Field label="Description">
-          <Textarea name="description" rows={3} defaultValue={step.description ?? ''} />
-        </Field>
-        <StatusSelect value={step.status} />
-      </CommandForm>
-
+      <SharedNote uses={places.length} holder="lesson" />
+      <DetailsForm item={step} fields={{ op: 'updateStep', stepId: step.id }} submit="Save step" />
       <Heading level={2} variant="title">
         Content
       </Heading>
-      {step.parts.map((part, i) => (
+      {parts.length === 0 ? <Text tone="muted">Nothing in this step yet.</Text> : null}
+      {parts.map((part, i) => (
         <PartEditor
           key={part.id}
-          programId={programId}
-          fileHref={partFileHref(part.id)}
           part={part}
           first={i === 0}
-          last={i === step.parts.length - 1}
+          last={i === parts.length - 1}
           questions={quizzes[part.id]}
+          uses={part.resource ? resourceUses[part.resource.id] : 0}
         />
       ))}
-      <CommandForm inline fields={{ op: 'createPart', stepId: step.id }} submit="Add block" variant="primary">
-        <ChoiceSelect name="kind" label="Block type" value="text" options={ADDABLE_PART_KINDS} labels={PART_KIND_LABELS} />
-      </CommandForm>
-
-      <CommandForm
-        inline
-        variant="danger"
-        fields={{ op: 'deleteStep', stepId: step.id, redirectTo: back }}
-        submit="Delete lesson"
-        confirm={{ title: `Delete "${step.title}"?`, description: 'Student progress on this lesson is deleted too.' }}
-      />
+      <AddToStep stepId={step.id} resources={resources} />
+      <ContentActions type="steps" id={step.id} title={step.title} places={places} />
     </Stack>
   );
 }

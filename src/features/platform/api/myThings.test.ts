@@ -25,7 +25,7 @@ describe('myThings', () => {
     await club('published');
     const { spaces, products } = await mine(SEED_IDS.student);
     expect(spaces.map((s) => s.space.name)).toEqual(['Alexander', 'Natasha']);
-    expect(products.program.map((p) => p.product.title)).toEqual(['Shibari 101']);
+    expect(products.program.map((p) => p.product.title)).toEqual(['Shibari 101', 'Pattern Pack']);
     expect(products.coaching.map((p) => p.product.title)).toEqual(['Private Coaching']);
     expect(products.club).toMatchObject([{ product: { title: 'Book club' }, space: { slug: 'natasha' } }]);
   });

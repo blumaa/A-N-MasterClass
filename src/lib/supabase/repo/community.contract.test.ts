@@ -8,6 +8,7 @@ import type { NewChannel } from '@/lib/data/repo';
 import { DEFAULT_COMMUNITY_SETTINGS } from '@/lib/data/types';
 import { bodyRangeMessage, COMMENT_MAX, POST_MAX } from '@/lib/data/limits';
 import { createCommunityRepo, type CommunityRepo } from './community';
+import { createContentRepo } from './content';
 import { createCoreRepo, type CoreRepo } from './core';
 import { createContractSpace, contractEnabled, type ContractSpace } from './testing/contractSpace';
 
@@ -318,10 +319,8 @@ describe.skipIf(!contractEnabled)('community repo (Supabase contract)', () => {
       expect(await repo.reactions('comment', [reply.id])).toEqual([]);
     });
 
-    it('comments on a program step (lesson comments)', async () => {
-      const prog = await core.createProduct({ spaceId, kind: 'program', slug: 'step-cm', title: 'P' });
-      const m = await core.createModule({ programId: prog.id, title: 'M' });
-      const s = await core.createStep({ moduleId: m.id, title: 'S' });
+    it('comments on a program step (step comments)', async () => {
+      const s = await createContentRepo({ db: async () => fx.admin, admin: () => fx.admin }).createStep({ spaceId, title: 'S' });
       const c = await newComment(s.id, { targetType: 'step' });
       expect((await repo.comments('step', [s.id])).map((x) => x.id)).toEqual([c.id]);
     });

@@ -5,6 +5,7 @@ import {
   getPlainText,
   insertMention,
   parseMentions,
+  plainMentions,
 } from './markup';
 
 describe('formatMentionToken', () => {
@@ -203,5 +204,11 @@ describe('parseMentions — links', () => {
       { type: 'link', href: 'https://padel.de', label: 'https://padel.de' },
       { type: 'text', value: '\ntwo' },
     ]);
+  });
+});
+
+describe('plainMentions', () => {
+  it('turns mentions into plain text with other names, no ids', () => {
+    expect(plainMentions('hi @[Ada Lovelace](u1), see (this) and @[Bo](u2)', (n) => n.split(' ')[0]!)).toBe('hi @Ada, see (this) and @Bo');
   });
 });

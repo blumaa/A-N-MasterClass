@@ -1,7 +1,6 @@
 // Domain rows. Mirror supabase/migrations (snake_case there, camelCase here).
 import type { Role, StaffRole } from '@/lib/auth/capabilities';
 import type { Currency } from '@/lib/commerce/money';
-import type { Doc } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
 import type { PublishStatus } from '@/lib/programs/access';
 import type { SiteSection } from '@/lib/site/sections';
@@ -21,6 +20,8 @@ export type Space = {
   locale: string;
   /** Dev/demo space (G10, G21): kept out of revenue and analytics. */
   isTest: boolean;
+  /** Member library is on (G39). */
+  libraryOn: boolean;
 };
 
 /** A host attached to a space (G17). Host stored lowercase. */
@@ -70,7 +71,7 @@ export type NewPerson = { spaceId: string; email: string; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
 export type RosterEntry = { profileId: string; role: Role | null };
 
-export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'podcast', 'download', 'club'] as const;
+export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'club'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 export type Product = {
@@ -90,55 +91,7 @@ export type Product = {
   coverPath: string | null;
 };
 
-export type Module = {
-  id: string;
-  programId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-  unlockAfterStepId: string | null;
-  /** Locked until the member passes this quiz part (G26). */
-  unlockQuizPartId: string | null;
-  releaseAfterDays: number | null;
-  releaseAt: Date | null;
-};
-
-export type Step = {
-  id: string;
-  moduleId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-};
-
-export const PART_KINDS = ['video', 'text', 'download', 'image', 'embed', 'quiz'] as const;
-export type PartKind = (typeof PART_KINDS)[number];
-
-/** Image description for screen readers. SQL: parts_alt_text check. */
-export const PART_ALT_MAX = 500;
-
-export type Part = {
-  id: string;
-  stepId: string;
-  kind: PartKind;
-  title: string | null;
-  position: number;
-  /** Rich text (TipTap document); null when blank. */
-  text: Doc | null;
-  /** Vimeo video ref: "<id>" or "<id>/<hash>" (unlisted). See src/lib/video/vimeo.ts. */
-  vimeoId: string | null;
-  aspect: number | null;
-  /** Download parts: the file. Image parts: the picture. Bucket `resources`, program folder. */
-  filePath: string | null;
-  /** Image parts: description for screen readers. */
-  altText: string | null;
-  /** Bytes as the browser reported at upload (download parts). */
-  fileSize: number | null;
-  /** Quiz pass mark in percent, 1..100. Null: any attempt passes. */
-  passPercent: number | null;
-};
+export * from './contentTypes';
 
 // Quizzes (G26). Options never carry the answer key; editors read it with Repo.quizKey.
 export type QuizOption = { id: string; label: string };
@@ -169,6 +122,7 @@ export type SharedCertificate = {
 
 export type QuizAttempt = {
   id: string;
+  programId: string;
   partId: string;
   profileId: string;
   /** Percent of questions right, 0..100. */
@@ -194,7 +148,6 @@ export type Grant = {
   accessGroupId: string | null;
 };
 
-export type StepProgress = { profileId: string; stepId: string; completedAt: Date };
 
 // Site builder (G11, G25). Sections live in jsonb; see lib/site/sections.ts.
 export const PAGE_KINDS = ['page', 'post'] as const;
@@ -490,8 +443,32 @@ export type Channel = {
   position: number;
 };
 
-/** Someone who joined a club (G32). */
-export type ClubMember = { clubId: string; profileId: string; joinedAt: Date };
+/** Someone who joined a club (G32), with the emails they want from it. */
+export type ClubMember = {
+  clubId: string;
+  profileId: string;
+  joinedAt: Date;
+  emailReminders: boolean;
+  emailMessages: boolean;
+  /** Joined through a grant (paid club, G44): counts only while a grant is active. */
+  byGrant: boolean;
+};
+export type ClubEmailChoices = Pick<ClubMember, 'emailReminders' | 'emailMessages'>;
+
+/** An email staff sent to the members of a club. Counts stay null until the sending has ended. */
+export type ClubEmail = {
+  id: string;
+  clubId: string;
+  /** null = the sender's data was erased. */
+  sentBy: string | null;
+  subject: string;
+  body: string;
+  createdAt: Date;
+  sent: number | null;
+  failed: number | null;
+};
+/** One date of a club meeting. */
+export type ClubReminder = { clubId: string; meetupId: string; occurrence: number };
 
 /** Invited members of a private channel. */
 export type ChannelMember = { channelId: string; profileId: string };
@@ -850,55 +827,7 @@ export type CalendarConnection = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Podcasts and downloads (G18): Kajabi Podcasts (private, per-buyer feed) and Downloads products.
+// Content library audio (G38).
 
-/** episodic = newest first; serial = oldest first, by season (Apple itunes:type). */
-export const PODCAST_ORDERS = ['episodic', 'serial'] as const;
-export type PodcastOrder = (typeof PODCAST_ORDERS)[number];
-
-/** Apple itunes:episodeType values. */
-export const EPISODE_TYPES = ['full', 'bonus', 'trailer'] as const;
-export type EpisodeType = (typeof EPISODE_TYPES)[number];
-
-/** Kajabi episode upload limit: one MP3 up to 250 MB. */
-export const EPISODE_MAX_BYTES = 250 * 1024 * 1024;
-
-/** Show settings of a podcast product. */
-export type PodcastSettings = {
-  productId: string;
-  author: string;
-  /** Show-wide explicit flag (itunes:explicit). */
-  explicit: boolean;
-  order: PodcastOrder;
-};
-
-export type Episode = {
-  id: string;
-  productId: string;
-  title: string;
-  type: EpisodeType;
-  season: number | null;
-  showNotes: string;
-  /** Object path in the private `resources` bucket (an .mp3). */
-  audioPath: string;
-  audioBytes: number;
-  durationS: number | null;
-  explicit: boolean;
-  /** null = unscheduled (staff only); in the future = scheduled; else published. */
-  publishAt: Date | null;
-  createdAt: Date;
-};
-
-/** A buyer's private feed of one podcast. The token in the URL is the credential. */
-export type PodcastFeed = { productId: string; profileId: string; token: string; createdAt: Date };
-
-/** One file of a download product. */
-export type ProductFile = {
-  id: string;
-  productId: string;
-  title: string;
-  /** Object path in the private `resources` bucket. */
-  filePath: string;
-  sizeBytes: number;
-  createdAt: Date;
-};
+/** One MP3 up to 250 MB. */
+export const AUDIO_MAX_BYTES = 250 * 1024 * 1024;

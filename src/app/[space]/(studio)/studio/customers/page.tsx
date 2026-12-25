@@ -1,11 +1,12 @@
-// Studio > Customers: orders + contacts.
+// Studio > People > Customers: orders + contacts.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { Stack } from '@/components/ui/mds';
 import { studioCustomers } from '@/features/checkout/api/customers';
 import { CustomersTables } from '@/features/checkout/components/studio/CustomersTables';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { SectionHead } from '../SectionHead';
 
 export const metadata: Metadata = { title: 'Customers' };
 
@@ -15,9 +16,7 @@ export default async function StudioCustomersPage({ params }: PageProps<'/[space
   if (!viewer || !view) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Customers
-      </Heading>
+      <SectionHead section="People" role={viewer.role} />
       <CustomersTables view={view} locale={viewer.space.locale} />
     </Stack>
   );

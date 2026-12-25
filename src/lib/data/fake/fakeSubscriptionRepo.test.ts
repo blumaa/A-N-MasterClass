@@ -18,7 +18,7 @@ beforeEach(async () => {
     name: 'Alexander',
     status: 'live',
     locale: 'en',
-    isTest: false,
+    isTest: false, libraryOn: false,
   });
   const o = await repo.createOffer({
     spaceId: 's1',

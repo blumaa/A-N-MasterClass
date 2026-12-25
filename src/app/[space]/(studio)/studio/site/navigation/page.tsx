@@ -1,26 +1,22 @@
-// Studio > Site > Navigation: header + footer links.
+// Studio > Space page > Menu: header + footer links.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
-import { BackLink } from '@/components/ui/links';
+import { Stack } from '@/components/ui/mds';
 import { studioSite } from '@/features/site/api/site';
 import { NavEditor } from '@/features/site/components/NavEditor';
-import { studioSiteHref } from '@/features/site/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { SectionHead } from '../../SectionHead';
 
-export const metadata: Metadata = { title: 'Navigation' };
+export const metadata: Metadata = { title: 'Menu' };
 
 export default async function StudioNavPage({ params }: PageProps<'/[space]/studio/site/navigation'>) {
   const viewer = await currentViewer((await params).space);
   const site = viewer ? await studioSite(getRepo(), viewer) : null;
-  if (!site) notFound();
+  if (!viewer || !site) notFound();
   return (
     <Stack gap="loose">
-      <BackLink href={studioSiteHref}>site</BackLink>
-      <Heading level={1} variant="title">
-        Navigation
-      </Heading>
+      <SectionHead section="Space page" role={viewer.role} />
       <NavEditor header={site.header} footer={site.footer} />
     </Stack>
   );

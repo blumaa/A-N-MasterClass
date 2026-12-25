@@ -129,7 +129,7 @@ function Editor({ action, colors: initial, fonts: initialFonts, productId }: Pro
           <Card>
             <CardBody>
               <Stack gap="tight">
-                <Text>Module 1 · Foundations</Text>
+                <Text>Lesson 1 · Foundations</Text>
                 <div>
                   <Button type="button" variant="primary" size="sm">
                     Continue

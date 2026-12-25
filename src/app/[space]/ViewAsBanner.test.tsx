@@ -5,7 +5,7 @@ import { ViewAsBanner } from './ViewAsBanner';
 describe('ViewAsBanner', () => {
   it('says the super admin is viewing as member, with the way back', () => {
     render(
-      <ViewAsBanner>
+      <ViewAsBanner mode="member">
         <button type="submit">Switch back</button>
       </ViewAsBanner>,
     );

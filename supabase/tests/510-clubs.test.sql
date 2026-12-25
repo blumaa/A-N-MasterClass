@@ -1,6 +1,6 @@
 -- G32 step 1: clubs. Product kind 'club' owned by a space; free join; own group + channel in the hub.
 begin;
-select plan(29);
+select plan(28);
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id
@@ -91,11 +91,6 @@ select ok(not public.can_read_channel((select chan from book)), 'left: channel c
 
 -- Guards
 reset role;
-insert into public.offers (id, space_id, slug, title, price_cents, currency) values
-  ('51051051-5105-4105-8105-510510510530', '51051051-5105-4105-8105-510510510510', 'cl-o', 'O', 100, 'EUR');
-select throws_ok($$ insert into public.offer_products (offer_id, product_id)
-  values ('51051051-5105-4105-8105-510510510530', '51051051-5105-4105-8105-510510510521') $$,
-  '23514', 'clubs are not sold in offers', 'offer refuses a club');
 select throws_ok($$ insert into public.access_groups (community_id, title, space_id, club_id) values
   ((select hub from ids), 'Wrong', '51051051-5105-4105-8105-510510510519', '51051051-5105-4105-8105-510510510521') $$,
   '23514', 'club group needs a club of its space', 'club group stays in its space');

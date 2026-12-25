@@ -1,5 +1,5 @@
-// Storage keys for uploaded files: `<spaceId>/<productId>/<id>-<safe name>`. SSOT for where an
-// upload lands and for the check that a saved path belongs to the product (and so the space).
+// Storage keys of content library files: `<spaceId>/library/<id>-<safe name>`. SSOT for where an
+// upload lands and for the check that a saved path belongs to the space's library.
 
 const MAX_STEM = 80;
 
@@ -21,12 +21,10 @@ export function safeFileName(name: string): string {
   return ext ? `${stem}.${ext}` : stem;
 }
 
-const productFolder = (spaceId: string, productId: string) => `${spaceId}/${productId}/`;
+const libraryFolder = (spaceId: string) => `${spaceId}/library/`;
 
-export type UploadPathInput = { spaceId: string; productId: string; id: string; fileName: string };
-
-export const uploadPath = ({ spaceId, productId, id, fileName }: UploadPathInput): string =>
-  `${productFolder(spaceId, productId)}${id}-${safeFileName(fileName)}`;
+export const libraryPath = ({ spaceId, id, fileName }: { spaceId: string; id: string; fileName: string }): string =>
+  `${libraryFolder(spaceId)}${id}-${safeFileName(fileName)}`;
 
 /** True when `path` is one object directly in `folder` (ends with '/'). SQL: in_folder(). */
 export function inFolder(path: string, folder: string): boolean {
@@ -35,6 +33,5 @@ export function inFolder(path: string, folder: string): boolean {
   return rest.length > 0 && !rest.includes('/');
 }
 
-/** True when `path` is one object directly in the product's folder of that space. */
-export const isProductPath = (path: string, spaceId: string, productId: string): boolean =>
-  inFolder(path, productFolder(spaceId, productId));
+/** True when `path` is one object directly in the space's library folder. */
+export const isLibraryPath = (path: string, spaceId: string): boolean => inFolder(path, libraryFolder(spaceId));

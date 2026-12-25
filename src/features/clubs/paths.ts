@@ -8,5 +8,14 @@ export const clubMeetingHref = (slug: string, meeting: string): string => `${clu
 export const clubMeetingIcsHref = (slug: string, meeting: string): string => `${clubMeetingHref(slug, meeting)}/event.ics`;
 export const studioClubsHref = '/studio/clubs';
 export const studioClubHref = (clubId: string): string => `${studioClubsHref}/${encodeURIComponent(clubId)}`;
-/** Dates of one club meeting. */
-export const studioClubMeetingHref = (clubId: string, meetup: string): string => `${studioClubHref(clubId)}/meetings/${encodeURIComponent(meetup)}`;
+export const studioClubMembersHref = (clubId: string): string => `${studioClubHref(clubId)}/members`;
+export const studioClubEmailHref = (clubId: string): string => `${studioClubHref(clubId)}/email`;
+export const studioClubSettingsHref = (clubId: string): string => `${studioClubHref(clubId)}/settings`;
+/** Meetings calendar on one month (YYYY-MM), with a dialog open: new meeting on a day, one date (`edit`), or a whole meeting (`series`). */
+export const studioClubMonthHref = (clubId: string, month: string, open: { add?: string; edit?: string; series?: string } = {}): string =>
+  `${studioClubHref(clubId)}?${new URLSearchParams({ month, ...open })}`;
+/** On the platform host: turn one kind of club email off, no sign-in (signed token). */
+export const clubUnsubscribeHref = (token: string): string => `/unsubscribe?token=${encodeURIComponent(token)}`;
+/** Same by one POST, for the unsubscribe button of mail programs. */
+export const clubUnsubscribeApiPath = '/api/club-emails/unsubscribe';
+export const clubUnsubscribeApiHref = (token: string): string => `${clubUnsubscribeApiPath}?token=${encodeURIComponent(token)}`;

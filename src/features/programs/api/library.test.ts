@@ -16,15 +16,15 @@ const as = async (profileId: string | null, space = 'alexander'): Promise<Viewer
 
 describe('library', () => {
   it('lists published programs of the space with the student’s progress', async () => {
-    await repo.setStepComplete(SEED_IDS.student, 'step-intro', true);
+    await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, 'step-intro', true);
     const items = await library(repo, await as(SEED_IDS.student), NOW);
-    expect(items.map((i) => [i.program.slug, i.hasAccess, i.completed, i.total])).toEqual([['shibari-101', true, 1, 6]]);
+    expect(items.map((i) => [i.program.slug, i.hasAccess, i.completed, i.total])).toEqual([['shibari-101', true, 1, 6], ['pattern-pack', true, 0, 0]]);
   });
 
   it('skips drafts for students and marks programs without a grant', async () => {
     await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'program', slug: 'draft', title: 'Draft' });
     const items = await library(repo, await as(null), NOW);
-    expect(items.map((i) => [i.program.slug, i.hasAccess])).toEqual([['shibari-101', false]]);
+    expect(items.map((i) => [i.program.slug, i.hasAccess])).toEqual([['shibari-101', false], ['pattern-pack', false]]);
   });
 
   it('stays inside the viewer’s space', async () => {

@@ -13,6 +13,7 @@ import {
   CHAT_LIMIT,
   messageItems,
   reactionCounts,
+  visibleComments,
   type Author,
   type CommentNode,
   type MessageItem,
@@ -39,6 +40,8 @@ export type PostItem = {
   mine: boolean;
   /** In order; `href` is the signed route, `thumbHref` its small copy for the grid. */
   photos: { id: string; href: string; thumbHref: string }[];
+  /** Visitors (G40): how many photos members see here. */
+  memberPhotos?: number;
 };
 
 export type DirectoryEntry = { id: string; name: string; staff: boolean };
@@ -74,7 +77,6 @@ export type PostPage = {
   comments: CommentNode[];
   members: MentionOption[];
 };
-
 
 /** A community product of the viewer's space; drafts only exist for those who reach them. */
 export async function loadCommunity(repo: Repo, viewer: Viewer, slug: string, now: Date) {
@@ -122,7 +124,7 @@ export async function postItems(
     locked: p.lockedAt !== null,
     status: p.status,
     reactions: reactionCounts(reactions, p.id, me),
-    commentCount: comments.filter((c) => c.targetId === p.id && (rules.moderateComments || c.hiddenAt === null)).length,
+    commentCount: visibleComments(comments.filter((c) => c.targetId === p.id), rules.moderateComments).length,
     canDelete: rules.moderatePosts || p.authorId === me,
     mine: p.authorId === me,
     photos: photos

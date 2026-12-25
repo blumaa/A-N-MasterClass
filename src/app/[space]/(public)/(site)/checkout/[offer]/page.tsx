@@ -32,7 +32,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   const [{ space, offer: slug }, query] = await Promise.all([params, searchParams]);
   const found = await loadCheckout(space, slug);
   if (!found) notFound();
-  const { spaceId, offer, locale, payable, clientId, couponField, owned } = found;
+  const { spaceId, offer, locale, payable, clientId, couponField, owned, buyerEmail } = found;
   const ownsAll = offer.products.length > 0 && owned.length === offer.products.length;
   const linkCoupon =
     payable && !ownsAll && couponField ? await couponFromLink(getServiceRepo(), spaceId, offer.slug, query[COUPON_PARAM], new Date()) : null;
@@ -97,6 +97,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           }}
           clientId={clientId}
           locale={locale}
+          buyerEmail={buyerEmail}
           couponField={couponField}
           linkCoupon={linkCoupon}
           applyCouponAction={applyCouponAction}

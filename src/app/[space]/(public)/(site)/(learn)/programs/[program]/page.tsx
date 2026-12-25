@@ -62,7 +62,7 @@ export default async function ProgramPage({ params }: Props) {
           <ButtonLink href={stepHref(program.slug, continueStepId)}>{completed > 0 ? 'Continue' : 'Start'}</ButtonLink>
         </div>
       ) : null}
-      {hasAccess ? null : <OfferPanel offer={offer} gain="Opens every lesson below." />}
+      {hasAccess ? null : <OfferPanel offer={offer} gain="Opens every step below." />}
       <ProgramOutline outline={outline} now={now} />
       {outline.certificateReady ? <CertificateShare program={program.slug} url={share} /> : null}
     </Stack>

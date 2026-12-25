@@ -29,7 +29,7 @@ async function subscribe(offerId: string, email: string, spaceId = 's1') {
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false });
+  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false });
   const offer = await repo.createOffer({
     spaceId: 's1',
     slug: 'monthly',

@@ -1,11 +1,12 @@
-// Studio > Coupons (G23).
+// Studio > Sales > Coupons (G23).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { Stack } from '@/components/ui/mds';
 import { studioCoupons } from '@/features/checkout/api/coupons';
 import { CouponsOverview } from '@/features/checkout/components/studio/CouponsOverview';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { SectionHead } from '../SectionHead';
 
 export const metadata: Metadata = { title: 'Coupons' };
 
@@ -15,9 +16,7 @@ export default async function StudioCouponsPage({ params }: PageProps<'/[space]/
   if (!viewer || !coupons) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Coupons
-      </Heading>
+      <SectionHead section="Sales" role={viewer.role} />
       <CouponsOverview coupons={coupons} locale={viewer.space.locale} now={new Date()} />
     </Stack>
   );

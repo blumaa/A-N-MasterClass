@@ -7,6 +7,7 @@ import { AddPersonForm } from '@/features/people/components/AddPersonForm';
 import { PeopleTable } from '@/features/people/components/PeopleTable';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { SectionHead } from '../SectionHead';
 
 export const metadata: Metadata = { title: 'People' };
 
@@ -16,9 +17,7 @@ export default async function StudioPeoplePage({ params }: PageProps<'/[space]/s
   if (!viewer || !view) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        People
-      </Heading>
+      <SectionHead section="People" role={viewer.role} />
       <PeopleTable rows={view.people} locale={viewer.space.locale} />
       <Stack gap="base">
         <Heading level={2} variant="subtitle">

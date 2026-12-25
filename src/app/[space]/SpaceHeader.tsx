@@ -34,7 +34,7 @@ type Props = {
   account: HeaderAccount | null;
   signInHref: string | null;
   signOut: ReactNode;
-  /** Super admin's view-as switch (G30), before sign out. */
+  /** Staff preview switches (G38), before sign out. */
   viewAs?: ReactNode;
 };
 

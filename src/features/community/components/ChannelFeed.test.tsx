@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_GROUP_FEATURES, type Channel, type Product } from '@/lib/data/types';
 import type { CommunityPage } from '../api/feed';
@@ -99,9 +99,9 @@ describe('ChannelFeed', () => {
     };
     const posts = [post, { ...post, id: 'p2', mine: true }];
     const { rerender } = render(<ChannelFeed page={page({ posts })} action={action} report={action} signedIn />);
-    expect(screen.getAllByText('Report')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'More for this post by Robin' })).toHaveLength(1);
     rerender(<ChannelFeed page={page({ posts })} action={action} report={action} signedIn={false} />);
-    expect(screen.queryByText('Report')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^More/ })).toBeNull();
   });
 
   it('explains read-only channels instead of a composer', () => {
@@ -138,8 +138,13 @@ describe('ChannelChat', () => {
     render(<ChannelChat page={page({ channel: chat, rules: { read: true, post: true, moderatePosts: false, moderateComments: false }, messages: [line, { ...line, id: 'm2', body: 'mine', author: { id: 'p2', name: 'Me' }, mine: true }] })} action={action} report={action} signedIn />);
     expect(screen.getByText('hello')).toBeTruthy();
     expect(screen.getByText('Robin')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2);
-    expect(screen.getAllByText('Report')).toHaveLength(1);
+    const menu = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: `More for this message by ${name}` }));
+      const list = screen.getByRole('menu', { name: `More for this message by ${name}` });
+      return within(list).getAllByRole('menuitem').map((i) => i.textContent);
+    };
+    expect(menu('Robin')).toEqual(['Delete', 'Report']);
+    expect(menu('Me')).toEqual(['Delete']);
     expect(screen.getByLabelText('Message Lounge')).toBeTruthy();
     expect(screen.getByText('Attach a file')).toBeTruthy();
   });

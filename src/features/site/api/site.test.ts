@@ -265,14 +265,14 @@ describe('public reads', () => {
     expect(site.legalGaps).toEqual(['imprint', 'privacy', 'terms']);
   });
 
-  it('resolves published curriculum for curriculum sections, published modules + steps only', async () => {
+  it('resolves published curriculum for curriculum sections, published lessons + steps only', async () => {
     const sections: SiteSection[] = [
       { id: 's', kind: 'curriculum', hidden: false, fields: { heading: '', programSlug: 'shibari-101' }, items: [] },
     ];
     const refs = await sectionRefs(repo, { id: SEED_IDS.alexander, locale: 'en' }, sections, imageUrl);
     const program = refs.curricula['shibari-101']!;
     expect(program.title).toBeTruthy();
-    expect(program.modules.length).toBeGreaterThan(0);
+    expect(program.lessons.length).toBeGreaterThan(0);
     expect(await sectionRefs(repo, { id: SEED_IDS.natasha, locale: 'en' }, sections, imageUrl)).toEqual({ curricula: {}, offers: {}, images: {} });
   });
 

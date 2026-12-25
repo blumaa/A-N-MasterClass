@@ -32,8 +32,14 @@ begin
   insert into public.products (id, space_id, kind, slug, title, status) values
     (comm, a, 'community', 'community', 'Community', 'published'),
     (prog, a, 'program', 'rope-1', 'Rope 1', 'published');
-  insert into public.modules (id, program_id, title, status) values (modl, prog, 'M', 'published');
-  insert into public.steps (id, module_id, title, status) values (stp, modl, 'Intro', 'published');
+  insert into public.lessons (id, space_id, title, status) values
+    (modl, a, 'M', 'published');
+  insert into public.program_lessons (program_id, lesson_id, position) values
+    (prog, modl, 0);
+  insert into public.steps (id, space_id, title, status) values
+    (stp, a, 'Intro', 'published');
+  insert into public.lesson_steps (lesson_id, step_id, position) values
+    (modl, stp, 0);
   insert into public.grants (product_id, profile_id, source) values
     (comm, tests.get_supabase_uid('member'), 'manual'),
     (prog, tests.get_supabase_uid('member'), 'manual');

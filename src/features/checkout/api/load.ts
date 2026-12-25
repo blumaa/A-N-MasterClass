@@ -17,6 +17,8 @@ export type LoadedCheckout = {
   couponField: boolean;
   /** Offer products the signed-in viewer already holds (none for guests). */
   owned: string[];
+  /** Account email of the signed-in viewer; empty for guests. */
+  buyerEmail: string;
 };
 
 export const loadCheckout = cache(async (spaceSlug: string, offerSlug: string): Promise<LoadedCheckout | null> => {
@@ -28,6 +30,7 @@ export const loadCheckout = cache(async (spaceSlug: string, offerSlug: string): 
   const owned = viewer.profile ? await ownedProductTitles(repo, viewer.space.id, offer, viewer.profile.id, new Date()) : [];
   const base = {
     owned,
+    buyerEmail: viewer.profile?.email ?? '',
     spaceId: viewer.space.id,
     offer,
     locale: viewer.space.locale,

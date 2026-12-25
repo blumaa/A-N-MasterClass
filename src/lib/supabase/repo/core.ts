@@ -1,23 +1,20 @@
-// Supabase Repo: tenancy, branding, products + program tree, grants, progress.
+// Supabase Repo: tenancy, branding, products, grants.
 // Semantics mirror src/lib/data/fake/fakeRepo.ts; constraints come from the SQL schema.
 import { ConstraintError } from '@/lib/data/errors';
 import { grantIsActive } from '@/lib/data/grants';
 import type { Repo } from '@/lib/data/repo';
 import type { Profile } from '@/lib/data/types';
-import { check, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, chunked, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import {
   toBranding,
   toGrant,
   toMember,
-  toModule,
-  toPart,
   toProduct,
   toPersonProfile,
   toProfile,
   toSpace,
   toSpaceDomain,
   toSpaceProfile,
-  toStep,
 } from './mapCore';
 
 export type CoreRepo = Pick<
@@ -25,6 +22,7 @@ export type CoreRepo = Pick<
   | 'spaceBySlug'
   | 'spaceSlugByHost'
   | 'profile'
+  | 'profilesByIds'
   | 'member'
   | 'members'
   | 'spaceProfiles'
@@ -47,23 +45,8 @@ export type CoreRepo = Pick<
   | 'products'
   | 'product'
   | 'productBySlug'
-  | 'modules'
-  | 'module'
-  | 'steps'
-  | 'step'
-  | 'parts'
-  | 'part'
   | 'createProduct'
   | 'updateProduct'
-  | 'createModule'
-  | 'updateModule'
-  | 'deleteModule'
-  | 'createStep'
-  | 'updateStep'
-  | 'deleteStep'
-  | 'createPart'
-  | 'updatePart'
-  | 'deletePart'
   | 'move'
   | 'activeGrant'
   | 'grants'
@@ -73,8 +56,6 @@ export type CoreRepo = Pick<
   | 'setGrantExpiry'
   | 'createGrant'
   | 'revokeGrant'
-  | 'completedStepIds'
-  | 'setStepComplete'
   | 'profilesInSpace'
 >;
 
@@ -101,6 +82,13 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return row?.spaces.slug ?? null;
     },
     profile: profileById,
+    async profilesByIds(ids) {
+      const rows: Profile[] = [];
+      for (const chunk of chunked([...ids])) {
+        rows.push(...unwrap(await (await db()).from('profiles').select('*').in('id', chunk)).map(toProfile));
+      }
+      return rows;
+    },
     async member(spaceId, profileId) {
       const row = unwrapMaybe(
         await (await db())
@@ -194,8 +182,8 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       );
       return toSpace(row);
     },
-    async updateSpace(id, patch) {
-      const row = unwrap(await (await db()).from('spaces').update(defined(patch)).eq('id', id).select('*').single());
+    async updateSpace(id, { libraryOn, ...patch }) {
+      const row = unwrap(await (await db()).from('spaces').update(defined({ ...patch, library_on: libraryOn })).eq('id', id).select('*').single());
       return toSpace(row);
     },
     async addMember(row) {
@@ -256,7 +244,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return toBranding(row);
     },
 
-    // products + tree
+    // products
     async products(spaceId) {
       return unwrap(
         await (await db()).from('products').select('*').eq('space_id', spaceId).order('position'),
@@ -271,32 +259,6 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
         await (await db()).from('products').select('*').eq('space_id', spaceId).eq('slug', slug).maybeSingle(),
       );
       return row && toProduct(row);
-    },
-    async modules(programId) {
-      return unwrap(
-        await (await db()).from('modules').select('*').eq('program_id', programId).order('position'),
-      ).map(toModule);
-    },
-    async module(id) {
-      const row = unwrapMaybe(await (await db()).from('modules').select('*').eq('id', id).maybeSingle());
-      return row && toModule(row);
-    },
-    async steps(moduleIds) {
-      if (moduleIds.length === 0) return [];
-      return unwrap(
-        await (await db()).from('steps').select('*').in('module_id', [...moduleIds]).order('position'),
-      ).map(toStep);
-    },
-    async step(id) {
-      const row = unwrapMaybe(await (await db()).from('steps').select('*').eq('id', id).maybeSingle());
-      return row && toStep(row);
-    },
-    async parts(stepId) {
-      return unwrap(await (await db()).from('parts').select('*').eq('step_id', stepId).order('position')).map(toPart);
-    },
-    async part(id) {
-      const row = unwrapMaybe(await (await db()).from('parts').select('*').eq('id', id).maybeSingle());
-      return row && toPart(row);
     },
 
     // programs row (program kind) and default access group (community kind) come from SQL triggers.
@@ -332,101 +294,6 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
           .single(),
       );
       return toProduct(row);
-    },
-
-    async createModule(input) {
-      const c = await db();
-      const position = await nextPosition(c, 'modules', 'program_id', input.programId);
-      const row = unwrap(
-        await c
-          .from('modules')
-          .insert({ program_id: input.programId, title: input.title, position })
-          .select('*')
-          .single(),
-      );
-      return toModule(row);
-    },
-    async updateModule(id, patch) {
-      const row = unwrap(
-        await (await db())
-          .from('modules')
-          .update(
-            defined({
-              title: patch.title,
-              description: patch.description,
-              status: patch.status,
-              unlock_after_step_id: patch.unlockAfterStepId,
-              unlock_quiz_part_id: patch.unlockQuizPartId,
-              release_after_days: patch.releaseAfterDays,
-              release_at: isoOrNull(patch.releaseAt),
-            }),
-          )
-          .eq('id', id)
-          .select('*')
-          .single(),
-      );
-      return toModule(row);
-    },
-    // Steps, parts, progress, comments and notifications cascade in SQL.
-    async deleteModule(id) {
-      check(await (await db()).from('modules').delete().eq('id', id));
-    },
-
-    async createStep(input) {
-      const c = await db();
-      const position = await nextPosition(c, 'steps', 'module_id', input.moduleId);
-      const row = unwrap(
-        await c.from('steps').insert({ module_id: input.moduleId, title: input.title, position }).select('*').single(),
-      );
-      return toStep(row);
-    },
-    async updateStep(id, patch) {
-      const row = unwrap(
-        await (await db())
-          .from('steps')
-          .update(defined({ title: patch.title, description: patch.description, status: patch.status }))
-          .eq('id', id)
-          .select('*')
-          .single(),
-      );
-      return toStep(row);
-    },
-    async deleteStep(id) {
-      check(await (await db()).from('steps').delete().eq('id', id));
-    },
-
-    async createPart(input) {
-      const c = await db();
-      const position = await nextPosition(c, 'parts', 'step_id', input.stepId);
-      const row = unwrap(
-        await c.from('parts').insert({ step_id: input.stepId, kind: input.kind, position }).select('*').single(),
-      );
-      return toPart(row);
-    },
-    async updatePart(id, patch) {
-      const row = unwrap(
-        await (await db())
-          .from('parts')
-          .update(
-            defined({
-              title: patch.title,
-              body: patch.text,
-              vimeo_id: patch.vimeoId,
-              aspect: patch.aspect,
-              file_path: patch.filePath,
-              file_size: patch.fileSize,
-              alt_text: patch.altText,
-              pass_percent: patch.passPercent,
-            }),
-          )
-          .eq('id', id)
-          .select('*')
-          .single(),
-      );
-      return toPart(row);
-    },
-    async deletePart(id) {
-      check(await (await db()).from('parts').delete().eq('id', id));
     },
 
     // Atomic swap in SQL (move_row, security invoker: RLS applies).
@@ -488,31 +355,6 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
     },
     async revokeGrant(id) {
       check(await (await db()).from('grants').update({ status: 'revoked' }).eq('id', id));
-    },
-
-    // progress
-    async completedStepIds(profileId, stepIds) {
-      if (stepIds.length === 0) return new Set();
-      const rows = unwrap(
-        await (await db())
-          .from('step_progress')
-          .select('step_id')
-          .eq('profile_id', profileId)
-          .in('step_id', [...stepIds]),
-      );
-      return new Set(rows.map((r) => r.step_id));
-    },
-    async setStepComplete(profileId, stepId, done) {
-      const c = await db();
-      if (done) {
-        check(
-          await c
-            .from('step_progress')
-            .upsert({ profile_id: profileId, step_id: stepId }, { onConflict: 'profile_id,step_id', ignoreDuplicates: true }),
-        );
-      } else {
-        check(await c.from('step_progress').delete().eq('profile_id', profileId).eq('step_id', stepId));
-      }
     },
 
     // Staff + grant holders. Under a user session RLS narrows profiles to the caller's own row.

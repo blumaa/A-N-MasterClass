@@ -1,0 +1,40 @@
+// Behind "stop" in every club email (platform). No sign-in: the signed link is the proof.
+// Turning off needs a press: mail scanners open links on their own.
+import type { Metadata } from 'next';
+import { ActionForm } from '@/components/ActionForm/ActionForm';
+import { AppLink } from '@/components/ui/links';
+import { Text } from '@/components/ui/mds';
+import { AuthPanel } from '@/features/auth/components/AuthPanel';
+import { stopClubEmailAction } from '@/features/clubs/actions';
+import { clubEmailChoice } from '@/features/clubs/api/unsubscribe';
+import { getServiceRepo } from '@/lib/data/getRepo';
+import { emailSetup } from '@/lib/email/emailSetup';
+import { platformDiscoverHref } from '@/lib/platformPaths';
+
+export const metadata: Metadata = { title: 'Stop emails', robots: { index: false }, referrer: 'no-referrer' };
+
+export default async function UnsubscribePage({ searchParams }: PageProps<'/platform/unsubscribe'>) {
+  const { token } = await searchParams;
+  const setup = emailSetup();
+  const choice = setup && typeof token === 'string' ? await clubEmailChoice(getServiceRepo(), token, setup.secret) : null;
+  if (!choice || typeof token !== 'string') {
+    return (
+      <AuthPanel title="This link does not work">
+        <Text>Open the link in your newest email, or change your emails on the club&apos;s page.</Text>
+        <AppLink href={platformDiscoverHref}>Go to Discover</AppLink>
+      </AuthPanel>
+    );
+  }
+  const what = `${choice.label} from ${choice.club}`;
+  return choice.on ? (
+    <AuthPanel title="Stop these emails?">
+      <Text>{what}</Text>
+      <ActionForm action={stopClubEmailAction} fields={{ token }} submit="Stop these emails" variant="primary" done="Turned off" />
+    </AuthPanel>
+  ) : (
+    <AuthPanel title="These emails are off">
+      <Text>{`${what} are off. You can turn them on again on the club's page.`}</Text>
+      <AppLink href={platformDiscoverHref}>Go to Discover</AppLink>
+    </AuthPanel>
+  );
+}

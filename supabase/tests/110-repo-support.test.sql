@@ -15,11 +15,15 @@ begin
   insert into public.products (id, space_id, kind, slug, title) values
     (prog, sp, 'program', 'one', 'One'),
     (prog2, sp, 'program', 'two', 'Two');
-  insert into public.modules (id, program_id, title, position) values
-    ('b0000000-0000-4000-8000-000000000001', prog, 'A', 0),
-    ('b0000000-0000-4000-8000-000000000002', prog, 'B', 1),
-    ('b0000000-0000-4000-8000-000000000003', prog, 'C', 2),
-    ('b0000000-0000-4000-8000-000000000004', prog2, 'Other', 0);
+  insert into public.lessons (id, space_id, title) values
+    ('1b000000-0000-4000-8000-000000000001', sp, 'A'),
+    ('1b000000-0000-4000-8000-000000000002', sp, 'B'),
+    ('1b000000-0000-4000-8000-000000000003', sp, 'C');
+  insert into public.program_lessons (id, program_id, lesson_id, position) values
+    ('b0000000-0000-4000-8000-000000000001', prog, '1b000000-0000-4000-8000-000000000001', 0),
+    ('b0000000-0000-4000-8000-000000000002', prog, '1b000000-0000-4000-8000-000000000002', 1),
+    ('b0000000-0000-4000-8000-000000000003', prog, '1b000000-0000-4000-8000-000000000003', 2),
+    ('b0000000-0000-4000-8000-000000000004', prog2, '1b000000-0000-4000-8000-000000000001', 0);
 end $$;
 
 select ok(exists (select 1 from public.programs where product_id = 'a0000000-0000-4000-8000-000000000001'),
@@ -28,28 +32,28 @@ select is_empty($$ select 1 from public.programs p join public.products x on x.i
   'only program products get a programs row');
 
 select tests.authenticate_as('owner');
-select public.move_row('modules', 'b0000000-0000-4000-8000-000000000003', 'up');
-select results_eq($$ select title from public.modules where program_id = 'a0000000-0000-4000-8000-000000000001' order by position $$,
+select public.move_row('program_lessons', 'b0000000-0000-4000-8000-000000000003', 'up');
+select results_eq($$ select l.title from public.program_lessons pl join public.lessons l on l.id = pl.lesson_id where pl.program_id = 'a0000000-0000-4000-8000-000000000001' order by pl.position $$,
   $$ values ('A'::text), ('C'), ('B') $$, 'up swaps with the previous sibling');
-select public.move_row('modules', 'b0000000-0000-4000-8000-000000000001', 'down');
-select results_eq($$ select title from public.modules where program_id = 'a0000000-0000-4000-8000-000000000001' order by position $$,
+select public.move_row('program_lessons', 'b0000000-0000-4000-8000-000000000001', 'down');
+select results_eq($$ select l.title from public.program_lessons pl join public.lessons l on l.id = pl.lesson_id where pl.program_id = 'a0000000-0000-4000-8000-000000000001' order by pl.position $$,
   $$ values ('C'::text), ('A'), ('B') $$, 'down swaps with the next sibling');
-select public.move_row('modules', 'b0000000-0000-4000-8000-000000000003', 'up');
-select results_eq($$ select title from public.modules where program_id = 'a0000000-0000-4000-8000-000000000001' order by position $$,
+select public.move_row('program_lessons', 'b0000000-0000-4000-8000-000000000003', 'up');
+select results_eq($$ select l.title from public.program_lessons pl join public.lessons l on l.id = pl.lesson_id where pl.program_id = 'a0000000-0000-4000-8000-000000000001' order by pl.position $$,
   $$ values ('C'::text), ('A'), ('B') $$, 'first row up is a no-op');
-select results_eq($$ select position from public.modules where id = 'b0000000-0000-4000-8000-000000000004' $$,
+select results_eq($$ select position from public.program_lessons where id = 'b0000000-0000-4000-8000-000000000004' $$,
   $$ values (0) $$, 'other program untouched');
 select throws_ok($$ select public.move_row('products', 'b0000000-0000-4000-8000-000000000001', 'up') $$,
   '22023', null, 'unknown table refused');
 
 select tests.authenticate_as('outsider');
-select public.move_row('modules', 'b0000000-0000-4000-8000-000000000002', 'up');
+select public.move_row('program_lessons', 'b0000000-0000-4000-8000-000000000002', 'up');
 select tests.authenticate_as('owner');
-select results_eq($$ select title from public.modules where program_id = 'a0000000-0000-4000-8000-000000000001' order by position $$,
+select results_eq($$ select l.title from public.program_lessons pl join public.lessons l on l.id = pl.lesson_id where pl.program_id = 'a0000000-0000-4000-8000-000000000001' order by pl.position $$,
   $$ values ('C'::text), ('A'), ('B') $$, 'outsider cannot reorder (RLS)');
 
 select tests.clear_authentication();
-select throws_ok($$ select public.move_row('modules', 'b0000000-0000-4000-8000-000000000002', 'up') $$,
+select throws_ok($$ select public.move_row('program_lessons', 'b0000000-0000-4000-8000-000000000002', 'up') $$,
   '42501', null, 'anon cannot call move_row');
 
 select * from finish(true);

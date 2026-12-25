@@ -1,5 +1,7 @@
 // In-memory tables for DATA_SOURCE=fake. REPLACED BY: Supabase tables (supabase/migrations).
 import type {
+  Lesson,
+  Resource,
   Coupon,
   ProviderPlan,
   Subscription,
@@ -12,10 +14,6 @@ import type {
   CoachingProgram,
   CoachingSession,
   CoachSettings,
-  Episode,
-  PodcastFeed,
-  PodcastSettings,
-  ProductFile,
   SessionNote,
   Block,
   Challenge,
@@ -26,7 +24,9 @@ import type {
   PointsEntry,
   Channel,
   ChannelMember,
+  ClubEmail,
   ClubMember,
+  ClubReminder,
   ModerationLogEntry,
   CommunitySettings,
   DmRead,
@@ -38,14 +38,12 @@ import type {
   Contact,
   Grant,
   Member,
-  Module,
   Notification,
   Offer,
   OfferProduct,
   Order,
   Page,
   PageVersion,
-  Part,
   PaymentCredentials,
   PaymentEnv,
   Post,
@@ -64,6 +62,7 @@ import type {
   Step,
   StepProgress,
 } from '../types';
+import type { FakeLessonStep, FakePart, FakeProgramLesson } from './fakeContentRepo';
 import type { FakeReport } from './fakeModerationRepo';
 import type { FakeQuizOption, FakeQuizQuestion } from './fakeQuizRepo';
 
@@ -77,9 +76,12 @@ export type Db = {
   branding: SpaceBranding[];
   members: Member[];
   products: Product[];
-  modules: Module[];
+  resources: Resource[];
   steps: Step[];
-  parts: Part[];
+  lessons: Lesson[];
+  programLessons: FakeProgramLesson[];
+  lessonSteps: FakeLessonStep[];
+  parts: FakePart[];
   quizQuestions: FakeQuizQuestion[];
   /** Options carry the answer key here; Supabase keeps it in quiz_keys. */
   quizOptions: FakeQuizOption[];
@@ -104,6 +106,8 @@ export type Db = {
   contacts: Contact[];
   claimTokens: ClaimToken[];
   clubMembers: ClubMember[];
+  clubEmails: ClubEmail[];
+  clubRemindersSent: (ClubReminder & { profileId: string; sentAt: Date })[];
   accessGroups: AccessGroup[];
   channels: Channel[];
   channelMembers: ChannelMember[];
@@ -139,10 +143,6 @@ export type Db = {
   calendarConnections: CalendarConnection[];
   /** Stands in for Supabase Vault. */
   calendarSecrets: { spaceId: string; refreshToken: string }[];
-  podcasts: PodcastSettings[];
-  episodes: Episode[];
-  podcastFeeds: PodcastFeed[];
-  productFiles: ProductFile[];
 };
 
 export const emptyDb = (): Db => ({
@@ -154,8 +154,11 @@ export const emptyDb = (): Db => ({
   branding: [],
   members: [],
   products: [],
-  modules: [],
+  resources: [],
   steps: [],
+  lessons: [],
+  programLessons: [],
+  lessonSteps: [],
   parts: [],
   quizQuestions: [],
   quizOptions: [],
@@ -178,6 +181,8 @@ export const emptyDb = (): Db => ({
   contacts: [],
   claimTokens: [],
   clubMembers: [],
+  clubEmails: [],
+  clubRemindersSent: [],
   accessGroups: [],
   channels: [],
   channelMembers: [],
@@ -212,8 +217,4 @@ export const emptyDb = (): Db => ({
   sessionNotes: [],
   calendarConnections: [],
   calendarSecrets: [],
-  podcasts: [],
-  episodes: [],
-  podcastFeeds: [],
-  productFiles: [],
 });

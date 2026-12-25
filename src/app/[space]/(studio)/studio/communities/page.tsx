@@ -1,4 +1,4 @@
-// Studio > Community. Hub space: the Discover community. Any other space: its private channels inside it (G31).
+// Studio > Community groups. Hub space: the Discover community. Any other space: its private channels inside it (G31).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
@@ -9,7 +9,7 @@ import { SpaceChannelEditor } from '@/features/community/components/SpaceChannel
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
-export const metadata: Metadata = { title: 'Community' };
+export const metadata: Metadata = { title: 'Community groups' };
 
 export default async function StudioCommunitiesPage({ params }: PageProps<'/[space]/studio/communities'>) {
   const viewer = await currentViewer((await params).space);
@@ -23,7 +23,7 @@ export default async function StudioCommunitiesPage({ params }: PageProps<'/[spa
   return (
     <Stack gap="loose">
       <Heading level={1} variant="title">
-        Community
+        Community groups
       </Heading>
       {communities ? <CommunityList communities={communities} /> : null}
       {space ? <SpaceChannelEditor channels={space.channels} /> : null}

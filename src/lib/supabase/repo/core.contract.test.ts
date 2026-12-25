@@ -1,11 +1,8 @@
 // Core Supabase repo against the linked project. Runs as the service client: RLS itself is covered
 // by the SQL suites (supabase/tests); this checks queries, mapping and constraint mapping.
 // Everything lives in one is_test space + auth users that afterAll deletes.
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER } from '@/lib/data/errors';
-import { PART_ALT_MAX } from '@/lib/data/types';
-import { fromPlainText } from '@/lib/doc/doc';
+import { ConstraintError, FILE_OUTSIDE_FOLDER } from '@/lib/data/errors';
 import { FONT_IDS } from '@/lib/fonts/catalog';
 import { DEFAULT_BRAND } from '@/tokens/resolveBrand';
 import { adminClient } from '../admin';
@@ -89,7 +86,7 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       const other = `${slug}-b`;
       const s = await repo.createSpace({ slug: other, name: 'Contract B', isTest: true });
       try {
-        expect(s).toMatchObject({ slug: other, status: 'draft', locale: 'en', isTest: true });
+        expect(s).toMatchObject({ slug: other, status: 'draft', locale: 'en', isTest: true, libraryOn: false });
         expect((await repo.spaces()).map((x) => x.id)).toContain(s.id);
         expect(await repo.updateSpace(s.id, { status: 'live' })).toMatchObject({ status: 'live', name: 'Contract B' });
         await expect(repo.createSpace({ slug: other, name: 'Again', isTest: true })).rejects.toThrow('slug taken');
@@ -148,49 +145,9 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       const updated = await repo.updateProduct(a.id, { status: 'published', subtitle: 'Sub' });
       expect(updated).toMatchObject({ status: 'published', subtitle: 'Sub', title: 'A' });
     });
-
-    it('builds modules, steps and parts in order; move swaps; checks mirror SQL', async () => {
-      const prog = await repo.createProduct({ spaceId, kind: 'program', slug: 'tree-c', title: 'C' });
-      const m1 = await repo.createModule({ programId: prog.id, title: 'M1' });
-      const m2 = await repo.createModule({ programId: prog.id, title: 'M2' });
-      expect([m1.position, m2.position]).toEqual([0, 1]);
-
-      await repo.move('modules', m2.id, 'up');
-      expect((await repo.modules(prog.id)).map((m) => m.id)).toEqual([m2.id, m1.id]);
-
-      const releaseAt = new Date('2027-01-01T00:00:00Z');
-      expect((await repo.updateModule(m1.id, { releaseAt })).releaseAt).toEqual(releaseAt);
-      await expect(repo.updateModule(m1.id, { releaseAfterDays: -1 })).rejects.toBeInstanceOf(ConstraintError);
-
-      const s1 = await repo.createStep({ moduleId: m1.id, title: 'S1' });
-      const s2 = await repo.createStep({ moduleId: m2.id, title: 'S2' });
-      expect((await repo.steps([m1.id, m2.id])).map((s) => s.id).sort()).toEqual([s1.id, s2.id].sort());
-      expect(await repo.steps([])).toEqual([]);
-
-      const text = await repo.createPart({ stepId: s1.id, kind: 'text' });
-      const video = await repo.createPart({ stepId: s1.id, kind: 'video' });
-      expect(video.position).toBe(text.position + 1);
-      expect((await repo.updatePart(text.id, { text: fromPlainText('Hello') })).text).toEqual(fromPlainText('Hello'));
-      expect((await repo.updatePart(video.id, { vimeoId: '123456' })).vimeoId).toBe('123456');
-      await expect(repo.updatePart(video.id, { vimeoId: 'abc' })).rejects.toBeInstanceOf(ConstraintError);
-      expect((await repo.updatePart(video.id, { vimeoId: '123456/abc0' })).vimeoId).toBe('123456/abc0');
-      const image = await repo.createPart({ stepId: s1.id, kind: 'image' });
-      expect((await repo.updatePart(image.id, { altText: 'A rope harness' })).altText).toBe('A rope harness');
-      await expect(repo.updatePart(image.id, { altText: 'x'.repeat(PART_ALT_MAX + 1) })).rejects.toThrow(ALT_TEXT_TOO_LONG);
-      await repo.deletePart(image.id);
-      expect(await repo.updatePart(text.id, { filePath: 'x/y/z.pdf', fileSize: 42 })).toMatchObject({ filePath: 'x/y/z.pdf', fileSize: 42 });
-      await expect(repo.updatePart(text.id, { fileSize: -1 })).rejects.toBeInstanceOf(ConstraintError);
-
-      await repo.deletePart(video.id);
-      expect((await repo.parts(s1.id)).map((p) => p.id)).toEqual([text.id]);
-
-      await repo.deleteModule(m1.id);
-      expect(await repo.step(s1.id)).toBeNull();
-      expect(await repo.part(text.id)).toBeNull();
-    });
   });
 
-  describe('grants + progress', () => {
+  describe('grants', () => {
     it('grants access, lists it per space, revokes it', async () => {
       const prog = await repo.createProduct({ spaceId, kind: 'program', slug: 'grant-a', title: 'G' });
       const student = await newProfile('student');
@@ -203,20 +160,6 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       await repo.revokeGrant(g.id);
       expect(await repo.activeGrant(prog.id, student.id, NOW)).toBeNull();
       expect((await repo.grantsForProduct(prog.id))[0]?.status).toBe('revoked');
-    });
-
-    it('ticks and unticks a step idempotently', async () => {
-      const prog = await repo.createProduct({ spaceId, kind: 'program', slug: 'progress-a', title: 'P' });
-      const m = await repo.createModule({ programId: prog.id, title: 'M' });
-      const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-      const student = await newProfile('progress');
-
-      await repo.setStepComplete(student.id, s.id, true);
-      await repo.setStepComplete(student.id, s.id, true);
-      expect(await repo.completedStepIds(student.id, [s.id, randomUUID()])).toEqual(new Set([s.id]));
-
-      await repo.setStepComplete(student.id, s.id, false);
-      expect((await repo.completedStepIds(student.id, [s.id])).size).toBe(0);
     });
   });
 });

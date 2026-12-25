@@ -1,0 +1,21 @@
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mds-space-3, 0.75rem);
+}
+
+.image {
+  margin: 0;
+}
+
+.picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--mds-radius-2, 0.5rem);
+}
+
+.audio {
+  width: 100%;
+}

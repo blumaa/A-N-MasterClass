@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { editEvents, studioClubEvents, studioEvents, studioMeetup, type EventsCommand } from './studioEvents';
+import { clubScope } from './clubMeetings';
+import { editEvents, studioEvents, studioMeetup, type EventsCommand } from './studioEvents';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const HOUR = 3_600_000;
@@ -110,24 +111,12 @@ describe('studioEvents', () => {
 describe('club meetings (G32)', () => {
   const ON = async (slug: string, who: string) => (await resolveViewer(repo, slug, who))!;
   const natasha = () => ON('natasha', SEED_IDS.natashaOwner);
-  let clubId: string;
   let meeting: EventsCommand & { op: 'createMeetup' };
 
   beforeEach(async () => {
-    clubId = (await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'club', slug: 'book-club', title: 'Book club' })).id;
-    const club = (await studioClubEvents(repo, await natasha(), clubId))!;
-    meeting = { ...MEETUP, title: 'Chapter 1', communityId: club.communityId, accessGroupId: club.groupId, channelId: club.channels[0]!.id };
-  });
-
-  it('staff of the space list the club channel and meetings, nobody else', async () => {
-    const id = idOf(await editEvents(repo, await natasha(), meeting, NOW));
-    await repo.setRsvp(id, 0, SEED_IDS.student, true, NOW);
-    const view = await studioClubEvents(repo, await natasha(), clubId);
-    expect(view?.channels.map((c) => c.title)).toEqual(['Book club']);
-    expect(view?.meetups.map((m) => [m.title, m.rsvpCount])).toEqual([['Chapter 1', 1]]);
-    expect(await studioClubEvents(repo, await ON('natasha', SEED_IDS.student), clubId)).toBeNull();
-    expect(await studioClubEvents(repo, await ON('alexander', OWNER), clubId)).toBeNull();
-    expect(await studioClubEvents(repo, await natasha(), 'nope')).toBeNull();
+    const { id } = await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'club', slug: 'book-club', title: 'Book club' });
+    const { community, groupId } = (await clubScope(repo, await natasha(), id, NOW))!;
+    meeting = { ...MEETUP, title: 'Chapter 1', communityId: community.id, accessGroupId: groupId };
   });
 
   it('staff of the space create, edit, cancel and delete them; other spaces cannot', async () => {

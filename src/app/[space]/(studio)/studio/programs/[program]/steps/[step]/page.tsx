@@ -1,11 +1,15 @@
-// Studio > Lesson editor.
+// Studio > Program > one step. Same editor as in the Content library, with the way back to the program.
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
-import { partFileHref, stepHref } from '@/features/programs/paths';
-import { curriculum, quizEditor } from '@/features/studio/api/curriculum';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { ButtonLink } from '@/components/ui/links';
+import { Stack } from '@/components/ui/mds';
+import { stepHref } from '@/features/programs/paths';
+import { studioProgram } from '@/features/studio/api/curriculum';
+import { libraryStep } from '@/features/studio/api/library';
 import { StepEditor } from '@/features/studio/components/StepEditor';
+import { studioHref, studioProgramHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -17,35 +21,40 @@ async function load(params: Props['params']) {
 }
 
 // cache: generateMetadata and the page both load it (one set of queries per request).
-const loadBy = cache(async (space: string, program: string, step: string) => {
+const loadBy = cache(async (space: string, programSlug: string, stepId: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const repo = getRepo();
-  const data = await curriculum(repo, viewer, program);
-  const found = data?.modules.flatMap((m) => m.steps).find((s) => s.id === step);
-  const quizzes = found ? await quizEditor(repo, viewer, found.parts) : null;
-  return data && found && quizzes ? { program: data.program, step: found, quizzes } : null;
+  const [program, data] = await Promise.all([studioProgram(repo, viewer, programSlug), libraryStep(repo, viewer, stepId)]);
+  if (!program || !data) return null;
+  // The step must be in this program: the preview and the way back point there.
+  return (await repo.programsWithStep(stepId)).includes(program.id) ? { program, data } : null;
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const data = await load(params);
-  return data ? { title: `Edit ${data.step.title}` } : {};
+  const found = await load(params);
+  return found ? { title: `Edit ${found.data.step.title}` } : {};
 }
 
 export default async function StudioStepPage({ params }: Props) {
-  const data = await load(params);
-  if (!data) notFound();
-  const { program, step, quizzes } = data;
+  const found = await load(params);
+  if (!found) notFound();
+  const { program, data } = found;
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        {step.title}
-      </Heading>
-      <StepEditor
-        programId={program.id} programSlug={program.slug} step={step} previewHref={stepHref(program.slug, step.id)}
-        partFileHref={(partId) => partFileHref(program.slug, step.id, partId)}
-        quizzes={quizzes}
+      <PageHeader
+        title={data.step.title}
+        crumbs={[
+          { label: 'Programs', href: studioHref },
+          { label: program.title, href: studioProgramHref(program.slug) },
+        ]}
+        actions={
+          <ButtonLink href={stepHref(program.slug, data.step.id)} variant="secondary">
+            Preview as student
+          </ButtonLink>
+        }
       />
+      <StepEditor data={data} />
     </Stack>
   );
 }

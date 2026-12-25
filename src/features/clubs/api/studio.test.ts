@@ -28,6 +28,16 @@ describe('studioClubs', () => {
     expect(await studioClubs(repo, alexander)).toEqual([]);
   });
 
+  it('shows the price of a sold club, and keeps it from being deleted (G44)', async () => {
+    const price = async () => (await studioClubs(repo, await owner()))![0]!.price;
+    expect(await price()).toBe('Free');
+    const offer = await repo.createOffer({ spaceId: SEED_IDS.natasha, slug: 'o', title: 'O', priceCents: 1000, currency: 'EUR' });
+    await repo.setOfferItems(offer.id, [{ productId: clubId, accessGroupId: null }]);
+    await repo.updateOffer(offer.id, { status: 'published' });
+    expect(await price()).toContain('10');
+    expect(await run({ op: 'deleteClub', productId: clubId })).toMatchObject({ ok: false, error: 'invalid', message: expect.stringContaining('Unpublish it instead') });
+  });
+
   it('is for editors only', async () => {
     expect(await studioClubs(repo, await student())).toBeNull();
     expect(await studioClub(repo, await student(), clubId)).toBeNull();
@@ -46,7 +56,7 @@ describe('studioClub', () => {
   it('finds no club of another space, and no other product kind', async () => {
     const alexander = (await resolveViewer(repo, 'alexander', SEED_IDS.alexanderOwner))!;
     expect(await studioClub(repo, alexander, clubId)).toBeNull();
-    expect(await studioClub(repo, alexander, SEED_IDS.downloads)).toBeNull();
+    expect(await studioClub(repo, alexander, SEED_IDS.patterns)).toBeNull();
   });
 });
 
@@ -70,7 +80,7 @@ describe('editClubs', () => {
     expect(await editClubs(repo, await student(), del)).toEqual({ ok: false, error: 'forbidden' });
     const alexander = (await resolveViewer(repo, 'alexander', SEED_IDS.alexanderOwner))!;
     expect(await editClubs(repo, alexander, del)).toEqual({ ok: false, error: 'not_found' });
-    expect(await editClubs(repo, alexander, { op: 'deleteClub', productId: SEED_IDS.downloads })).toEqual({ ok: false, error: 'not_found' });
+    expect(await editClubs(repo, alexander, { op: 'deleteClub', productId: SEED_IDS.patterns })).toEqual({ ok: false, error: 'not_found' });
     expect(await repo.product(clubId)).not.toBeNull();
   });
 

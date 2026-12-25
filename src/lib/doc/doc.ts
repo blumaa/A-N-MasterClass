@@ -47,6 +47,9 @@ export function docOf(value: unknown): Doc | null {
 
 const wordsOf = (node: DocNode): string => (node.text ?? '') + (node.content ?? []).map(wordsOf).join('');
 
+/** Every word in it, one space between blocks (search). */
+export const docText = (doc: Doc): string => (doc.content ?? []).map(wordsOf).join(' ').trim();
+
 /** No words anywhere in it. */
 export function isBlank(doc: Doc): boolean {
   return wordsOf(doc).trim() === '';

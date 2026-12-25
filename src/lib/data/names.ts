@@ -5,6 +5,12 @@ import type { Space } from './types';
 /** Fallback when a space profile is missing (account deleted or never named). */
 export const UNKNOWN_NAME = 'Member';
 
+/** What visitors see of a person (G40). An email address is never a name. */
+export const firstName = (displayName: string): string => {
+  const first = displayName.trim().split(/\s+/)[0]!;
+  return first === '' || first.includes('@') ? UNKNOWN_NAME : first;
+};
+
 /** Display names of a space, by profile id. */
 export async function spaceNames(repo: Repo, spaceId: string): Promise<ReadonlyMap<string, string>> {
   return new Map((await repo.spaceProfiles(spaceId)).map((sp) => [sp.profileId, sp.displayName]));

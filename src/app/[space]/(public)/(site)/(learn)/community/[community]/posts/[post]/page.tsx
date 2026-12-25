@@ -1,17 +1,22 @@
 // One post with its comment thread.
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { BackLink } from '@/components/ui/links';
 import { Stack } from '@/components/ui/mds';
 import { postPage } from '@/features/community/api/feed';
+import { readsAsVisitor, visitorPostPage } from '@/features/community/api/visitor';
 import { CommentThread } from '@/features/community/components/CommentThread';
 import { CommunityFrame } from '@/features/community/components/CommunityFrame';
 import { PostCard } from '@/features/community/components/PostCard';
-import { communityHref } from '@/features/community/paths';
+import { VisitorBanner } from '@/features/community/components/VisitorBanner';
+import { channelHref, communityHref, postHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
-import { getRepo } from '@/lib/data/getRepo';
+import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
+import { platformSignInFor } from '@/lib/platformPaths';
 import { liveTopic } from '@/lib/realtime/topics';
 import { communityAction } from '@/app/[space]/communityActions';
+import { facePhotos } from '@/app/[space]/facePhotos';
 import { reportAction } from '@/app/[space]/reportActions';
 
 type Props = PageProps<'/[space]/community/[community]/posts/[post]'>;
@@ -25,6 +30,12 @@ async function load(params: Props['params']) {
 const loadBy = cache(async (space: string, community: string, post: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
+  if (readsAsVisitor(viewer)) {
+    const page = await visitorPostPage(getServiceRepo(), viewer, community, post);
+    // Not public, or not there: same answer (see ChannelPage).
+    if (!page) redirect(platformSignInFor(postHref(community, post)));
+    return { page, viewer };
+  }
   const page = await postPage(getRepo(), viewer, community, post, new Date());
   return page ? { page, viewer } : null;
 });
@@ -41,7 +52,16 @@ export default async function PostRoute({ params }: Props) {
   const { community, rules, sections, channel, post, open, comments, members } = page;
   const signedIn = viewer.profile !== null;
   return (
-    <CommunityFrame community={community} sections={sections} activeId={channel.id} signedIn={signedIn} live={[liveTopic.post(post.id)]}>
+    <CommunityFrame
+      community={community}
+      sections={sections}
+      activeId={channel.id}
+      signedIn={signedIn}
+      live={[liveTopic.post(post.id)]}
+      faces={await facePhotos(viewer, viewer.space.id)}
+      banner={signedIn ? null : <VisitorBanner path={postHref(community.slug, post.id)} />}
+    >
+      <BackLink href={channelHref(community.slug, channel.id)}>{channel.title}</BackLink>
       <Stack gap="loose">
         <PostCard
           post={post}
