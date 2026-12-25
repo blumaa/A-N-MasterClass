@@ -65,6 +65,22 @@ describe('eventsCommandFromForm', () => {
     });
   });
 
+  it('reads one day with a start and end time; an end before the start is the next day', () => {
+    const day = { timeZone: 'Europe/Berlin', date: '2026-12-31', startTime: '19:00', endTime: '20:30' };
+    const base = { op: 'createMeetup', communityId: 'c', accessGroupId: 'g', title: 'T', location: 'https://zoom.us/j/1' };
+    expect(eventsCommandFromForm(form({ ...base, ...day }))).toMatchObject({
+      command: { startsAt: new Date('2026-12-31T18:00:00Z'), endsAt: new Date('2026-12-31T19:30:00Z') },
+    });
+    const late = { startsAt: new Date('2026-12-31T22:00:00Z'), endsAt: new Date('2027-01-01T00:00:00Z') };
+    expect(eventsCommandFromForm(form({ op: 'updateMeetup', meetupId: 'm', ...day, startTime: '23:00', endTime: '01:00' }))).toMatchObject({ command: { patch: late } });
+    expect(
+      eventsCommandFromForm(form({ op: 'editOccurrence', meetupId: 'm', occurrence: '1', scope: 'this', ...day, startTime: '23:00', endTime: '01:00' })),
+    ).toMatchObject({ command: { patch: late } });
+    expect(eventsCommandFromForm(form({ ...base, ...day, endTime: '19:00' }))).toEqual({ ok: false, message: 'The end must be after the start.' });
+    expect(eventsCommandFromForm(form({ ...base, ...day, date: '2026-02-31' }))).toEqual({ ok: false, message: 'Pick a valid date.' });
+    expect(eventsCommandFromForm(form({ ...base, ...day, startTime: '' }))).toEqual({ ok: false, message: 'Pick a valid start time.' });
+  });
+
   it('refuses bad times, zones and replay links', () => {
     expect(eventsCommandFromForm(form({ op: 'updateChallenge', challengeId: 'x', ...WINDOW, startsAt: 'soon' }))).toEqual({
       ok: false,

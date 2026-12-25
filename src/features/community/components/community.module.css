@@ -92,6 +92,19 @@
   border-radius: var(--mds-radius-control);
 }
 
+/* Repeat: only the fields the picked options need. */
+.repeat {
+  display: grid;
+  gap: var(--mds-space-4);
+}
+
+.repeat:has(option[value='none']:checked) [data-repeat],
+.repeat:not(:has(option[value='weekly']:checked)) [data-repeat='weekly'],
+.repeat:not(:has(option[value='count']:checked)) [data-repeat='count'],
+.repeat:not(:has(option[value='until']:checked)) [data-repeat='until'] {
+  display: none;
+}
+
 .weekdays {
   display: flex;
   flex-wrap: wrap;

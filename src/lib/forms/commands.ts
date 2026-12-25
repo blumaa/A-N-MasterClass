@@ -90,6 +90,21 @@ export function readInstant(r: Reader, name: string, label: string): Date {
   return at;
 }
 
+const nextDay = (date: string): string => new Date(Date.parse(`${date}T00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** `date` + `startTime` + `endTime` (DayTimeFields) in the posted zone. An end before the start is the next day. */
+export function readDayTimes(r: Reader): { startsAt: Date; endsAt: Date } {
+  const zone = readTimeZone(r);
+  const [date, start, end] = [r.raw('date') ?? '', r.raw('startTime') ?? '', r.raw('endTime') ?? ''];
+  if (!zonedToUtc(`${date}T00:00`, zone)) throw new FormError('Pick a valid date.');
+  const startsAt = zonedToUtc(`${date}T${start}`, zone);
+  if (!startsAt) throw new FormError('Pick a valid start time.');
+  const endsAt = zonedToUtc(`${end < start ? nextDay(date) : date}T${end}`, zone);
+  if (!endsAt) throw new FormError('Pick a valid end time.');
+  if (endsAt <= startsAt) throw new FormError('The end must be after the start.');
+  return { startsAt, endsAt };
+}
+
 export function parser<C extends { op: string }>(table: Record<C['op'], (r: Reader) => C>) {
   const ops = Object.keys(table) as C['op'][];
   return (form: FormData): Parsed<C> => {
