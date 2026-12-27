@@ -540,6 +540,7 @@ Waiting on outside setup: Storage cleanup cron (`CRON_SECRET` + schedule, Group 
 | G48 | **Front page + addresses.** One published space = its page is the front page; two or more = automatic list. One domain per organization, spaces at `<name>.<domain>`; free vercel.app address until then. Old addresses forward. Platform admin only at platform host |
 | G49 | **Email per organization**: own mailbox (SMTP), password in Vault, any admin sets it. No publish before it is connected. **Closing**: sales stop at once, members read 90 days, client gets a copy (no private messages), owner deletes by hand after |
 | G50 | **Build order** on branch `organizations`, one release with G35-G44: 1 database + data layer · 2 separate site per organization · 3 shared admin powers, history, own spaces · 4 platform admin · 5 sign-up emails + own sender · 6 closing. Invoicing by hand, no fee code. Always PayPal |
+| G51 | **Storybook** = component library (app's own components; basics stay in MDS) + every screen as a story + journey map made of those screens. Screen story = address + sample person, runs the real page on sample data. New or moved screen: story + map row. CI: every story draws without an error |
 
 ## Open
 

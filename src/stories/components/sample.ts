@@ -1,0 +1,52 @@
+// Made-up content of the component stories. Dates are fixed: a story looks the same every day.
+import type { ActionState, FormAction } from '@/components/ActionForm/ActionForm';
+import type { NavItem, Product } from '@/lib/data/types';
+import type { CatalogItem } from '@/features/platform/api/catalog';
+
+export const NOW = new Date('2030-01-15T12:00:00Z');
+export const daysAgo = (n: number): Date => new Date(NOW.getTime() - n * 86_400_000);
+
+/** Every button of a component story: answers "Saved", changes nothing. */
+export const saved: FormAction = async (): Promise<ActionState> => ({ message: 'Saved', ok: true });
+
+export const ROBIN = { id: 'robin', name: 'Robin' };
+export const KIM = { id: 'kim', name: 'Kim' };
+export const TEACHER = { id: 'teacher', name: 'Sam (teacher)' };
+export const MEMBERS = [ROBIN, KIM, TEACHER];
+export const NAV: NavItem[] = [
+  { label: 'Programs', href: '/programs' },
+  { label: 'Coaching', href: '/coaching' },
+  { label: 'Community', href: '/community' },
+];
+
+/** No picture on file: components draw their placeholder. */
+export const imageSrc = (path: string): string => path;
+
+export const product = (over: Partial<Product> = {}): Product => ({
+  id: 'prod-1',
+  spaceId: 'space-1',
+  kind: 'program',
+  slug: 'first-steps',
+  title: 'First steps',
+  subtitle: 'Four short lessons for complete beginners',
+  status: 'published',
+  position: 0,
+  themeOverride: null,
+  certificates: false,
+  coverPath: null,
+  ...over,
+});
+
+export const catalogItem = (over: Partial<CatalogItem> = {}): CatalogItem => ({
+  id: 'prod-1',
+  kind: 'program',
+  title: 'First steps',
+  subtitle: 'Four short lessons for complete beginners',
+  coverSrc: null,
+  price: '€49.00',
+  owned: false,
+  buyHref: '/checkout/first-steps',
+  pageHref: '/programs/first-steps',
+  ...over,
+});
+
