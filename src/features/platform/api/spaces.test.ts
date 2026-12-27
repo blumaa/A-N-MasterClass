@@ -112,7 +112,7 @@ describe('queries', () => {
     const space = (await repo.spaceBySlug('fiddle'))!;
     await repo.addSpaceDomain({ host: 'fiddle.example.com', spaceId: space.id, isPrimary: true });
     const owner = (await repo.profileByEmail('ana@example.com'))!;
-    expect(await platformSpaces(repo, ORIGIN)).toContainEqual({ space, address: 'https://fiddle.example.com', owners: ['ana@example.com'] });
+    expect(await platformSpaces(repo, ORIGIN)).toEqual([{ space, organization: 'Folk', address: 'https://fiddle.example.com', owners: ['ana@example.com'] }]);
     expect(await platformSpace(repo, ORIGIN, 'fiddle', NOW)).toEqual({
       space,
       address: 'https://fiddle.example.com',

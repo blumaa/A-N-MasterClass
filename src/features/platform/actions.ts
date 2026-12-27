@@ -15,11 +15,12 @@ import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/rout
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
 import { joinHub } from './api/join';
+import { runOrganizationCommand } from './api/organizations';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
 import { runPlatformCommand } from './api/spaces';
-import { parseJoinEmail, parsePlatformCommand, type PeopleCommand, type PlatformCommand } from './forms';
-import { platformClaimPath, platformPasswordHref } from '@/lib/platformPaths';
+import { parseJoinEmail, parsePlatformCommand, type OrganizationCommand, type PeopleCommand, type PlatformCommand } from './forms';
+import { platformClaimPath, platformOrganizationHref, platformPasswordHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
 /** A one-time sign-in link to copy (no email provider yet). slug: the space it signs into (none =
@@ -31,6 +32,9 @@ const FORBIDDEN = 'Only platform admins can do this.';
 const isPeopleCommand = (c: PlatformCommand): c is PeopleCommand =>
   c.op === 'addPerson' || c.op === 'setAdmin' || c.op === 'personLink';
 
+const isOrganizationCommand = (c: PlatformCommand): c is OrganizationCommand =>
+  c.op === 'createOrganization' || c.op === 'disconnect' || c.op === 'connect';
+
 async function run(form: FormData): Promise<PlatformResult | { ok: false; message: string }> {
   const parsed = parsePlatformCommand(form);
   if (!parsed.ok) return { ok: false, message: parsed.message };
@@ -38,6 +42,7 @@ async function run(form: FormData): Promise<PlatformResult | { ok: false; messag
   if (!admin) return { ok: false, message: FORBIDDEN };
   const command = parsed.command;
   if (isPeopleCommand(command)) return runPeopleCommand(getRepo(), command, admin.id, new Date());
+  if (isOrganizationCommand(command)) return runOrganizationCommand(getRepo(), command);
   return runPlatformCommand(getRepo(), command, new Date());
 }
 
@@ -50,6 +55,13 @@ export async function platformAction(_prev: PlatformFormState, form: FormData): 
   if (!result.ok) return { message: message(result) };
   refresh();
   return null;
+}
+
+/** New organization: opens its page. */
+export async function newOrganizationAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
+  const result = await run(form);
+  if (!result.ok) return { message: message(result) };
+  redirect(platformOrganizationHref(result.slug ?? ''));
 }
 
 /** New space, add person, or a fresh sign-in link for an owner or a person: each answers with the

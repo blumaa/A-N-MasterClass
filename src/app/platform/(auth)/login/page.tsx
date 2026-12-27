@@ -2,7 +2,7 @@
 // else the admin area. Fake data mode uses the dev switcher.
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { dataSource } from '@/config/dataSource';
+import { signsInByName } from '@/config/dataSource';
 import { platformSignInAction } from '@/features/auth/actions';
 import { AuthPanel } from '@/features/auth/components/AuthPanel';
 import { SignInForm } from '@/features/auth/components/SignInForm';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function PlatformSignInPage({ searchParams }: PageProps<'/platform/login'>) {
   const next = safeNext((await searchParams).next);
-  if (dataSource() !== 'supabase') redirect(devSignInFor(next));
+  if (signsInByName(process.env)) redirect(devSignInFor(next));
   if (await sessionProfileId()) redirect(next ?? platformAdminHref);
   return (
     <AuthPanel title="Sign in">

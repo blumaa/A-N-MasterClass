@@ -2,10 +2,10 @@
 import { Field, Select } from '@/components/ui/mds';
 import type { OrganizationOption } from '../api/organizations';
 
-export function OrganizationField({ organizations }: { organizations: readonly OrganizationOption[] }) {
+export function OrganizationField({ organizations, value, label = 'Organization' }: { organizations: readonly OrganizationOption[]; value?: string; label?: string }) {
   return (
-    <Field label="Organization" hint="Shares its front page, community and look.">
-      <Select name="organizationId" required defaultValue={organizations[0]?.id}>
+    <Field label={label} hint="Shares its front page, community and look.">
+      <Select name="organizationId" required defaultValue={value ?? organizations[0]?.id}>
         {organizations.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}

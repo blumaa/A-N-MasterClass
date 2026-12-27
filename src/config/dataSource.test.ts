@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devAuthAllowed, devLogsAllowed, readDataSource } from './dataSource';
+import { devAuthAllowed, devLogsAllowed, signsInByName, readDataSource } from './dataSource';
 
 describe('readDataSource', () => {
   it('reads fake and supabase', () => {
@@ -26,5 +26,13 @@ describe('devLogsAllowed', () => {
     expect(devLogsAllowed({ NODE_ENV: 'development' })).toBe(true);
     expect(devLogsAllowed({ NODE_ENV: 'test' })).toBe(true);
     expect(devLogsAllowed({ NODE_ENV: 'production' })).toBe(false);
+  });
+});
+
+describe('signsInByName', () => {
+  it('sample data picks a person, unless the real sign-in page is asked for', () => {
+    expect(signsInByName({ DATA_SOURCE: 'fake' })).toBe(true);
+    expect(signsInByName({ DATA_SOURCE: 'fake', SIGN_IN_PAGE: 'real' })).toBe(false);
+    expect(signsInByName({ DATA_SOURCE: 'supabase' })).toBe(false);
   });
 });

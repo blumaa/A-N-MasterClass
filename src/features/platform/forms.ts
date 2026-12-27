@@ -1,4 +1,4 @@
-// Platform forms (G1), platform admins only: create a space with its owner, change status, attach/detach a
+// Platform forms (G1), platform admins only: create an organization, move a space between them, create a space with its owner, change status, attach/detach a
 // domain, make a domain primary, copy a fresh sign-in link for an owner or a platform admin, add or
 // remove platform admins. Commands on an existing space name it by slug.
 import { SPACE_STATUSES, type SpaceStatus } from '@/lib/data/types';
@@ -23,7 +23,13 @@ export type SpacesCommand =
   | { op: 'makePrimary'; slug: string; host: string }
   | { op: 'ownerLink'; slug: string; profileId: string };
 
-export type PlatformCommand = SpacesCommand | PeopleCommand;
+/** space: the slug of the space that moves; slug: the new organization's. */
+export type OrganizationCommand =
+  | { op: 'createOrganization'; name: string; slug: string }
+  | { op: 'disconnect'; space: string; name: string; slug: string }
+  | { op: 'connect'; space: string; organizationId: string };
+
+export type PlatformCommand = SpacesCommand | PeopleCommand | OrganizationCommand;
 
 /** Bare host with at least one dot: labels of letters, digits, inner hyphens. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -60,7 +66,7 @@ export function nameAndSlug(r: FormReader): { name: string; slug: string } {
 function newSpace(r: FormReader): NewSpaceInput {
   const { name, slug } = nameAndSlug(r);
   const ownerEmail = normalizeEmail(r.raw('ownerEmail') ?? '');
-  if (!isEmail(ownerEmail)) throw new FormError('Enter the owner’s email.');
+  if (!isEmail(ownerEmail)) throw new FormError('Enter the admin’s email.');
   return { organizationId: r.required('organizationId'), name, slug, ownerEmail, ownerName: r.required('ownerName'), isTest: flag(r, 'isTest') };
 }
 
@@ -71,6 +77,9 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   removeDomain: (r) => ({ op: 'removeDomain', slug: r.required('slug'), host: readHost(r) }),
   makePrimary: (r) => ({ op: 'makePrimary', slug: r.required('slug'), host: readHost(r) }),
   ownerLink: (r) => ({ op: 'ownerLink', slug: r.required('slug'), profileId: r.required('profileId') }),
+  createOrganization: (r) => ({ op: 'createOrganization', ...nameAndSlug(r) }),
+  disconnect: (r) => ({ op: 'disconnect', space: r.required('space'), ...nameAndSlug(r) }),
+  connect: (r) => ({ op: 'connect', space: r.required('space'), organizationId: r.required('organizationId') }),
   addPerson: (r) => ({ op: 'addPerson', email: readEmail(r) }),
   setAdmin: (r) => ({ op: 'setAdmin', email: readEmail(r), on: flag(r, 'on') }),
   personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),

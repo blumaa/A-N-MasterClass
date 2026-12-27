@@ -9,12 +9,13 @@ import { requirePlatformAdmin } from '../../guard';
 
 export const metadata: Metadata = { title: 'New space' };
 
-export default async function NewSpacePage() {
+export default async function NewSpacePage({ searchParams }: PageProps<'/platform/admin/new-space'>) {
   await requirePlatformAdmin();
+  const [{ organization }, organizations] = await Promise.all([searchParams, organizationOptions(getRepo())]);
   return (
     <>
       <PageHeader title="New space" crumbs={[{ label: 'Spaces', href: platformSpacesHref }]} />
-      <NewSpaceForm organizations={await organizationOptions(getRepo())} />
+      <NewSpaceForm organizations={organizations} organizationId={organizations.find((o) => o.slug === organization)?.id} />
     </>
   );
 }

@@ -18,6 +18,8 @@ for (const { id } of stories.filter((s) => s.id !== MAP)) {
     await expect(page.locator('body')).toHaveClass(/sb-show-(main|errordisplay|nopreview)/);
     await expect(page.locator('body')).toHaveClass(/sb-show-main/);
     await expect(page.locator('#storybook-root > *').first()).toBeAttached();
+    // A screen whose address redirects draws nothing: its story must use the final address.
+    if (id.startsWith('journeys-')) await expect(page.getByRole('heading').first()).toBeVisible();
     expect(problems).toEqual([]);
   });
 }

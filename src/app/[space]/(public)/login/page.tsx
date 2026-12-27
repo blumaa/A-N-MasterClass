@@ -1,7 +1,7 @@
 // Student/staff sign-in for this space or organization (per host, G2). Fake data mode uses the dev switcher.
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { dataSource } from '@/config/dataSource';
+import { signsInByName } from '@/config/dataSource';
 import { isHubSpace } from '@/config/platform';
 import { AppLink } from '@/components/ui/links';
 import { AuthPanel } from '@/features/auth/components/AuthPanel';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Sign in', robots: { index: false } }
 
 export default async function SignInPage({ params, searchParams }: PageProps<'/[space]/login'>) {
   const next = safeNext((await searchParams).next) ?? undefined;
-  if (dataSource() !== 'supabase') redirect(devSignInFor(next ?? null));
+  if (signsInByName(process.env)) redirect(devSignInFor(next ?? null));
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
   const hub = isHubSpace(viewer.space);

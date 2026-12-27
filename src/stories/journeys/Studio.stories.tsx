@@ -21,6 +21,6 @@ export const People = meta.story(screen(`${SPACE}/studio/people`, ADMIN));
 export const Team = meta.story(screen(`${SPACE}/studio/team`, ADMIN));
 export const Sales = meta.story(screen(`${SPACE}/studio/offers`, ADMIN));
 export const Payments = meta.story(screen(`${SPACE}/studio/payments`, ADMIN));
-export const SharedStudio = meta.story(screen(`${HUB}/studio`, ADMIN));
+export const SharedStudio = meta.story(screen(`${HUB}/studio/communities`, ADMIN));
 export const Spaces = meta.story(screen(`${HUB}/studio/spaces`, ADMIN));
 export const History = meta.story(screen(`${HUB}/studio/history`, ADMIN));

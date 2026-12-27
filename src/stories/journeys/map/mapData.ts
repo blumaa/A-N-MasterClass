@@ -54,6 +54,9 @@ const MEMBER_STAGES: MapStage[] = [
 
 const ADMIN_STAGES: MapStage[] = [
   stage('7-platform-admin', 'Platform admin', [
+    { id: 'organizations', story: 'organizations', title: 'Organizations', who: O },
+    { id: 'new-organization', story: 'new-organization', title: 'New organization', who: O },
+    { id: 'one-organization', story: 'one-organization', title: 'One organization', who: O },
     { id: 'spaces', story: 'all-spaces', title: 'All spaces', who: O },
     { id: 'one-space', story: 'one-space', title: 'One space', who: O },
     { id: 'new-space', story: 'new-space', title: 'New space', who: O },
@@ -125,6 +128,13 @@ const LINKS: MapLink[] = [
   { from: 'profile', to: 'account', tap: 'Account tab' },
   { from: 'notify', to: 'profile', tap: 'Profile tab', listOnly: true },
   { from: 'account', to: 'billing', tap: 'Billing tab' },
+  { from: 'organizations', to: 'new-organization', tap: 'New organization' },
+  { from: 'new-organization', to: 'one-organization', tap: 'Create organization' },
+  { from: 'organizations', to: 'one-organization', tap: 'An organization', listOnly: true },
+  { from: 'one-organization', to: 'new-space', tap: 'New space', listOnly: true },
+  { from: 'one-organization', to: 'shared', tap: 'Open Studio', listOnly: true },
+  { from: 'organizations', to: 'spaces', tap: 'Spaces', listOnly: true },
+  { from: 'one-space', to: 'one-organization', tap: 'Its organization', listOnly: true },
   { from: 'spaces', to: 'one-space', tap: 'A space' },
   { from: 'spaces', to: 'new-space', tap: 'New space' },
   { from: 'spaces', to: 'all-people', tap: 'People', listOnly: true },

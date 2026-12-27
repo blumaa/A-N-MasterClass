@@ -54,8 +54,15 @@ describe('parsePlatformCommand', () => {
     });
   });
 
-  it('refuses a bad email or a missing owner name', () => {
-    expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerEmail: 'nope' }))).toEqual({ ok: false, message: 'Enter the owner’s email.' });
+  it('reads a new organization, a move and a space of its own', () => {
+    expect(parsePlatformCommand(form({ op: 'createOrganization', name: 'Old Banjo' }))).toEqual({ ok: true, command: { op: 'createOrganization', name: 'Old Banjo', slug: 'old-banjo' } });
+    expect(parsePlatformCommand(form({ op: 'connect', space: 'fiddle', organizationId: 'org' }))).toEqual({ ok: true, command: { op: 'connect', space: 'fiddle', organizationId: 'org' } });
+    expect(parsePlatformCommand(form({ op: 'disconnect', space: 'fiddle', name: 'Folk', slug: 'Folk Home' }))).toEqual({ ok: true, command: { op: 'disconnect', space: 'fiddle', name: 'Folk', slug: 'folk-home' } });
+    expect(parsePlatformCommand(form({ op: 'connect', space: 'fiddle' }))).toMatchObject({ ok: false });
+  });
+
+  it('refuses a bad email or a missing admin name', () => {
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerEmail: 'nope' }))).toEqual({ ok: false, message: 'Enter the admin’s email.' });
     expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerName: '' })).ok).toBe(false);
   });
 

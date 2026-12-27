@@ -5,6 +5,9 @@ import type { PlatformPerson } from '../api/people';
 import type { PlatformSpaceDetail } from '../api/spaces';
 import { AddPersonDialog } from './AddPersonDialog';
 import { NewSpaceForm } from './NewSpaceForm';
+import { NewOrganizationForm } from './NewOrganizationForm';
+import { OrganizationDetail } from './OrganizationDetail';
+import { OrganizationsTable } from './OrganizationsTable';
 import { PeopleTable } from './PeopleTable';
 import { PersonDetail } from './PersonDetail';
 import { LinkResult } from './SignInLink';
@@ -14,20 +17,25 @@ import { SpacesTable } from './SpacesTable';
 const actions = vi.hoisted(() => ({
   platformAction: vi.fn(),
   platformLinkAction: vi.fn(),
+  newOrganizationAction: vi.fn(),
 }));
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-const ORGANIZATIONS = [{ id: 'org', name: 'Folk' }];
+const ORGANIZATIONS = [
+  { id: 'org', slug: 'folk', name: 'Folk' },
+  { id: 'org2', slug: 'jazz', name: 'Jazz' },
+];
 const SPACE = { id: 's1', organizationId: 'org', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false, frontPageText: null } as const;
 const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: true });
 const NEEDS_LINK = { kind: 'needs_link' } as const;
 
 describe('spaces list', () => {
   it('shows each space with owner, address, status and test flag, linked to its page', () => {
-    render(<SpacesTable spaces={[{ space: SPACE, address: 'https://fiddle.vercel.app', owners: ['ana@example.com'] }]} />);
+    render(<SpacesTable spaces={[{ space: SPACE, organization: 'Folk', address: 'https://fiddle.vercel.app', owners: ['ana@example.com'] }]} />);
     const row = screen.getByRole('row', { name: /Old-Time Fiddle/ });
     expect(within(row).getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
+    expect(within(row).getByText('Folk')).toBeInTheDocument();
     expect(within(row).getByText('ana@example.com')).toBeInTheDocument();
     expect(within(row).getByText('fiddle.vercel.app')).toBeInTheDocument();
     expect(within(row).getByText('Draft')).toBeInTheDocument();
@@ -35,8 +43,8 @@ describe('spaces list', () => {
   });
 
   it('flags a space with no web address', () => {
-    render(<SpacesTable spaces={[{ space: SPACE, address: null, owners: [] }]} />);
-    expect(within(screen.getByRole('row', { name: /Old-Time Fiddle/ })).getByText('Needs domain')).toBeInTheDocument();
+    render(<SpacesTable spaces={[{ space: SPACE, organization: 'Folk', address: null, owners: [] }]} />);
+    expect(within(screen.getByRole('row', { name: /Old-Time Fiddle/ })).getByText('Needs web address')).toBeInTheDocument();
   });
 });
 
@@ -66,7 +74,7 @@ describe('space page', () => {
   };
 
   it('shows owners with sign-in status and a copy-link button', () => {
-    render(<SpaceDetail detail={detail} />);
+    render(<SpaceDetail detail={detail} organizations={ORGANIZATIONS} />);
     const owner = screen.getByRole('listitem', { name: 'ana@example.com' });
     expect(within(owner).getByText('Not signed in yet')).toBeInTheDocument();
     expect(within(owner).getByRole('button', { name: 'Copy sign-in link' })).toBeInTheDocument();
@@ -74,7 +82,7 @@ describe('space page', () => {
 
   it('copies a fresh owner link in a dialog', async () => {
     actions.platformLinkAction.mockResolvedValue({ slug: 'fiddle', url: 'https://fiddle.example.com/claim/t1' });
-    render(<SpaceDetail detail={detail} />);
+    render(<SpaceDetail detail={detail} organizations={ORGANIZATIONS} />);
     fireEvent.click(screen.getByRole('button', { name: 'Copy sign-in link' }));
     const dialog = await screen.findByRole('dialog', { name: 'Sign-in link for ana@example.com' });
     expect(within(dialog).getByLabelText('Sign-in link')).toHaveValue('https://fiddle.example.com/claim/t1');
@@ -83,7 +91,7 @@ describe('space page', () => {
   });
 
   it('lets the admin make a domain primary or remove it, and add one', () => {
-    render(<SpaceDetail detail={detail} />);
+    render(<SpaceDetail detail={detail} organizations={ORGANIZATIONS} />);
     const primary = screen.getByRole('listitem', { name: 'fiddle.example.com' });
     expect(within(primary).getByText('Primary')).toBeInTheDocument();
     expect(within(primary).queryByRole('button', { name: 'Make primary' })).toBeNull();
@@ -99,11 +107,69 @@ describe('space page', () => {
   });
 
   it('without a web address: says so and offers no owner link', () => {
-    render(<SpaceDetail detail={{ ...detail, address: null, domains: [] }} />);
+    render(<SpaceDetail detail={{ ...detail, address: null, domains: [] }} organizations={ORGANIZATIONS} />);
     expect(screen.getByText(/No web address yet/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Open Studio/ })).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Use as' })).toHaveValue('true');
+  });
+});
+
+describe('organization of a space', () => {
+  const detail: PlatformSpaceDetail = { space: SPACE, address: null, domains: [], owners: [] };
+  const confirmed = async (button: string, dialog: string) => {
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: dialog })).getByRole('button', { name: button }));
+    await waitFor(() => expect(actions.platformAction).toHaveBeenCalled());
+    return Object.fromEntries(actions.platformAction.mock.lastCall?.[1] as FormData);
+  };
+
+  it('links to its organization and moves to another one after a yes', async () => {
+    actions.platformAction.mockReset().mockResolvedValue(null);
+    render(<SpaceDetail detail={detail} organizations={ORGANIZATIONS} />);
+    expect(screen.getByRole('link', { name: 'Folk' })).toHaveAttribute('href', '/admin/organizations/folk');
+    expect(within(screen.getByRole('combobox', { name: 'Connect to' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Jazz']);
+    expect(await confirmed('Connect', 'Move Old-Time Fiddle?')).toEqual({ op: 'connect', space: 'fiddle', organizationId: 'org2' });
+  });
+
+  it('gets an organization of its own after a yes', async () => {
+    actions.platformAction.mockReset().mockResolvedValue(null);
+    render(<SpaceDetail detail={detail} organizations={ORGANIZATIONS.slice(0, 1)} />);
+    expect(screen.queryByRole('combobox', { name: 'Connect to' })).toBeNull();
+    expect(await confirmed('Disconnect', 'Disconnect Old-Time Fiddle?')).toEqual({ op: 'disconnect', space: 'fiddle', name: 'Old-Time Fiddle', slug: 'fiddle-home' });
+  });
+});
+
+describe('organizations', () => {
+  const HUB = { ...SPACE, id: 'org', slug: 'folk', name: 'Folk', status: 'live', isTest: false } as const;
+
+  it('list: name, spaces, address', () => {
+    render(<OrganizationsTable organizations={[{ space: HUB, address: null, spaces: [SPACE] }]} />);
+    const row = screen.getByRole('row', { name: /Folk/ });
+    expect(within(row).getByRole('link', { name: 'Folk' })).toHaveAttribute('href', '/admin/organizations/folk');
+    expect(within(row).getByText('Old-Time Fiddle')).toBeInTheDocument();
+    expect(within(row).getByText('Needs web address')).toBeInTheDocument();
+  });
+
+  it('page: its spaces, shared Studio, a new space there, a domain form', () => {
+    render(
+      <OrganizationDetail
+        detail={{ space: HUB, address: 'https://folk.example.com', domains: [], spaces: [{ space: SPACE, organization: 'Folk', address: null, owners: [] }] }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
+    expect(screen.getByRole('link', { name: /^Open Studio/ })).toHaveAttribute('href', '/open-studio/folk');
+    expect(screen.getByRole('link', { name: 'New space' })).toHaveAttribute('href', '/admin/new-space?organization=folk');
+    expect(screen.getByLabelText('Domain')).toBeRequired();
+  });
+
+  it('new one: sends name and short name', async () => {
+    actions.newOrganizationAction.mockResolvedValue({ message: 'That address is already taken.' });
+    render(<NewOrganizationForm />);
+    fireEvent.change(screen.getByLabelText('Organization name'), { target: { value: 'Banjo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already taken');
+    expect(Object.fromEntries(actions.newOrganizationAction.mock.lastCall?.[1] as FormData)).toEqual({ op: 'createOrganization', name: 'Banjo', slug: '' });
   });
 });
 
@@ -112,8 +178,8 @@ describe('new space (platform admin)', () => {
     actions.platformLinkAction.mockResolvedValue({ slug: 'banjo', url: null });
     render(<NewSpaceForm organizations={ORGANIZATIONS} />);
     fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
-    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
-    fireEvent.change(screen.getByLabelText('Owner name'), { target: { value: 'Bo' } });
+    fireEvent.change(screen.getByLabelText('Admin email'), { target: { value: 'bo@example.com' } });
+    fireEvent.change(screen.getByLabelText('Admin name'), { target: { value: 'Bo' } });
     fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
     expect(await screen.findByRole('heading', { name: 'Space created' })).toBeInTheDocument();
     expect((actions.platformLinkAction.mock.lastCall?.[1] as FormData).get('organizationId')).toBe('org');
@@ -130,14 +196,14 @@ describe('new space errors', () => {
     render(<NewSpaceForm organizations={ORGANIZATIONS} />);
     fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
     fireEvent.change(screen.getByLabelText('Short name (slug)'), { target: { value: 'x.vercel.app' } });
-    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
-    fireEvent.change(screen.getByLabelText('Owner name'), { target: { value: 'Bo' } });
+    fireEvent.change(screen.getByLabelText('Admin email'), { target: { value: 'bo@example.com' } });
+    fireEvent.change(screen.getByLabelText('Admin name'), { target: { value: 'Bo' } });
     fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/is a web address/);
     expect(screen.getByLabelText('Space name')).toHaveValue('Banjo');
     expect(screen.getByLabelText('Short name (slug)')).toHaveValue('x.vercel.app');
-    expect(screen.getByLabelText('Owner email')).toHaveValue('bo@example.com');
-    expect(screen.getByLabelText('Owner name')).toHaveValue('Bo');
+    expect(screen.getByLabelText('Admin email')).toHaveValue('bo@example.com');
+    expect(screen.getByLabelText('Admin name')).toHaveValue('Bo');
   });
 });
 

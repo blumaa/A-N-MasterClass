@@ -1,7 +1,7 @@
-// Admin root: the spaces list is home for both roles.
+// Admin root: the organizations list is home.
 import { redirect } from 'next/navigation';
-import { platformSpacesHref } from '@/lib/platformPaths';
+import { platformOrganizationsHref } from '@/lib/platformPaths';
 
 export default function PlatformRoot() {
-  redirect(platformSpacesHref);
+  redirect(platformOrganizationsHref);
 }

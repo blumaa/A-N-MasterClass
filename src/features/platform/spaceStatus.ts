@@ -11,7 +11,7 @@ export const SPACE_STATUS_TONES = { draft: 'warning', live: 'success', archived:
 
 /** What each status means to visitors. */
 export const SPACE_STATUS_HINTS: Record<SpaceStatus, string> = {
-  draft: 'Being built. Only the owner, staff and platform admins see the site.',
+  draft: 'Being built. Only its admins, helpers and the platform owner see the site.',
   live: 'Open to everyone.',
   archived: 'Hidden from visitors. People who bought, its admins and helpers still open it.',
 };

@@ -1,4 +1,4 @@
-// Platform home (G1): every space.
+// Platform > Spaces (G1): every space of every organization.
 import { headers } from 'next/headers';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ButtonLink } from '@/components/ui/links';
@@ -16,7 +16,7 @@ export default async function PlatformSpacesPage() {
     <>
       <PageHeader
         title="Spaces"
-        description="Every space on the platform. Open one to manage its owner, status and web address."
+        description="Every space on the platform. Open one to manage its admins, status, web address and organization."
         actions={<ButtonLink href={platformNewSpaceHref}>New space</ButtonLink>}
       />
       <SpacesTable spaces={spaces} />
