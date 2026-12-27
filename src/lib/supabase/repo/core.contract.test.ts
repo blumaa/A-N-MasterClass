@@ -46,8 +46,8 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
   describe('tenancy', () => {
     it('finds the space by slug and by host (host case-insensitive)', async () => {
       expect((await repo.spaceBySlug(slug))?.id).toBe(spaceId);
-      expect(await repo.spaceSlugByHost(host.toUpperCase())).toBe(slug);
-      expect(await repo.spaceSlugByHost(`nope-${host}`)).toBeNull();
+      expect((await repo.spaceByHost(host.toUpperCase()))?.slug).toBe(slug);
+      expect(await repo.spaceByHost(`nope-${host}`)).toBeNull();
     });
 
     it('creates a profile through auth, lowercases email, refuses a duplicate', async () => {

@@ -9,6 +9,8 @@ export const spaceOffersHref = `/#${SPACE_OFFERS_ID}`;
 export const studioHref = '/studio';
 export const signInHref = '/login';
 export const devSignInHref = '/dev/login';
+/** Dev sign-in, then back to `next`. */
+export const devSignInFor = (next: string | null): string => (next ? `${devSignInHref}?next=${encodeURIComponent(next)}` : devSignInHref);
 /** Member settings (G0 Kajabi: avatar menu > Settings). Lands on the first tab. */
 export const settingsHref = '/settings';
 export const settingsProfileHref = '/settings/profile';
@@ -28,12 +30,14 @@ export const handoffPath = (token: string, next: string): string =>
 /** GET routes that mint a one-time sign-in token: `/open/…`, `/open-studio/…` (platform), `/open-community` (space).
  *  Links to them must be plain <a>: next/link prefetches, and each prefetch would mint one. */
 export const isHandoffLink = (href: string): boolean => /^\/open(-studio|-community)?(?=[/?]|$)/.test(href);
-/** On a space: into the Discover Kinbaku community, signed in (G31 hand-off). */
+/** On a space: into the community of its organization, signed in (G31 hand-off). */
 export const openCommunityHref = '/open-community';
 /** Same, landing on any path of the platform host (a club's group, Home, Join). */
 export const openCommunityAt = (path: string): string => `${openCommunityHref}?next=${encodeURIComponent(path)}`;
 /** Sign-in page that returns to `next` (a path on this site) after signing in. */
 export const signInFor = (next: string): string => `${signInHref}?next=${encodeURIComponent(next)}`;
+/** Forgot password: same path on every host. */
+export const forgotHref = '/forgot';
 /** A path on this site to return to, else null (never another host: no open redirect). */
 export const safeNext = (raw: FormDataEntryValue | string | string[] | null | undefined): string | null =>
   typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : null;

@@ -220,6 +220,14 @@ describe('publish / versions', () => {
     expect((await publicPage(repo, SEED_IDS.alexander, 'about'))!.sections.map((x) => x.fields.body)).toEqual(['shown']);
   });
 
+  it('address "home": only the home page, the member Home hides any other page there', async () => {
+    const id = await create('Home', 'home');
+    await withText(id);
+    expect(await run({ op: 'publish', pageId: id })).toMatchObject({ error: 'invalid' });
+    await settings(id, { isHome: true });
+    expect((await repo.page(id))?.isHome).toBe(true);
+  });
+
   it('refuses to publish the home page while legal pages are missing (G25)', async () => {
     const id = await create('Home', 'home');
     await settings(id, { isHome: true });

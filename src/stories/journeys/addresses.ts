@@ -2,7 +2,7 @@
 import { SEED_IDS } from '@/lib/data/fake/seed';
 import { SAMPLE_IDS } from '@/lib/data/fake/seedSample';
 
-export const HUB = 'http://localhost';
+export const HUB = 'http://discover.localhost';
 export const SPACE = 'http://alexander.localhost';
 export const PLATFORM = 'http://localhost';
 

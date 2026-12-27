@@ -1,5 +1,5 @@
 'use client';
-// Discover Kinbaku (umbrella page): a row of spaces; the chosen one opens below with tabs Programs,
+// Front page of an organization: a row of spaces; the chosen one opens below with tabs Programs,
 // Coaching, Clubs. Same for everyone (G35): what you have is on Home. A card opens the item's page.
 import { useState } from 'react';
 import { AppLink } from '@/components/ui/links';

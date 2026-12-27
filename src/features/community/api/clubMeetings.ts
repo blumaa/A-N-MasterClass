@@ -92,5 +92,5 @@ async function organizationDates(service: Repo, organizationId: string, from: Da
       }));
     }),
   );
-  return dates.flat().toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return dates.flat();
 }

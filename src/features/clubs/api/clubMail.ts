@@ -1,16 +1,18 @@
-// What every club email shares: sender name, links through the platform host (signed in there, handed
-// off to the space), and a signed way to stop this kind of email for this one club.
-import { PLATFORM_NAME } from '@/config/platform';
+// What every club email shares: sender name, links through the organization's address (signed
+// in there, handed off to the space), and a signed way to stop this kind of email for this one club.
 import type { ClubEmailChoices, Product, Space } from '@/lib/data/types';
 import type { EmailSetup } from '@/lib/email/emailSetup';
 import { renderEmail, type EmailContent } from '@/lib/email/layout';
 import type { Mail } from '@/lib/email/mail';
 import { readToken, signToken } from '@/lib/email/token';
-import { platformOpenHref } from '@/lib/platformPaths';
+import { openSpaceHref } from '@/lib/organizationPaths';
+import type { OrganizationSite } from '@/lib/tenancy/organizationSite';
 import { clubUnsubscribeApiHref, clubUnsubscribeHref } from '../paths';
 
-/** `origin`: the platform host's. */
-export type ClubMailer = EmailSetup & { origin: string };
+/** What sends the club emails of one organization. */
+export type ClubMailer = EmailSetup & { organization: OrganizationSite };
+/** Null: email not set up, or the organization has no address yet. */
+export type ClubMailerOf = (organizationId: string) => Promise<ClubMailer | null>;
 export type ClubEmailKind = 'reminders' | 'messages';
 export type ClubEmailLink = { clubId: string; profileId: string; kind: ClubEmailKind };
 
@@ -34,7 +36,7 @@ type Content = { subject: string; body: string; button: { path: string; label: s
 
 /** `kind` null = a test to staff: nothing to stop. */
 export function clubMail(
-  { origin, secret }: Pick<ClubMailer, 'origin' | 'secret'>,
+  { organization: { name, origin }, secret }: Pick<ClubMailer, 'organization' | 'secret'>,
   { space, club }: { space: Space; club: Product },
   to: { id: string; email: string },
   { subject, body, button }: Content,
@@ -49,10 +51,10 @@ export function clubMail(
           link: { href: `${origin}${clubUnsubscribeHref(token)}`, label: `Stop ${CLUB_EMAIL_KINDS[kind!].label.toLowerCase()} from this club` },
         };
   return {
-    fromName: `${space.name} (${PLATFORM_NAME})`,
+    fromName: `${space.name} (${name})`,
     to: to.email,
     subject,
-    ...renderEmail({ heading: subject, body, button: { href: `${origin}${platformOpenHref(space.slug, button.path)}`, label: button.label }, footer }),
+    ...renderEmail({ heading: subject, body, button: { href: `${origin}${openSpaceHref(space.slug, button.path)}`, label: button.label }, footer }),
     ...(token === null ? {} : { unsubscribeUrl: `${origin}${clubUnsubscribeApiHref(token)}` }),
   };
 }

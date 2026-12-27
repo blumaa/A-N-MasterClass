@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { HUB_SLUG } from '@/config/platform';
 import { myThings } from '@/features/platform/api/myThings';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
@@ -13,7 +12,7 @@ let repo: FakeRepo;
 let meetingId: string;
 
 async function dates(range: { from: Date; to: Date } | null, who: string = SEED_IDS.student) {
-  const viewer = (await resolveViewer(repo, HUB_SLUG, who))!;
+  const viewer = (await resolveViewer(repo, 'discover', who))!;
   const mine = await myThings(repo, { organizationId: SEED_IDS.hub, platformOrigin: 'http://localhost:3000', profileId: who, now: NOW });
   return homeDates(repo, viewer, mine, range, NOW);
 }

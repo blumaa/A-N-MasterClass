@@ -1,10 +1,11 @@
 'use server';
-// Platform Server Actions (G1). Platform host only. Super admin: spaces, domains, people. Creator
+// Platform Server Actions (G1). Platform host only, except joinAction. Super admin: spaces, domains, people. Creator
 // (or super admin): own spaces. The role is checked here and again by RLS / the SQL functions.
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { HUB_SLUG } from '@/config/platform';
+import { isHubSpace } from '@/config/platform';
+import { actionViewer } from '@/lib/auth/actionViewer';
 import { claimAccount } from '@/lib/auth/claimAccount';
 import { currentPlatformUser } from '@/lib/auth/currentViewer';
 import { sessionsEnabled, startSession } from '@/lib/auth/session';
@@ -84,14 +85,16 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
   redirect(platformPasswordHref);
 }
 
-const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.', closed: 'Joining is closed right now.' };
+const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.' };
 
-/** Join Discover Kinbaku free (G29): new account signed in at once, then sets a password (G4 way), then `next` or Home. */
+/** Organization host, not the platform: join it free (G29, G45): new account signed in at once, then sets a password (G4 way), then `next` or Home. */
 export async function joinAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
   if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
   const email = parseJoinEmail(form);
   if (!email) return { message: 'Enter your email.' };
-  const result = await joinHub(getServiceRepo(), HUB_SLUG, email);
+  const hub = (await actionViewer())?.space;
+  if (!hub || !isHubSpace(hub)) return { message: 'Joining is closed right now.' };
+  const result = await joinHub(getServiceRepo(), hub, email);
   if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
   await startSession(result.profileId);
   const next = safeNext(form.get('next'));

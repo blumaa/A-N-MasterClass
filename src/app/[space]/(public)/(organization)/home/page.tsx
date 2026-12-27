@@ -9,7 +9,7 @@ import { availableIn } from '@/features/platform/api/catalog';
 import { Home } from '@/features/platform/components/Home';
 import { ProgramCards } from '@/features/programs/components/ProgramCards';
 import { getRepo } from '@/lib/data/getRepo';
-import { platformHomeHref, platformOpenHref } from '@/lib/platformPaths';
+import { homePath, openSpaceHref } from '@/lib/organizationPaths';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { currentViewerZone } from '@/lib/time/currentViewerZone';
 import { homeDates } from './dates';
@@ -21,8 +21,9 @@ export const metadata: Metadata = { title: 'Home' };
 
 const MEMBER_PATHS = { coaching: coachingHref, club: clubHref };
 
-export default async function HomeRoute() {
-  const [{ viewer, profileId, things, now }, viewerZone] = await Promise.all([loadHome(platformHomeHref), currentViewerZone()]);
+export default async function HomeRoute({ params }: PageProps<'/[space]/home'>) {
+  const { space } = await params;
+  const [{ viewer, profileId, things, now }, viewerZone] = await Promise.all([loadHome(space, homePath), currentViewerZone()]);
   const repo = getRepo();
   const [dates, programs, groups, more] = await Promise.all([
     homeDates(repo, viewer, things, null, now),
@@ -31,7 +32,7 @@ export default async function HomeRoute() {
     availableIn(repo, things.spaces.map((s) => s.space), { profileId, now, memberPath, imageSrc: siteImageSrc }),
   ]);
   return (
-    <HomePage profileId={profileId} current={platformHomeHref}>
+    <HomePage current={homePath}>
       <Home
         things={things}
         dates={dates}
@@ -46,7 +47,7 @@ export default async function HomeRoute() {
                   imageSrc={siteImageSrc}
                   headingLevel={3}
                   subtitle={space.name}
-                  linkTo={(path) => platformOpenHref(space.slug, path)}
+                  linkTo={(path) => openSpaceHref(space.slug, path)}
                 />
               ))
         }

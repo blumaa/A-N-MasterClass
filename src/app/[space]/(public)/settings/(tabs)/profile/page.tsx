@@ -1,4 +1,4 @@
-// Member's profile, same on every site: photo, display name, bio (G2, G30). Shown to other members.
+// Member's profile, same on every space of the organization: photo, display name, bio (G2, G30). Shown to other members.
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Stack, Text } from '@/components/ui/mds';
@@ -16,9 +16,10 @@ export default async function ProfileSettingsPage({ params }: PageProps<'/[space
   const viewer = await memberViewer((await params).space);
   const profile = await myProfile(getRepo(), viewer);
   if (!profile) redirect(signInHref);
+  const organization = await getRepo().spaceById(viewer.space.organizationId);
   return (
     <Stack gap="base">
-      <Text tone="muted">How other members see you. Same name and photo on every Discover Kinbaku site.</Text>
+      <Text tone="muted">{`How other members of ${(organization ?? viewer.space).name} see you.`}</Text>
       <ProfileForm action={saveProfileAction} profile={profile} imageSrc={siteImageSrc} />
     </Stack>
   );

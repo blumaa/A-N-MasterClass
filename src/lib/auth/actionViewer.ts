@@ -3,13 +3,13 @@
 import 'server-only';
 import { headers } from 'next/headers';
 import { platformHost } from '@/config/platform';
-import { findSpaceSlug } from '@/lib/tenancy/findSpaceSlug';
+import { findHost } from '@/lib/tenancy/findHost';
 import { requestHost } from '@/lib/tenancy/requestHost';
 import { spaceSlugForHost } from '@/lib/tenancy/routeHost';
 import { currentViewer } from './currentViewer';
 import type { Viewer } from './viewer';
 
 export async function actionViewer(): Promise<Viewer | null> {
-  const slug = await spaceSlugForHost(requestHost(await headers()), platformHost(), findSpaceSlug);
+  const slug = await spaceSlugForHost(requestHost(await headers()), platformHost(), findHost);
   return slug ? currentViewer(slug) : null;
 }

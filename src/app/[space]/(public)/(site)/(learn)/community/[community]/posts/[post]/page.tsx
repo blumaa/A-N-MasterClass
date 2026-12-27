@@ -13,7 +13,7 @@ import { VisitorBanner } from '@/features/community/components/VisitorBanner';
 import { channelHref, communityHref, postHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { platformSignInFor } from '@/lib/platformPaths';
+import { signInFor } from '@/lib/routes';
 import { liveTopic } from '@/lib/realtime/topics';
 import { communityAction } from '@/app/[space]/communityActions';
 import { facePhotos } from '@/app/[space]/facePhotos';
@@ -33,7 +33,7 @@ const loadBy = cache(async (space: string, community: string, post: string) => {
   if (readsAsVisitor(viewer)) {
     const page = await visitorPostPage(getServiceRepo(), viewer, community, post);
     // Not public, or not there: same answer (see ChannelPage).
-    if (!page) redirect(platformSignInFor(postHref(community, post)));
+    if (!page) redirect(signInFor(postHref(community, post)));
     return { page, viewer };
   }
   const page = await postPage(getRepo(), viewer, community, post, new Date());

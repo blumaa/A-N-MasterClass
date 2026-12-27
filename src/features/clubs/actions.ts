@@ -2,20 +2,18 @@
 // Club writes: Studio (products.edit), emails to members, join/leave and email choices (anyone signed in).
 // Space from Host (actionViewer), never from the form.
 import { refresh } from 'next/cache';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/components/ActionForm/ActionForm';
-import { platformHost } from '@/config/platform';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
 import { emailSetup } from '@/lib/email/emailSetup';
 import { drainSoon } from '@/lib/storage/cleanup';
-import { headersOrigin, platformOrigin } from '@/lib/tenancy/origin';
 import { emailClub } from './api/emailClub';
 import { clubMembership } from './api/member';
 import { editClubs } from './api/studio';
 import { stopClubEmail } from './api/unsubscribe';
+import { clubMailerOf } from './clubMailer';
 import { clubCommandFromForm, emailClubFromForm, membershipFromForm } from './clubsFromForm';
 import { studioClubHref, studioClubsHref } from './paths';
 
@@ -43,8 +41,7 @@ export async function emailClubAction(_prev: ActionState, form: FormData): Promi
   if (!parsed.ok) return { message: parsed.message };
   const viewer = await actionViewer();
   if (!viewer) return { message: NO_EMAIL };
-  const setup = emailSetup();
-  const mailer = setup && { ...setup, origin: platformOrigin(headersOrigin(await headers()), platformHost()) };
+  const mailer = await clubMailerOf(viewer.space.organizationId);
   const result = await emailClub(getRepo(), getServiceRepo(), viewer, parsed.command, mailer);
   if (!result.ok) return { message: failureMessage(result, NO_EMAIL) };
   refresh();
@@ -53,7 +50,7 @@ export async function emailClubAction(_prev: ActionState, form: FormData): Promi
 
 const BAD_LINK = 'This link does not work. Open the one in your newest email.';
 
-/** From the platform page behind the link in every club email. The signed token is the proof, not a session. */
+/** From the page behind the link in every club email. The signed token is the proof, not a session. */
 export async function stopClubEmailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const setup = emailSetup();
   const token = form.get('token');

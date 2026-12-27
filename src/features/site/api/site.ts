@@ -193,9 +193,13 @@ const OK: CommandResult = { ok: true };
 const NOT_FOUND: CommandResult = { ok: false, error: 'not_found' };
 const invalid = (message: string): CommandResult => ({ ok: false, error: 'invalid', message });
 
+/** The home page is served at `/`, so it may be called "home"; any other page there is hidden by the member's Home. */
+const HOME_SLUG = 'home';
+const HOME_TAKEN = '"home" is only for the home page. Tick "Use as home page" or pick another address.';
+
 function slugProblem(kind: PageKind, slug: string): string | null {
   if (!SLUG_PATTERN.test(slug)) return 'Use lowercase letters, numbers and dashes for the address.';
-  if (kind === 'page' && RESERVED_PAGE_SLUGS.includes(slug)) return `"${slug}" is used by the site itself. Pick another address.`;
+  if (kind === 'page' && slug !== HOME_SLUG && RESERVED_PAGE_SLUGS.includes(slug)) return `"${slug}" is used by the site itself. Pick another address.`;
   return null;
 }
 
@@ -257,6 +261,7 @@ async function updatePage(repo: Repo, page: Page, cmd: Extract<SiteCommand, { op
   const problem = slugProblem(page.kind, cmd.slug);
   if (problem) return invalid(problem);
   if (page.kind === 'post' && (cmd.isHome || cmd.legalKind)) return invalid('Only pages can be the home page or a legal page.');
+  if (page.kind === 'page' && cmd.slug === HOME_SLUG && !cmd.isHome) return invalid(HOME_TAKEN);
   const others = (await repo.pages(page.spaceId)).filter((p) => p.id !== page.id);
   if (cmd.legalKind && others.some((p) => p.legalKind === cmd.legalKind)) {
     return invalid(`Another page is already the ${LEGAL_LABELS[cmd.legalKind]}.`);
@@ -276,6 +281,7 @@ async function updatePage(repo: Repo, page: Page, cmd: Extract<SiteCommand, { op
 
 async function publish(repo: Repo, page: Page, now: Date): Promise<CommandResult> {
   if (!page.draft.some((s) => !s.hidden)) return invalid('Add at least one visible section before publishing.');
+  if (page.kind === 'page' && page.slug === HOME_SLUG && !page.isHome) return invalid(HOME_TAKEN);
   if (page.isHome) {
     const gaps = legalGaps(await repo.pages(page.spaceId));
     if (gaps.length) {

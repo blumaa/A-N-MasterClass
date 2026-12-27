@@ -95,7 +95,7 @@ export function ClubHead({ club, channelHref }: { club: Product; channelHref: st
       />
       {club.status === 'draft' ? (
         <Stack gap="tight">
-          <Text>Only staff see this club. Publish it to show it on your site and on Discover, so people can join.</Text>
+          <Text>Only staff see this club. Publish it to show it on your site, so people can join.</Text>
           <ClubForm
             inline
             variant="primary"
@@ -129,7 +129,7 @@ export function ClubSettings({ club, imageSrc }: { club: Product; imageSrc: Imag
         variant="danger"
         submit="Delete club"
         done="Deleted"
-        confirm={{ title: `Delete "${club.title}"?`, description: 'Its members, meetings and Discover group with all posts are deleted too.' }}
+        confirm={{ title: `Delete "${club.title}"?`, description: 'Its members, meetings and group with all posts are deleted too.' }}
         fields={{ op: 'deleteClub', productId: club.id }}
       />
     </Stack>

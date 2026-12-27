@@ -1,7 +1,7 @@
 // Top bar link lists. Signed in, Home (G35) is always first: header, Studio, hub. Signed out: Join free last.
-// Hub (platform host, G29): Discover + Community.
+// Hub (the organization's address, G45): Discover + Community.
 // Hub community members also get the sections Community, Events, Members (G30).
-// Space: Community goes into Discover Kinbaku, signed in (G31: one community, the space's channels inside).
+// Space: Community goes to its organization, signed in (G31: one community, the space's channels inside).
 // Clubs (G32) while the space has a published one. Library (G39) while it is on, for people of the space.
 // Account menu: Moderation (channel moderators, G30), Studio (staff), Settings.
 // Notifications live on the bell, messages on the envelope.
@@ -10,8 +10,8 @@ import { communityIndexHref, moderationHref } from '@/features/community/paths';
 import { studioHref } from '@/features/studio/paths';
 import { VIEW_AS, type ViewAs } from '@/lib/auth/viewAsMode';
 import type { NavItem } from '@/lib/data/types';
-import { homeHref, platformJoinHref } from '@/lib/platformPaths';
-import { libraryHref, openCommunityAt, openCommunityHref, settingsHref } from '@/lib/routes';
+import { homeHref, joinHref } from '@/lib/organizationPaths';
+import { libraryHref, openCommunityHref, settingsHref } from '@/lib/routes';
 
 const DISCOVER: NavItem = { label: 'Discover', href: '/' };
 const COMMUNITY: NavItem[] = [{ label: 'Community', href: communityIndexHref }];
@@ -31,7 +31,7 @@ export function headerLinks({ site, signedIn, studio, hub = false, clubs = false
   const links = hub
     ? [DISCOVER, ...(sections.length > 0 ? sections : COMMUNITY)]
     : withNew(site, [...(clubs ? [CLUBS] : []), ...(library ? [LIBRARY] : []), SPACE_COMMUNITY]);
-  return signedIn ? [home, ...links] : [...links, { label: 'Join free', href: hub ? platformJoinHref : openCommunityAt(platformJoinHref) }];
+  return signedIn ? [home, ...links] : [...links, { label: 'Join free', href: joinHref(hub) }];
 }
 
 type AccountInput = { staff: boolean; moderation?: boolean };

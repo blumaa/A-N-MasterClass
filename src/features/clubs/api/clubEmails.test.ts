@@ -3,7 +3,7 @@ import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import type { Mail } from '@/lib/email/mail';
-import { clubEmailToken, readClubEmailToken, type ClubMailer } from './clubMail';
+import { clubEmailToken, readClubEmailToken, type ClubMailer, type ClubMailerOf } from './clubMail';
 import { clubEmailing, emailClub, NOT_SET_UP, type EmailClubCommand } from './emailClub';
 import { sendClubReminders, type ReminderDate } from './reminders';
 import { clubEmailChoice, stopClubEmail } from './unsubscribe';
@@ -15,6 +15,7 @@ let repo: FakeRepo;
 let clubId: string;
 let mails: Mail[];
 let mailer: ClubMailer;
+const mailerOf: ClubMailerOf = async (organizationId) => (organizationId === SEED_IDS.hub ? mailer : null);
 
 const as = async (id: string | null, space = 'natasha') => (await resolveViewer(repo, space, id))!;
 const email = async (op: EmailClubCommand['op'] = 'send', who: string | null = natashaOwner, m: ClubMailer | null = mailer, space?: string) =>
@@ -27,7 +28,7 @@ beforeEach(async () => {
   await repo.updateProduct(clubId, { status: 'published' });
   for (const id of [student, assistant]) await repo.joinClub(clubId, id);
   mails = [];
-  mailer = { origin: 'https://hub.test', secret: SECRET, send: async (m) => void mails.push(m) };
+  mailer = { organization: { name: 'Hub', origin: 'https://hub.test' }, secret: SECRET, send: async (m) => void mails.push(m) };
 });
 
 describe('emailClub', () => {
@@ -37,7 +38,7 @@ describe('emailClub', () => {
     expect(mails.map((m) => m.to)).toEqual([await addressOf(student)]);
     const [mail] = mails;
     expect(mail).toMatchObject({ subject: 'New book' });
-    expect(mail!.fromName).toMatch(/ \(Discover Kinbaku\)$/);
+    expect(mail!.fromName).toMatch(/ \(Hub\)$/);
     expect(mail!.text).toContain('Open club: https://hub.test/open/natasha?next=%2Fclubs%2Fbook-club');
     const token = clubEmailToken({ clubId, profileId: student, kind: 'messages' }, SECRET);
     expect(mail!.text).toContain(`https://hub.test/unsubscribe?token=${token}`);
@@ -109,7 +110,7 @@ describe('sendClubReminders', () => {
 
   it('members with reminders on, in the meeting zone, never the video link', async () => {
     await repo.setClubEmails(clubId, assistant, { emailReminders: false });
-    expect(await sendClubReminders(repo, mailer, [date])).toEqual({ sent: 1, failed: 0 });
+    expect(await sendClubReminders(repo, mailerOf, [date])).toEqual({ sent: 1, failed: 0 });
     expect(mails[0]).toMatchObject({ to: await addressOf(student), subject: 'Book club: Chapter 1' });
     expect(mails[0]!.text).toContain('7:00 PM');
     expect(mails[0]!.text).toContain('opens 15 minutes before');
@@ -118,13 +119,18 @@ describe('sendClubReminders', () => {
   });
 
   it('a second call sends nothing again', async () => {
-    expect(await sendClubReminders(repo, mailer, [date])).toEqual({ sent: 2, failed: 0 });
-    expect(await sendClubReminders(repo, mailer, [date])).toEqual({ sent: 0, failed: 0 });
+    expect(await sendClubReminders(repo, mailerOf, [date])).toEqual({ sent: 2, failed: 0 });
+    expect(await sendClubReminders(repo, mailerOf, [date])).toEqual({ sent: 0, failed: 0 });
+  });
+
+  it('organization that cannot send: none, and not marked as sent', async () => {
+    expect(await sendClubReminders(repo, async () => null, [date])).toEqual({ sent: 0, failed: 0 });
+    expect(await sendClubReminders(repo, mailerOf, [date])).toEqual({ sent: 2, failed: 0 });
   });
 
   it('draft club: none', async () => {
     await repo.updateProduct(clubId, { status: 'draft' });
-    expect(await sendClubReminders(repo, mailer, [date])).toEqual({ sent: 0, failed: 0 });
+    expect(await sendClubReminders(repo, mailerOf, [date])).toEqual({ sent: 0, failed: 0 });
   });
 });
 

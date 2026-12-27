@@ -4,13 +4,12 @@
 // so the overlap never emails twice.
 import type { NextRequest } from 'next/server';
 import { cronSecret } from '@/config/cron';
-import { platformHost } from '@/config/platform';
+import { clubMailerOf } from '@/features/clubs/clubMailer';
 import { sendClubReminders } from '@/features/clubs/api/reminders';
 import { clubMeetingDates } from '@/features/community/api/clubMeetings';
 import { runCron } from '@/lib/cron/runCron';
 import { getServiceRepo } from '@/lib/data/getRepo';
 import { emailSetup } from '@/lib/email/emailSetup';
-import { headersOrigin, platformOrigin } from '@/lib/tenancy/origin';
 
 export const maxDuration = 300;
 
@@ -20,11 +19,9 @@ export async function GET(req: NextRequest) {
   return runCron(req.headers.get('authorization'), cronSecret(), async () => {
     const service = getServiceRepo();
     const ended = await service.dropEndedClubMembers();
-    const setup = emailSetup();
-    if (!setup) return { ended, sent: 0, failed: 0 };
+    if (!emailSetup()) return { ended, sent: 0, failed: 0 };
     const now = new Date();
     const dates = await clubMeetingDates(service, now, new Date(now.getTime() + AHEAD_MS));
-    const mail = { ...setup, origin: platformOrigin(headersOrigin(req.headers), platformHost()) };
-    return { ended, ...(await sendClubReminders(service, mail, dates)) };
+    return { ended, ...(await sendClubReminders(service, clubMailerOf, dates)) };
   });
 }

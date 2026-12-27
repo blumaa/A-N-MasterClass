@@ -1,4 +1,4 @@
-// Studio of a space (G31): its private channels inside the Discover Kinbaku community.
+// Studio of a space (G31): its private channels inside the community of its organization.
 // The space group decides who sees them (buyers + staff), so no privacy or group pickers here.
 import { MoveButtons } from '@/components/MoveButtons/MoveButtons';
 import { ChoiceSelect, YesNoSelect } from '@/components/fields/fields';
@@ -43,13 +43,13 @@ function ChannelRow({ channel, first, last }: { channel: Channel; first: boolean
   );
 }
 
-export function SpaceChannelEditor({ channels }: { channels: readonly Channel[] }) {
+export function SpaceChannelEditor({ channels, organization }: { channels: readonly Channel[]; organization: string }) {
   return (
     <Stack gap="base">
       <Heading level={2} variant="subtitle">
         Private groups
       </Heading>
-      <Text tone="muted">These groups live inside Discover Kinbaku. Only your customers and your staff see them.</Text>
+      <Text tone="muted">{`These groups live inside the ${organization} community. Only your customers and your staff see them.`}</Text>
       {channels.length === 0 ? (
         <Text tone="muted">No private groups yet.</Text>
       ) : (

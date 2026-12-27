@@ -84,7 +84,7 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   setOwnStatus: (r) => ({ op: 'setOwnStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
 });
 
-/** Join Discover Kinbaku (G29): the email, normalized; null when not an email. */
+/** Join an organization (G29): the email, normalized; null when not an email. */
 export function parseJoinEmail(form: FormData): string | null {
   const value = form.get('email');
   const email = normalizeEmail(typeof value === 'string' ? value : '');

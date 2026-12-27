@@ -9,7 +9,7 @@ import type { MyThings } from '@/features/platform/api/myThings';
 import type { HomeDate } from '@/features/platform/components/Home';
 import type { Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
-import { platformOpenHref } from '@/lib/platformPaths';
+import { openSpaceHref } from '@/lib/organizationPaths';
 
 /** `range` null: everything not over yet (repeating meetings: the next ones of each). */
 export async function homeDates(
@@ -31,7 +31,7 @@ export async function homeDates(
     const club = spaceOf.get(meetings?.clubOf.get(m.accessGroupId) ?? '');
     if (!club) return [];
     const { key, title, startsAt, endsAt, timeZone, going } = m;
-    const href = platformOpenHref(club.space.slug, clubMeetingHref(club.product.slug, key));
+    const href = openSpaceHref(club.space.slug, clubMeetingHref(club.product.slug, key));
     return [{ key, kind: 'club', title, of: club.product.title, space: club.space.name, startsAt, endsAt, timeZone, going, href }];
   });
 
@@ -40,7 +40,7 @@ export async function homeDates(
     const held = spaceOf.get(product.id);
     if (!held || !inRange(session)) return [];
     const { id: key, title, startsAt, endsAt } = session;
-    const href = platformOpenHref(held.space.slug, sessionHref(product.slug, key));
+    const href = openSpaceHref(held.space.slug, sessionHref(product.slug, key));
     return [{ key, kind: 'coaching', title, of: product.title, space: held.space.name, startsAt, endsAt, timeZone, going: null, href }];
   });
 

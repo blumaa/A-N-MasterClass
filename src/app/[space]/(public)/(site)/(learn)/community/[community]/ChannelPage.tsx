@@ -13,7 +13,7 @@ import { VisitorBanner } from '@/features/community/components/VisitorBanner';
 import { channelHref, communityHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { platformSignInFor } from '@/lib/platformPaths';
+import { signInFor } from '@/lib/routes';
 import { liveTopic, typingTopic } from '@/lib/realtime/topics';
 import { typingConfig } from '@/components/Typing/typingConfig';
 import { chatAction } from '@/features/community/chatActions';
@@ -28,7 +28,7 @@ export const loadChannel = cache(async (space: string, community: string, channe
   if (readsAsVisitor(viewer)) {
     const page = await visitorCommunityPage(getServiceRepo(), viewer, community, channelId);
     // Not public, or not there: same answer, so nothing leaks. Members come back here after sign-in.
-    if (!page) redirect(platformSignInFor(channelId ? channelHref(community, channelId) : communityHref(community)));
+    if (!page) redirect(signInFor(channelId ? channelHref(community, channelId) : communityHref(community)));
     return { page, viewer };
   }
   const page = await communityPage(getRepo(), viewer, community, channelId, new Date());
@@ -40,7 +40,7 @@ export async function ChannelPage({ space, community, channelId }: { space: stri
   if (!data) notFound();
   const { page, viewer } = data;
   if (page.kind === 'locked') {
-    return <EmptyState title={page.community.title} description={lockedCopy(isHubSpace(viewer.space))} />;
+    return <EmptyState title={page.community.title} description={lockedCopy(isHubSpace(viewer.space) ? viewer.space.name : null)} />;
   }
   const signedIn = viewer.profile !== null;
   const faces = await facePhotos(viewer, viewer.space.id);

@@ -172,9 +172,9 @@ describe('profiles', () => {
 describe('custom domains', () => {
   it('maps a host to its space slug, case-insensitive; unknown host = null', async () => {
     repo.db.spaceDomains.push({ host: 'alexander.example', spaceId: 's1', isPrimary: true });
-    expect(await repo.spaceSlugByHost('alexander.example')).toBe('alexander');
-    expect(await repo.spaceSlugByHost('Alexander.Example')).toBe('alexander');
-    expect(await repo.spaceSlugByHost('nobody.example')).toBeNull();
+    expect((await repo.spaceByHost('alexander.example'))?.slug).toBe('alexander');
+    expect((await repo.spaceByHost('Alexander.Example'))?.slug).toBe('alexander');
+    expect(await repo.spaceByHost('nobody.example')).toBeNull();
   });
 });
 
@@ -207,7 +207,7 @@ describe('platform tenancy', () => {
   it('attaches a host lowercased, refuses a taken host, removes it', async () => {
     await repo.addSpaceDomain({ host: 'Fiddle.Example', spaceId: 's1', isPrimary: true });
     expect(await repo.spaceDomains('s1')).toEqual([{ host: 'fiddle.example', spaceId: 's1', isPrimary: true }]);
-    expect(await repo.spaceSlugByHost('fiddle.example')).toBe('alexander');
+    expect((await repo.spaceByHost('fiddle.example'))?.slug).toBe('alexander');
     await expect(repo.addSpaceDomain({ host: 'fiddle.example', spaceId: 's2', isPrimary: false })).rejects.toBeInstanceOf(ConstraintError);
     await repo.removeSpaceDomain('FIDDLE.example');
     expect(await repo.spaceDomains('s1')).toEqual([]);

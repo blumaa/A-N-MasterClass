@@ -202,8 +202,8 @@ export interface Repo extends ContentRepo {
   spaceById(id: string): Promise<Space | null>;
   /** Spaces of one organization by name, without the organization itself (its hub space). */
   organizationSpaces(organizationId: string): Promise<Space[]>;
-  /** Slug of the space a custom host is attached to (space_domains), else null. Host compared lowercased. */
-  spaceSlugByHost(host: string): Promise<string | null>;
+  /** Space a custom host is attached to (space_domains), else null. Host compared lowercased. */
+  spaceByHost(host: string): Promise<Space | null>;
   profile(id: string): Promise<Profile | null>;
   /** Unknown ids are left out. RLS: own row; everyone for the service repo. */
   profilesByIds(ids: readonly string[]): Promise<Profile[]>;

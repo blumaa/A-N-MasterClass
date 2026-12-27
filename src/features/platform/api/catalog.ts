@@ -8,7 +8,7 @@ import { checkoutPath } from '@/lib/commerce/paths';
 import { FREE_LABEL, priceTermsLabel } from '@/lib/commerce/recurring';
 import type { Repo } from '@/lib/data/repo';
 import type { Product, Space } from '@/lib/data/types';
-import { platformOpenHref } from '@/lib/platformPaths';
+import { openSpaceHref } from '@/lib/organizationPaths';
 import { spaceLinks } from './addresses';
 
 export const CATALOG_KINDS = ['program', 'coaching', 'club'] as const;
@@ -45,7 +45,7 @@ const isCatalogKind = (kind: string): kind is CatalogKind => (CATALOG_KINDS as r
 
 /** Link to a path on the space: signed in = hand-off (stays signed in), signed out = plain address. */
 const spaceLink = (space: Space, address: string, ctx: CatalogContext) => (path: string): string =>
-  ctx.profileId ? platformOpenHref(space.slug, path) : address + path;
+  ctx.profileId ? openSpaceHref(space.slug, path) : address + path;
 
 async function spaceItems(repo: Repo, space: Space, link: (path: string) => string, ctx: ProductContext): Promise<CatalogItem[]> {
   const [products, cheapest, grants, clubs] = await Promise.all([
@@ -90,7 +90,7 @@ export async function availableIn(repo: Repo, spaces: readonly Space[], ctx: Pro
     spaces
       .filter((s) => s.status === 'live')
       .map(async (space) => {
-        const items = await spaceItems(repo, space, (path) => platformOpenHref(space.slug, path), ctx);
+        const items = await spaceItems(repo, space, (path) => openSpaceHref(space.slug, path), ctx);
         return items.filter((i) => !i.owned).map((i) => ({ ...i, subtitle: space.name }));
       }),
   );

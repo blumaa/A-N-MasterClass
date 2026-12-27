@@ -236,7 +236,7 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   await signInAs(member, WHO.student);
   // Found on Discover (Clubs tab), opened on the space.
   const discover = new URL(page.url());
-  discover.hostname = 'localhost';
+  discover.hostname = 'discover.localhost';
   await member.goto(discover.origin);
   await member.getByRole('group', { name: 'Spaces' }).getByRole('button', { name: /alexander/i }).click();
   await member.getByRole('tab', { name: 'Clubs' }).click();
@@ -277,9 +277,9 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   const file = await member.request.get(`${new URL(member.url()).pathname}/event.ics`);
   expect(file.headers()['content-type']).toContain('text/calendar');
 
-  // Home (G35): from the top bar to the platform host, and from there back to the meeting.
+  // Home (G35): from the top bar to the organization's address, and from there back to the meeting.
   await member.getByRole('banner').getByRole('link', { name: 'Home' }).click();
-  await expect(member).toHaveURL(/\/\/localhost:\d+\/home$/);
+  await expect(member).toHaveURL(/\/\/discover\.localhost:\d+\/home$/);
   await expect(member.getByRole('region', { name: 'My clubs' }).getByRole('link', { name: title })).toBeVisible();
   await member.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Calendar' }).click();
   await expect(member).toHaveURL(/\/home\/calendar$/);

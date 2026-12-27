@@ -1,5 +1,5 @@
 'use client';
-// Join Discover Kinbaku free (G29): email only; the password comes next, signed in.
+// Join an organization free (G29): email only; the password comes next, signed in.
 import { useFormAction } from '@/components/forms/useFormAction';
 import { AppLink } from '@/components/ui/links';
 import { Button, Field, Input, Stack, Text } from '@/components/ui/mds';

@@ -24,6 +24,20 @@ export async function spaceHandoffUrl(
   return link.address + handoffPath(token, next);
 }
 
+/** Same for a member of an organization: only to its own spaces, never to those of another one (G45). */
+export async function memberHandoffUrl(
+  repo: Repo,
+  platformOrigin: string,
+  organizationId: string,
+  slug: string,
+  profileId: string,
+  now: Date,
+  next: string,
+): Promise<string | null> {
+  const space = await repo.spaceBySlug(slug);
+  return space?.organizationId === organizationId ? spaceHandoffUrl(repo, platformOrigin, slug, profileId, now, next) : null;
+}
+
 /** Studio on the space's address, signed in as profileId; null when the space has no address. */
 export const studioHandoffUrl = (repo: Repo, platformOrigin: string, slug: string, profileId: string, now: Date): Promise<string | null> =>
   spaceHandoffUrl(repo, platformOrigin, slug, profileId, now, studioHref);

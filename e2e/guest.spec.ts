@@ -42,6 +42,33 @@ test('free checkout gives access @mobile', async ({ page, browser }) => {
   await expect(page.getByRole('link', { name: 'Set your password' })).toBeVisible();
 });
 
+test('two organizations: separate front page, sign-in and Home', async ({ page, baseURL }) => {
+  const at = (slug: string, path = '/') => baseURL!.replace('alexander.', `${slug}.`) + path;
+  await page.goto(at('discover'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Discover Kinbaku' })).toBeVisible();
+  await expect(page.getByText(/fiddle/i)).toHaveCount(0);
+  await page.goto(at('discover', '/dev/login'));
+  await page.getByRole('listitem').filter({ hasText: WHO.student }).getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).not.toHaveURL(/dev\/login/);
+  await page.goto(at('discover', '/home'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByText('Fiddle Basics')).toHaveCount(0);
+
+  // One space there: its page is the front page. Not signed in by the other organization.
+  await page.goto(at('old-time-fiddle'));
+  await expect(page).toHaveURL(/\/\/fiddle\.localhost/);
+  await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeAttached();
+  await page.goto(at('old-time-fiddle', '/home'));
+  await expect(page).toHaveURL(/\/login|\/dev\/login/);
+});
+
+test('front page on a phone: sign in within reach, nothing wider than the screen @mobile', async ({ page, baseURL, isMobile }) => {
+  await page.goto(baseURL!.replace('alexander.', 'discover.'));
+  if (isMobile) await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('link', { name: 'Sign in' }).last()).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test('claim link signs a new person in', async ({ page, browser }) => {
   const owner = await (await browser.newContext()).newPage();
   await signInAs(owner, WHO.owner);
@@ -79,7 +106,7 @@ test('student cannot open studio', async ({ page }) => {
 });
 
 test('a visitor reads a public group: first names, an invitation to join, no private group', async ({ page, browser, baseURL }) => {
-  const hub = baseURL!.replace('alexander.', '');
+  const hub = baseURL!.replace('alexander.', 'discover.');
   const text = unique('Open to all');
   const writer = await (await browser.newContext()).newPage();
   await signInAs(writer, WHO.student);

@@ -9,7 +9,7 @@ import { clubHref, clubMonthHref } from '@/features/clubs/paths';
 import { clubChannelPath, clubDates } from '@/features/community/api/clubMeetings';
 import { MeetupList } from '@/features/community/components/Meetups';
 import { OfferPanel } from '@/features/platform/components/OfferPanel';
-import { platformJoinFor, platformOpenHref } from '@/lib/platformPaths';
+import { joinFor, openSpaceHref } from '@/lib/organizationPaths';
 import { openCommunityAt } from '@/lib/routes';
 import { localDate, shiftMonth } from '@/lib/calendar/month';
 import { getRepo } from '@/lib/data/getRepo';
@@ -41,7 +41,7 @@ export default async function ClubRoute({ params, searchParams }: Props) {
   const toBuy = offer && offer.buyHref !== offer.pageHref ? offer : null;
   const place = meetingPlace(slug);
   // New account on the platform host, then back to this club signed in.
-  const joinHref = openCommunityAt(platformJoinFor(platformOpenHref(viewer.space.slug, clubHref(slug))));
+  const joinHref = openCommunityAt(joinFor(openSpaceHref(viewer.space.slug, clubHref(slug))));
   return (
     <Stack gap="loose">
       <ClubHead

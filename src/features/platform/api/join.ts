@@ -2,12 +2,11 @@
 // sets a password right away (G4 flow, no claim link: no email provider yet). Known email signs in
 // instead. Hub membership itself needs no grant (SQL is_hub_space).
 import type { Repo } from '@/lib/data/repo';
+import type { Space } from '@/lib/data/types';
 
-export type JoinResult = { ok: true; profileId: string } | { ok: false; reason: 'exists' | 'closed' };
+export type JoinResult = { ok: true; profileId: string } | { ok: false; reason: 'exists' };
 
-export async function joinHub(repo: Repo, hubSlug: string, email: string): Promise<JoinResult> {
-  const hub = await repo.spaceBySlug(hubSlug);
-  if (!hub) return { ok: false, reason: 'closed' };
+export async function joinHub(repo: Repo, hub: Space, email: string): Promise<JoinResult> {
   if (await repo.profileByEmail(email)) return { ok: false, reason: 'exists' };
   const profile = await repo.createProfile(email);
   await repo.ensureSpaceProfile({ spaceId: hub.id, profileId: profile.id, displayName: email.split('@')[0] });

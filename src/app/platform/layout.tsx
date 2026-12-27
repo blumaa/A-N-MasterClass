@@ -1,17 +1,11 @@
-// Platform host (G1, G17). page: Discover Kinbaku (public). (auth): sign in, claim link, forgot
-// password. home: Home (G35, times in the viewer's zone). (app)/admin: super admin + creator shell.
+// Platform host (G1, G17, G45), only for running the platform. (auth): sign in, claim link, forgot
+// password. (app)/admin: super admin + creator shell.
 import type { Metadata } from 'next';
-import { ViewerZoneScript } from '@/components/ViewerZoneScript/ViewerZoneScript';
 import { PLATFORM_NAME } from '@/config/platform';
 
-// Admin and sign-in pages stay out of search; the umbrella page (/) opts back in.
+// Out of search.
 export const metadata: Metadata = { title: { default: PLATFORM_NAME, template: `%s · ${PLATFORM_NAME}` }, robots: { index: false } };
 
 export default function PlatformLayout({ children }: LayoutProps<'/platform'>) {
-  return (
-    <>
-      <ViewerZoneScript />
-      {children}
-    </>
-  );
+  return children;
 }

@@ -3,13 +3,22 @@
 // (G4), never by self sign-up. Login is per host because the session cookies are (G2).
 import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
+import { isHubSpace } from '@/config/platform';
+import { actionViewer } from '@/lib/auth/actionViewer';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
 import { setViewAs } from '@/lib/auth/viewAs';
 import { safeNext, signInHref } from '@/lib/routes';
-import { homeHref, platformAdminHref, platformSignInHref } from '@/lib/platformPaths';
+import { homeHref } from '@/lib/organizationPaths';
+import { platformAdminHref } from '@/lib/platformPaths';
 import { parseNewPassword, parseSignIn } from './forms';
 
 export type AuthFormState = { message: string } | null;
+
+/** Home, linked from the host this form was sent on. */
+async function homeHere(): Promise<string> {
+  const viewer = await actionViewer();
+  return homeHref(viewer !== null && isHubSpace(viewer.space));
+}
 
 const WRONG = 'That email and password do not match.';
 
@@ -23,12 +32,12 @@ async function signIn(form: FormData, next: string): Promise<AuthFormState> {
 
 /** Space sign-in: back to the page that sent them here (`next`), else Home. */
 export async function signInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, safeNext(form.get('next')) ?? homeHref(false));
+  return signIn(form, safeNext(form.get('next')) ?? (await homeHere()));
 }
 
-/** Platform host sign-in (anyone with an account): back to `next`, else Home. */
+/** Platform host sign-in: back to `next`, else the admin area. */
 export async function platformSignInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return signIn(form, safeNext(form.get('next')) ?? homeHref(true));
+  return signIn(form, safeNext(form.get('next')) ?? platformAdminHref);
 }
 
 export async function signOutAction(): Promise<void> {
@@ -48,10 +57,10 @@ async function savePassword(form: FormData, next: string, signIn: string): Promi
 
 /** Space: on to `next` (the page picks it by role), else Home. */
 export async function setPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return savePassword(form, safeNext(form.get('next')) ?? homeHref(false), signInHref);
+  return savePassword(form, safeNext(form.get('next')) ?? (await homeHere()), signInHref);
 }
 
 /** Platform host (G1): after the platform sign-in link (super admin or creator), lands on the admin area. */
 export async function platformSetPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  return savePassword(form, platformAdminHref, platformSignInHref);
+  return savePassword(form, platformAdminHref, signInHref);
 }

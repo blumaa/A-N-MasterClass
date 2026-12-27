@@ -1,5 +1,6 @@
 // Absolute origin of the current request, for URLs shown to people outside the app
 // (e.g. the PayPal webhook URL). Proxies set x-forwarded-proto; local dev runs plain http.
+import { isFreeHost } from './hostSpace';
 import { requestHost } from './requestHost';
 
 const LOCAL = /(^|\.)localhost(:\d+)?$/;
@@ -31,15 +32,12 @@ export function spaceOrigin(platformOrigin: string, slug: string): string {
   return url.origin;
 }
 
-/** vercel.app hosts cannot carry a wildcard, so `<slug>.<platform host>` only resolves on an own domain. */
-const servesSubdomains = (host: string): boolean => !host.endsWith('.vercel.app');
-
 /**
- * Public address of a space (G17): its primary domain, else `<slug>.<platform host>` when the
+ * Public address of a space (G17): its main host (mainHost), else `<slug>.<platform host>` when the
  * platform host serves subdomains, else null (no address yet: a super admin attaches a domain).
  */
-export function spaceAddress(platformOrigin: string, slug: string, primaryHost: string | null): string | null {
+export function spaceAddress(platformOrigin: string, slug: string, host: string | null): string | null {
   const url = new URL(platformOrigin);
-  if (primaryHost) return `${url.protocol}//${primaryHost}`;
-  return servesSubdomains(url.hostname) ? spaceOrigin(platformOrigin, slug) : null;
+  if (host) return `${url.protocol}//${host}`;
+  return isFreeHost(url.hostname) ? null : spaceOrigin(platformOrigin, slug);
 }

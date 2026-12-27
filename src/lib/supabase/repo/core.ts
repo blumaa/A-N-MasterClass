@@ -23,7 +23,7 @@ export type CoreRepo = Pick<
   | 'spaceById'
   | 'organizationSpaces'
   | 'moveSpace'
-  | 'spaceSlugByHost'
+  | 'spaceByHost'
   | 'profile'
   | 'profilesByIds'
   | 'member'
@@ -87,15 +87,15 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
     async moveSpace(spaceId, organizationId) {
       check(await (await db()).from('spaces').update({ organization_id: organizationId }).eq('id', spaceId));
     },
-    async spaceSlugByHost(host) {
+    async spaceByHost(host) {
       const row = unwrapMaybe(
         await (await db())
           .from('space_domains')
-          .select('spaces!inner(slug)')
+          .select('spaces!inner(*)')
           .eq('host', host.toLowerCase())
           .maybeSingle(),
       );
-      return row?.spaces.slug ?? null;
+      return row && toSpace(row.spaces);
     },
     profile: profileById,
     async profilesByIds(ids) {

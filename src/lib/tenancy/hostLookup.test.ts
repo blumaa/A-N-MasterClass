@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHostLookup } from './hostLookup';
 
+const ALEXANDER = { slug: 'alexander', host: 'a.example' };
+
 describe('createHostLookup', () => {
   it('caches hits and misses for the TTL, then asks again', async () => {
     let now = 0;
-    const find = vi.fn(async (host: string) => (host === 'a.example' ? 'alexander' : null));
+    const find = vi.fn(async (host: string) => (host === 'a.example' ? ALEXANDER : null));
     const lookup = createHostLookup(find, { ttlMs: 1000, now: () => now });
 
-    expect(await lookup('a.example')).toBe('alexander');
-    expect(await lookup('a.example')).toBe('alexander');
+    expect(await lookup('a.example')).toEqual(ALEXANDER);
+    expect(await lookup('a.example')).toEqual(ALEXANDER);
     expect(await lookup('b.example')).toBeNull();
     expect(await lookup('b.example')).toBeNull();
     expect(find).toHaveBeenCalledTimes(2);
@@ -19,10 +21,10 @@ describe('createHostLookup', () => {
   });
 
   it('does not cache a failed lookup', async () => {
-    const find = vi.fn().mockRejectedValueOnce(new Error('db down')).mockResolvedValueOnce('alexander');
+    const find = vi.fn().mockRejectedValueOnce(new Error('db down')).mockResolvedValueOnce(ALEXANDER);
     const lookup = createHostLookup(find, { ttlMs: 1000, now: () => 0 });
     await expect(lookup('a.example')).rejects.toThrow('db down');
-    expect(await lookup('a.example')).toBe('alexander');
+    expect(await lookup('a.example')).toEqual(ALEXANDER);
   });
 
   it('evicts the oldest entry past maxEntries', async () => {

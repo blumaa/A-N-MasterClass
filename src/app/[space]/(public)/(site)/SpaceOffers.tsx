@@ -9,8 +9,8 @@ import { ProgramCards } from '@/features/programs/components/ProgramCards';
 import { clubHref } from '@/features/clubs/paths';
 import { coachingHref } from '@/features/coaching/paths';
 import { communityHref } from '@/features/community/paths';
-import { platformJoinHref } from '@/lib/platformPaths';
-import { openCommunityAt, settingsBillingHref, SPACE_OFFERS_ID } from '@/lib/routes';
+import { joinHref } from '@/lib/organizationPaths';
+import { settingsBillingHref, SPACE_OFFERS_ID } from '@/lib/routes';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import type { SpaceOffersData } from './spaceOffersData';
 
@@ -53,7 +53,7 @@ export function SpaceOffers({ data }: { data: SpaceOffersData }) {
           <Stack gap="tight">
             <Text>A free account opens the community, free clubs and free programs.</Text>
             <div>
-              <ButtonLink href={openCommunityAt(platformJoinHref)}>Join free</ButtonLink>
+              <ButtonLink href={joinHref(false)}>Join free</ButtonLink>
             </div>
           </Stack>
         )}

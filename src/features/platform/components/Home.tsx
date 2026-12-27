@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
 import { AppLink, ButtonLink, LinkRow } from '@/components/ui/links';
 import { Badge, EmptyState, Heading, ListGroup, Stack, Text } from '@/components/ui/mds';
-import { platformDiscoverHref, platformHomeCalendarHref, platformOpenHref } from '@/lib/platformPaths';
+import { frontPageHref, homeCalendarHref, openSpaceHref } from '@/lib/organizationPaths';
 import { zonedText } from '@/lib/time/zonedText';
 import type { CatalogItem } from '../api/catalog';
 import type { MyKind, MyProduct, MyThings } from '../api/myThings';
@@ -62,7 +62,7 @@ export function Home({ things, dates, viewerZone, programs, groups, more, commun
         description="Programs, clubs and coaching you join show up here. Find one on Discover, or say hello in the community."
         action={
           <Stack gap="base">
-            <ButtonLink href={platformDiscoverHref}>Go to Discover</ButtonLink>
+            <ButtonLink href={frontPageHref}>Go to Discover</ButtonLink>
             <AppLink href={communityHref}>Open the community</AppLink>
           </Stack>
         }
@@ -81,7 +81,7 @@ export function Home({ things, dates, viewerZone, programs, groups, more, commun
             ))}
           </ListGroup>
         )}
-        {dates.length > NEXT_DATES ? <AppLink href={platformHomeCalendarHref}>See all in the calendar</AppLink> : null}
+        {dates.length > NEXT_DATES ? <AppLink href={homeCalendarHref}>See all in the calendar</AppLink> : null}
       </Section>
       {programs ? (
         <Section title="My programs">
@@ -112,7 +112,7 @@ export function Home({ things, dates, viewerZone, programs, groups, more, commun
       <Section title="My spaces">
         <ListGroup aria-label="My spaces">
           {things.spaces.map(({ space, address }) => (
-            <LinkRow key={space.id} href={platformOpenHref(space.slug, '/')} title={space.name} description={new URL(address).host} />
+            <LinkRow key={space.id} href={openSpaceHref(space.slug, '/')} title={space.name} description={new URL(address).host} />
           ))}
         </ListGroup>
       </Section>
@@ -136,7 +136,7 @@ function ThingCard({ item: { product, space }, path, imageSrc }: { item: MyProdu
       title={product.title}
       subtitle={space.name}
       coverSrc={product.coverPath ? imageSrc(product.coverPath) : undefined}
-      href={platformOpenHref(space.slug, path)}
+      href={openSpaceHref(space.slug, path)}
       headingLevel={3}
     />
   );

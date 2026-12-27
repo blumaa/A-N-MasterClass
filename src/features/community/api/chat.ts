@@ -5,7 +5,7 @@
 // - to start a thread the sender is staff, or holds a group with DMs on; the owner is only
 //   reachable while "founder DMs" is on.
 // Replies need only the first two (a thread, once started, stays usable).
-// Any site works (G30 global inbox): rules come from the person's place in the community's own space.
+// Any site works of the organization (G30, G45: one inbox): rules come from the person's place in the community's own space.
 import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';

@@ -1,6 +1,5 @@
 // Dev seed for DATA_SOURCE=fake. Hub space (Discover Kinbaku community), two creator spaces, staff of each role, one student with a grant,
 // a program tree showing every access state (open, step-locked, drip, fixed date).
-import { HUB_SLUG } from '@/config/platform';
 import { fromPlainText } from '@/lib/doc/doc';
 import { DEFAULT_RULES } from '@/lib/scheduling/slots';
 import { ALL_GROUP_FEATURES, type Channel, type Resource } from '../types';
@@ -37,7 +36,7 @@ export function seedDb(now: Date = new Date()): Db {
   db.spaces.push(
     { id: ids.alexander, organizationId: ids.hub, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
     { id: ids.natasha, organizationId: ids.hub, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: ids.hub, organizationId: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.hub, organizationId: ids.hub, slug: 'discover', name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   db.profiles.push(
     { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },

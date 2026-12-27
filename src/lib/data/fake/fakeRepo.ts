@@ -87,9 +87,9 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeOrganizationsRepo(db, id, { ...chat, ...community, addClubGroup: clubs.created }),
 
     spaceBySlug: async (slug) => db.spaces.find((s) => s.slug === slug) ?? null,
-    spaceSlugByHost: async (host) => {
+    spaceByHost: async (host) => {
       const domain = db.spaceDomains.find((d) => d.host === host.toLowerCase());
-      return db.spaces.find((s) => s.id === domain?.spaceId)?.slug ?? null;
+      return db.spaces.find((s) => s.id === domain?.spaceId) ?? null;
     },
     profile: async (pid) => db.profiles.find((p) => p.id === pid) ?? null,
     profilesByIds: async (ids) => db.profiles.filter((p) => ids.includes(p.id)),
