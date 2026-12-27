@@ -15,6 +15,6 @@ export const loadHome = cache(async (returnTo: string) => {
   const viewer = await currentViewer(HUB_SLUG);
   if (!viewer?.profile) redirect(platformSignInFor(returnTo));
   const profileId = viewer.profile.id;
-  const things = await myThings(getRepo(), { platformOrigin: headersOrigin(await headers()), profileId, now });
+  const things = await myThings(getRepo(), { organizationId: viewer.space.organizationId, platformOrigin: headersOrigin(await headers()), profileId, now });
   return { viewer, profileId, things, now };
 });

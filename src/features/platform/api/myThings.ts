@@ -1,7 +1,6 @@
-// Home (G35): what one person has across every space they can open. Programs and coaching =
+// Home (G35): what one person has across the spaces of one organization they can open. Programs and coaching =
 // active grant; clubs = joined; spaces = any of these, or on the team. Published products only.
 // Teams count by membership row, so a super admin does not "have" every space. Dates are added in app/.
-import { isHubSpace } from '@/config/platform';
 import type { Repo } from '@/lib/data/repo';
 import type { Product, Space } from '@/lib/data/types';
 import { spaceLinks } from './addresses';
@@ -12,12 +11,12 @@ export type MyProduct = { product: Product; space: Space };
 export type MySpace = { space: Space; address: string; logoPath: string | null };
 export type MyThings = { spaces: MySpace[]; products: Record<MyKind, MyProduct[]> };
 
-type Context = { platformOrigin: string; profileId: string; now: Date };
+type Context = { organizationId: string; platformOrigin: string; profileId: string; now: Date };
 
-export async function myThings(repo: Repo, { platformOrigin, profileId, now }: Context): Promise<MyThings> {
-  const [spaces, clubs] = await Promise.all([repo.spaces(), repo.clubsJoined(profileId)]);
+export async function myThings(repo: Repo, { organizationId, platformOrigin, profileId, now }: Context): Promise<MyThings> {
+  const [spaces, clubs] = await Promise.all([repo.organizationSpaces(organizationId), repo.clubsJoined(profileId)]);
   const joined = new Set(clubs.map((c) => c.clubId));
-  const links = await spaceLinks(repo, platformOrigin, spaces.filter((s) => !isHubSpace(s)));
+  const links = await spaceLinks(repo, platformOrigin, spaces);
   const found = await Promise.all(
     links.map(async ({ space, address }) => {
       if (!address) return null;

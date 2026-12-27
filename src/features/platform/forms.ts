@@ -9,7 +9,7 @@ import { isValidSlug } from '@/lib/tenancy/slug';
 import { isEmail, normalizeEmail } from '@/lib/text/email';
 import { slugify } from '@/lib/text/slugify';
 
-export type NewSpaceInput = { name: string; slug: string; ownerEmail: string; ownerName: string; isTest: boolean };
+export type NewSpaceInput = { organizationId: string; name: string; slug: string; ownerEmail: string; ownerName: string; isTest: boolean };
 
 /** role null = no platform role (removes the person from the list). */
 export type PeopleCommand =
@@ -18,7 +18,7 @@ export type PeopleCommand =
   | { op: 'personLink'; profileId: string };
 
 export type CreatorCommand =
-  | { op: 'createOwn'; name: string; slug: string; ownerName: string }
+  | { op: 'createOwn'; organizationId: string; name: string; slug: string; ownerName: string }
   | { op: 'setOwnStatus'; slug: string; status: SpaceStatus };
 
 export type SpacesCommand =
@@ -67,7 +67,7 @@ function newSpace(r: FormReader): NewSpaceInput {
   const { name, slug } = nameAndSlug(r);
   const ownerEmail = normalizeEmail(r.raw('ownerEmail') ?? '');
   if (!isEmail(ownerEmail)) throw new FormError('Enter the owner’s email.');
-  return { name, slug, ownerEmail, ownerName: r.required('ownerName'), isTest: flag(r, 'isTest') };
+  return { organizationId: r.required('organizationId'), name, slug, ownerEmail, ownerName: r.required('ownerName'), isTest: flag(r, 'isTest') };
 }
 
 export const parsePlatformCommand = parser<PlatformCommand>({
@@ -80,7 +80,7 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   addPerson: (r) => ({ op: 'addPerson', email: readEmail(r), role: r.oneOf('role', PLATFORM_ROLES) }),
   setRole: (r) => ({ op: 'setRole', email: readEmail(r), role: r.raw('role') ? r.oneOf('role', PLATFORM_ROLES) : null }),
   personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),
-  createOwn: (r) => ({ op: 'createOwn', ...nameAndSlug(r), ownerName: r.required('ownerName') }),
+  createOwn: (r) => ({ op: 'createOwn', organizationId: r.required('organizationId'), ...nameAndSlug(r), ownerName: r.required('ownerName') }),
   setOwnStatus: (r) => ({ op: 'setOwnStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
 });
 

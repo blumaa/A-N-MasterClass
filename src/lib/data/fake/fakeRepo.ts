@@ -25,9 +25,10 @@ import { createFakePushRepo } from './fakePushRepo';
 import { createFakeQuizRepo } from './fakeQuizRepo';
 import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
-import { createFakePeopleRepo, ensureNamed } from './fakePeopleRepo';
+import { createFakePeopleRepo, ensureNamed, joinOrganization, personIn, personOf } from './fakePeopleRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
+import { createFakeOrganizationsRepo } from './fakeOrganizations';
 import { checkSlug, insertSpace } from './fakeSpaces';
 
 export type FakeRepo = Repo & { db: Db };
@@ -83,6 +84,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeTeamRepo(db),
     ...createFakePlatformPeopleRepo(db, id),
     ...createFakePeopleRepo(db),
+    ...createFakeOrganizationsRepo(db, id, { ...chat, ...community, addClubGroup: clubs.created }),
 
     spaceBySlug: async (slug) => db.spaces.find((s) => s.slug === slug) ?? null,
     spaceSlugByHost: async (host) => {
@@ -97,8 +99,9 @@ export function createFakeRepo(db: Db): FakeRepo {
     spaceProfiles: async (spaceId) =>
       db.spaceProfiles
         .filter((sp) => sp.spaceId === spaceId)
-        .flatMap((sp) => db.personProfiles.filter((p) => p.profileId === sp.profileId).map((p) => ({ spaceId, ...p }))),
-    personProfile: async (profileId) => db.personProfiles.find((p) => p.profileId === profileId) ?? null,
+        .flatMap((sp) => personIn(db, spaceId, sp.profileId) ?? [])
+        .map(({ profileId, displayName, avatarPath, bio }) => ({ spaceId, profileId, displayName, avatarPath, bio })),
+    personProfile: async (organizationId, profileId) => personOf(db, organizationId, profileId) ?? null,
     profileByEmail: async (email) => db.profiles.find((p) => p.email === email.toLowerCase()) ?? null,
     async createProfile(email) {
       const key = email.toLowerCase();
@@ -112,7 +115,8 @@ export function createFakeRepo(db: Db): FakeRepo {
     },
     async savePersonProfile(row) {
       if (row.avatarPath && !isAvatarPath(row.avatarPath, row.profileId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
-      db.personProfiles = [...db.personProfiles.filter((p) => p.profileId !== row.profileId), { ...row }];
+      joinOrganization(db, row);
+      Object.assign(personOf(db, row.organizationId, row.profileId)!, row);
       return { ...row };
     },
 

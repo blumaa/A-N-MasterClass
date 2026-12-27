@@ -1,7 +1,7 @@
 // Studio for communities: reads + one command entry point. Same shape as studio curriculum:
 // capability check (G15), then the owning community must be in the viewer's space and reached
 // by the viewer (assistant/support only when ticked), then the write.
-import { HUB_SLUG, isHubSpace } from '@/config/platform';
+import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
@@ -54,10 +54,9 @@ export async function editable(repo: Repo, viewer: Viewer, communityId: string):
   return (await reachesAsStaff(repo, viewer, community.id)) ? community : null;
 }
 
-/** The hub community (Discover), null when not set up. */
-export async function hubCommunity(repo: Repo): Promise<Product | null> {
-  const hub = await repo.spaceBySlug(HUB_SLUG);
-  return hub ? ((await repo.products(hub.id)).find((p) => p.kind === 'community') ?? null) : null;
+/** The community of an organization, null when not set up. */
+export async function hubCommunity(repo: Repo, organizationId: string): Promise<Product | null> {
+  return (await repo.products(organizationId)).find((p) => p.kind === 'community') ?? null;
 }
 
 /** The space's own group in the hub (G31), null until its first channel. Club groups are not it. */
@@ -70,7 +69,7 @@ export type StudioSpaceChannels = { channels: Channel[] };
 /** Studio of a space (not the hub): its private channels in the hub. Null without products.edit. */
 export async function studioSpaceChannels(repo: Repo, viewer: Viewer): Promise<StudioSpaceChannels | null> {
   if (!viewerCan(viewer, 'products.edit') || isHubSpace(viewer.space)) return null;
-  const hub = await hubCommunity(repo);
+  const hub = await hubCommunity(repo, viewer.space.organizationId);
   const group = hub && (await spaceGroup(repo, hub, viewer.space.id));
   if (!hub || !group) return { channels: [] };
   return { channels: (await repo.channels(hub.id)).filter((c) => c.accessGroupId === group.id) };
@@ -198,7 +197,7 @@ async function saveSettings(repo: Repo, communityId: string, patch: CommunitySet
 
 /** New channel in the viewer's space group; the first one makes the group. */
 async function createSpaceChannel(repo: Repo, viewer: Viewer, c: Extract<StudioCommunityCommand, { op: 'createSpaceChannel' }>) {
-  const hub = await hubCommunity(repo);
+  const hub = await hubCommunity(repo, viewer.space.organizationId);
   if (!hub || isHubSpace(viewer.space)) throw new ConstraintError('groups of the hub are made in the hub community');
   const group =
     (await spaceGroup(repo, hub, viewer.space.id)) ??

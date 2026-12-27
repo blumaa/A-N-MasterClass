@@ -5,6 +5,7 @@
 //   node --env-file=.env.local scripts/seed-test-space.ts <owner-email>
 //
 // Plain Node (type stripping), so only relative imports without the @/ alias.
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { newClaimToken } from '../src/lib/auth/claimToken.ts';
 
@@ -130,11 +131,13 @@ async function main(): Promise<void> {
   if (taken.error) throw new Error(taken.error.message);
   if (taken.data) throw new Error(`space "${SPACE.slug}" already exists; delete it first to reseed`);
 
-  const space = await one(db.from('spaces').insert({ ...SPACE, is_test: true }).select('id').single());
+  // Its own organization (G45).
+  const id = randomUUID();
+  const space = await one(db.from('spaces').insert({ ...SPACE, id, organization_id: id, is_test: true }).select('id').single());
   const profileId = await ownerProfileId(db, email);
   await one(db.from('space_members').insert({ space_id: space.id, profile_id: profileId, role: 'owner' }).select('role').single());
   // Keeps the name of someone who already has one.
-  const person = await db.from('person_profiles').upsert({ profile_id: profileId, display_name: OWNER_NAME }, { ignoreDuplicates: true });
+  const person = await db.from('person_profiles').upsert({ organization_id: id, profile_id: profileId, display_name: OWNER_NAME }, { ignoreDuplicates: true });
   if (person.error) throw new Error(person.error.message);
   await one(db.from('space_profiles').insert({ space_id: space.id, profile_id: profileId }).select('profile_id').single());
 

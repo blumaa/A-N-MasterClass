@@ -5,7 +5,7 @@ import { cheapestOffers } from '@/lib/commerce/cheapestOffers';
 import { FREE_LABEL, priceTermsLabel } from '@/lib/commerce/recurring';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { CLUB_IN_USE, ConstraintError } from '@/lib/data/errors';
-import { spaceOrHubNames, UNKNOWN_NAME } from '@/lib/data/names';
+import { organizationNames, UNKNOWN_NAME } from '@/lib/data/names';
 import type { ProductPatch, Repo } from '@/lib/data/repo';
 import type { Product } from '@/lib/data/types';
 
@@ -38,7 +38,7 @@ export async function studioClub(repo: Repo, viewer: Viewer, clubId: string): Pr
   if (!viewerCan(viewer, 'products.edit')) return null;
   const club = await clubOf(repo, viewer.space.id, clubId);
   if (!club) return null;
-  const [members, names] = await Promise.all([repo.clubMembers(club.id), spaceOrHubNames(repo, viewer.space.id)]);
+  const [members, names] = await Promise.all([repo.clubMembers(club.id), organizationNames(repo, viewer.space)]);
   return { club, members: members.map(({ profileId, joinedAt }) => ({ profileId, joinedAt, name: names.get(profileId) ?? UNKNOWN_NAME })) };
 }
 

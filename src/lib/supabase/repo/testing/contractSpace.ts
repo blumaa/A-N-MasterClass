@@ -1,4 +1,4 @@
-// Fixture for *.contract.test.ts: one throwaway is_test space on the linked project, plus auth users
+// Fixture for *.contract.test.ts: one throwaway is_test organization on the linked project, plus auth users
 // made through it. cleanup() deletes the space (FK cascades) and the users.
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -11,6 +11,7 @@ export const contractEnabled = Boolean(process.env.SUPABASE_SECRET_KEY);
 
 export type ContractSpace = {
   admin: Db;
+  /** The organization's own space. */
   spaceId: string;
   slug: string;
   /** Unique, lowercase email for this run. */
@@ -19,8 +20,8 @@ export type ContractSpace = {
   newUser: (name: string) => Promise<string>;
   /** Publishable-key client signed in as a user made by newUser, for checks that read auth.uid(). */
   signIn: (name: string, id: string) => Promise<Db>;
-  /** Extra is_test space (one community per space); deleted by cleanup(). */
-  newSpace: (name: string) => Promise<string>;
+  /** Extra is_test space (one community per space), its own organization or in one; deleted by cleanup(). */
+  newSpace: (name: string, organizationId?: string) => Promise<string>;
   cleanup: () => Promise<void>;
 };
 
@@ -28,15 +29,16 @@ export async function createContractSpace(domain: string): Promise<ContractSpace
   const admin = adminClient();
   const run = `${domain}-${Date.now().toString(36)}`;
   const slug = `contract-${run}`;
-  const { data, error } = await admin.from('spaces').insert({ slug, name: `Contract ${domain}`, is_test: true }).select('id').single();
+  const spaceId = randomUUID();
+  const { error } = await admin.from('spaces').insert({ id: spaceId, organization_id: spaceId, slug, name: `Contract ${domain}`, is_test: true });
   if (error) throw error;
   const userIds: string[] = [];
-  const spaceIds: string[] = [data.id];
+  const spaceIds: string[] = [spaceId];
   const email = (name: string) => `contract+${run}-${name}@example.com`.toLowerCase();
 
   return {
     admin,
-    spaceId: data.id,
+    spaceId,
     slug,
     email,
     async newUser(name) {
@@ -55,15 +57,14 @@ export async function createContractSpace(domain: string): Promise<ContractSpace
       if (signed.error) throw signed.error;
       return client;
     },
-    async newSpace(name) {
+    async newSpace(name, organizationId) {
+      const id = randomUUID();
       const extra = await admin
         .from('spaces')
-        .insert({ slug: `${slug}-${name}`.toLowerCase(), name: `Contract ${domain} ${name}`, is_test: true })
-        .select('id')
-        .single();
+        .insert({ id, organization_id: organizationId ?? id, slug: `${slug}-${name}`.toLowerCase(), name: `Contract ${domain} ${name}`, is_test: true });
       if (extra.error) throw extra.error;
-      spaceIds.push(extra.data.id);
-      return extra.data.id;
+      spaceIds.push(id);
+      return id;
     },
     async cleanup() {
       await admin.from('spaces').delete().in('id', spaceIds);

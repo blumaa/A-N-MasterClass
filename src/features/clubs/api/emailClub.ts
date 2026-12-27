@@ -2,7 +2,7 @@
 // Only members who keep "Club messages" on get it, one email each.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
 import type { CommandFailure } from '@/lib/data/commandResult';
-import { spaceOrHubNames, UNKNOWN_NAME } from '@/lib/data/names';
+import { organizationNames, UNKNOWN_NAME } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
 import type { ClubEmail } from '@/lib/data/types';
 import { sendAll } from '@/lib/email/mail';
@@ -24,7 +24,7 @@ const wanting = async (repo: Repo, clubId: string): Promise<string[]> =>
 
 export async function clubEmailing(repo: Repo, viewer: Viewer, clubId: string): Promise<ClubEmailing | null> {
   if (!viewerCan(viewer, 'products.edit') || !(await clubOf(repo, viewer.space.id, clubId))) return null;
-  const [ids, emails, names] = await Promise.all([wanting(repo, clubId), repo.clubEmails(clubId), spaceOrHubNames(repo, viewer.space.id)]);
+  const [ids, emails, names] = await Promise.all([wanting(repo, clubId), repo.clubEmails(clubId), organizationNames(repo, viewer.space)]);
   return { recipients: ids.length, sent: emails.map((e) => ({ ...e, by: (e.sentBy && names.get(e.sentBy)) || UNKNOWN_NAME })) };
 }
 

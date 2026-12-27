@@ -27,10 +27,10 @@ export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => str
       row.isCreator = role === 'creator';
       return row.id;
     },
-    async createOwnSpace({ slug, name, ownerName, actorId }) {
+    async createOwnSpace({ organizationId, slug, name, ownerName, actorId }) {
       const me = profile(actorId);
       if (!me?.isCreator && !me?.isPlatformAdmin) throw new Error('creator required');
-      const space = insertSpace(db, id, { slug, name, isTest: false });
+      const space = insertSpace(db, id, { organizationId, slug, name, isTest: false });
       db.members.push({ spaceId: space.id, profileId: actorId, role: 'owner' });
       ensureNamed(db, space.id, actorId, ownerName);
       return space.id;

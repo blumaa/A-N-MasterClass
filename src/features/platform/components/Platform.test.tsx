@@ -20,7 +20,8 @@ const actions = vi.hoisted(() => ({
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-const SPACE = { id: 's1', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false } as const;
+const ORGANIZATIONS = [{ id: 'org', name: 'Folk' }];
+const SPACE = { id: 's1', organizationId: 'org', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false } as const;
 const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: false, isCreator: true });
 const NEEDS_LINK = { kind: 'needs_link' } as const;
 
@@ -111,12 +112,13 @@ describe('space page', () => {
 describe('new space (super admin)', () => {
   it('ends with next steps and the owner link', async () => {
     actions.platformLinkAction.mockResolvedValue({ slug: 'banjo', url: null });
-    render(<NewSpaceForm />);
+    render(<NewSpaceForm organizations={ORGANIZATIONS} />);
     fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
     fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
     fireEvent.change(screen.getByLabelText('Owner name'), { target: { value: 'Bo' } });
     fireEvent.submit(screen.getByRole('form', { name: 'New space' }));
     expect(await screen.findByRole('heading', { name: 'Space created' })).toBeInTheDocument();
+    expect((actions.platformLinkAction.mock.lastCall?.[1] as FormData).get('organizationId')).toBe('org');
     expect(screen.getByText(/Connect a domain on the space page/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open space page' })).toHaveAttribute('href', '/admin/spaces/banjo');
     fireEvent.click(screen.getByRole('button', { name: 'Create another space' }));
@@ -127,7 +129,7 @@ describe('new space (super admin)', () => {
 describe('new space errors', () => {
   it('keeps everything typed and shows the reason', async () => {
     actions.platformLinkAction.mockResolvedValue({ message: 'Short name “x.vercel.app” is a web address.' });
-    render(<NewSpaceForm />);
+    render(<NewSpaceForm organizations={ORGANIZATIONS} />);
     fireEvent.change(screen.getByLabelText('Space name'), { target: { value: 'Banjo' } });
     fireEvent.change(screen.getByLabelText('Short name (slug)'), { target: { value: 'x.vercel.app' } });
     fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'bo@example.com' } });
@@ -217,7 +219,7 @@ describe('creator UI', () => {
   });
 
   it('asks for name, slug and your name for a new space', () => {
-    render(<NewOwnSpaceForm />);
+    render(<NewOwnSpaceForm organizations={ORGANIZATIONS} />);
     expect(screen.getByLabelText('Space name')).toBeRequired();
     expect(screen.getByLabelText('Your name')).toBeRequired();
     expect(screen.getByRole('button', { name: 'Create space' })).toBeInTheDocument();

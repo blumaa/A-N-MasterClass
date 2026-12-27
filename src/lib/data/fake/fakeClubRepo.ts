@@ -1,5 +1,4 @@
 // Clubs part of the fake repo (G32, G44). Same rules as supabase/migrations/*_clubs.sql.
-import { isHubSpace } from '@/config/platform';
 import { occurrenceOf } from '@/lib/calendar/recurrence';
 import { CLUB_IN_USE, CLUB_NEEDS_HUB, CLUB_NOT_OPEN, CLUB_PAID, ConstraintError } from '../errors';
 import { grantIsActive } from '../grants';
@@ -25,17 +24,24 @@ type HubContent = Pick<Repo, 'createChannel' | 'deleteChannel' | 'deleteMeetup' 
 
 const byJoined = (a: ClubMember, b: ClubMember): number => a.joinedAt.getTime() - b.joinedAt.getTime();
 
-function hubCommunity(db: Db): Product {
-  const hub = db.products.find((p) => p.kind === 'community' && db.spaces.some((s) => s.id === p.spaceId && isHubSpace(s)));
+/** Community of the organization the space is in. SQL organization_community. */
+function hubCommunity(db: Db, spaceId: string): Product {
+  const organizationId = db.spaces.find((s) => s.id === spaceId)?.organizationId;
+  const hub = db.products.find((p) => p.kind === 'community' && p.spaceId === organizationId);
   if (!hub) throw new ConstraintError(CLUB_NEEDS_HUB);
   return hub;
 }
+
+/** One group in each community the club's space has been in. */
+const clubGroups = (db: Db, clubId: string): ReadonlySet<string | null> =>
+  new Set(db.accessGroups.filter((g) => g.clubId === clubId).map((g) => g.id));
 
 /** SQL: triggers products_club_group and products_club_rename. */
 export function clubTriggers(db: Db, id: (prefix: string) => string, hub: HubContent) {
   return {
     async created(club: Product): Promise<void> {
-      const communityId = hubCommunity(db).id;
+      const communityId = hubCommunity(db, club.spaceId).id;
+      if (db.accessGroups.some((g) => g.communityId === communityId && g.clubId === club.id)) return;
       const group: AccessGroup = {
         id: id('group'),
         communityId,
@@ -49,10 +55,9 @@ export function clubTriggers(db: Db, id: (prefix: string) => string, hub: HubCon
       await hub.createChannel({ communityId, accessGroupId: group.id, title: club.title, kind: 'feed', privacy: 'public', readOnly: false });
     },
     renamed(clubId: string, from: string, to: string): void {
-      const group = db.accessGroups.find((g) => g.clubId === clubId);
-      if (!group) return;
-      group.title = to;
-      for (const c of db.channels) if (c.accessGroupId === group.id && c.title === from) c.title = to;
+      const groups = clubGroups(db, clubId);
+      for (const g of db.accessGroups) if (groups.has(g.id)) g.title = to;
+      for (const c of db.channels) if (groups.has(c.accessGroupId) && c.title === from) c.title = to;
     },
   };
 }
@@ -87,8 +92,8 @@ export function createFakeClubRepo(db: Db, id: (prefix: string) => string, hub: 
     db.offerProducts.some((op) => op.productId === clubId && db.offers.some((o) => o.id === op.offerId && o.status === 'published'));
   /** SQL: trigger club_members_left. RSVPs to dates not over yet go; past ones stay as history. */
   const dropRsvps = (clubId: string, profileId: string, now: Date) => {
-    const group = db.accessGroups.find((g) => g.clubId === clubId);
-    const meetups = new Map(db.meetups.filter((m) => m.accessGroupId === group?.id).map((m) => [m.id, m]));
+    const groups = clubGroups(db, clubId);
+    const meetups = new Map(db.meetups.filter((m) => groups.has(m.accessGroupId)).map((m) => [m.id, m]));
     db.meetupRsvps = db.meetupRsvps.filter((r) => {
       const m = r.profileId === profileId ? meetups.get(r.meetupId) : undefined;
       const edit = db.meetupOccurrences.find((e) => e.meetupId === r.meetupId && e.occurrence === r.occurrence);
@@ -127,12 +132,12 @@ export function createFakeClubRepo(db: Db, id: (prefix: string) => string, hub: 
       if (db.products.find((p) => p.id === clubId)?.kind !== 'club') return;
       const held = db.grants.some((g) => g.productId === clubId && grantIsActive(g, new Date()));
       if (held || db.offerProducts.some((op) => op.productId === clubId)) throw new ConstraintError(CLUB_IN_USE);
-      const group = db.accessGroups.find((g) => g.clubId === clubId);
-      const inGroup = (row: { accessGroupId: string | null }) => row.accessGroupId === group?.id;
+      const groups = clubGroups(db, clubId);
+      const inGroup = (row: { accessGroupId: string | null }) => groups.has(row.accessGroupId);
       for (const m of db.meetups.filter(inGroup)) await hub.deleteMeetup(m.id);
       for (const c of db.challenges.filter(inGroup)) await hub.deleteChallenge(c.id);
       for (const c of db.channels.filter(inGroup)) await hub.deleteChannel(c.id);
-      db.accessGroups = db.accessGroups.filter((g) => g.id !== group?.id);
+      db.accessGroups = db.accessGroups.filter((g) => g.clubId !== clubId);
       db.clubMembers = db.clubMembers.filter((m) => m.clubId !== clubId);
       db.clubEmails = db.clubEmails.filter((e) => e.clubId !== clubId);
       db.clubRemindersSent = db.clubRemindersSent.filter((r) => r.clubId !== clubId);

@@ -14,6 +14,8 @@ export type SpaceStatus = (typeof SPACE_STATUSES)[number];
 
 export type Space = {
   id: string;
+  /** The organization it belongs to (G45). An organization is its hub space: id = organizationId. */
+  organizationId: string;
   slug: string;
   name: string;
   status: SpaceStatus;
@@ -35,6 +37,7 @@ export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
 /** One per person, same on every site (G30). avatarPath: object in the public `site` bucket (<any space>/avatars/<profile>/<name>). */
 export type PersonProfile = {
+  organizationId: string;
   profileId: string;
   displayName: string;
   avatarPath: string | null;
@@ -42,7 +45,7 @@ export type PersonProfile = {
 };
 
 /** A person who belongs to a space. */
-export type SpaceProfile = PersonProfile & { spaceId: string };
+export type SpaceProfile = Omit<PersonProfile, 'organizationId'> & { spaceId: string };
 
 export type NewSpaceProfile = Pick<SpaceProfile, 'spaceId' | 'profileId' | 'displayName'>;
 

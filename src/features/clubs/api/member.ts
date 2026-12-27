@@ -3,7 +3,7 @@
 import type { Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { CLUB_PAID, ConstraintError } from '@/lib/data/errors';
-import { ensureHubName } from '@/lib/data/names';
+import { joinOrganization } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
 import type { ClubEmailChoices, Product } from '@/lib/data/types';
 
@@ -35,7 +35,7 @@ export async function clubBySlug(repo: Repo, viewer: Viewer, slug: string): Prom
   return { club, joined: member !== undefined, emails };
 }
 
-/** `service` names a first-time person in Discover, where the club's channel is. */
+/** `service` names a first-time person in the organization, where the club's channel is. */
 export async function clubMembership(repo: Repo, service: Repo, viewer: Viewer, c: MembershipCommand): Promise<CommandResult> {
   if (!viewer.profile) return { ok: false, error: 'forbidden' };
   const { id } = viewer.profile;
@@ -49,7 +49,7 @@ export async function clubMembership(repo: Repo, service: Repo, viewer: Viewer, 
     await repo.setClubEmails(club.id, id, { emailReminders: c.emailReminders, emailMessages: c.emailMessages });
     return { ok: true };
   }
-  await ensureHubName(service, { id, displayName: viewer.displayName });
+  await joinOrganization(service, viewer.space.organizationId, { id, displayName: viewer.displayName });
   try {
     await repo.joinClub(club.id, id);
     return { ok: true };

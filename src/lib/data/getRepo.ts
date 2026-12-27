@@ -6,6 +6,7 @@ import { hideGrants } from './hideGrants';
 import type { Repo } from './repo';
 import { createFakeRepo } from './fake/fakeRepo';
 import { seedDb } from './fake/seed';
+import { seedFiddle } from './fake/seedFiddle';
 import { seedSite } from './fake/seedSite';
 import { adminClient } from '@/lib/supabase/admin';
 import { createSupabaseRepo } from '@/lib/supabase/repo';
@@ -15,7 +16,7 @@ import { userClient } from '@/lib/supabase/server';
 const holder = globalThis as typeof globalThis & { __masterclassFakeRepo?: Repo };
 
 function fakeRepo(): Repo {
-  holder.__masterclassFakeRepo ??= createFakeRepo(seedSite(seedDb()));
+  holder.__masterclassFakeRepo ??= createFakeRepo(seedFiddle(seedSite(seedDb())));
   return holder.__masterclassFakeRepo;
 }
 

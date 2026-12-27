@@ -9,7 +9,7 @@ const dateOrNull = (v: string | null): Date | null => (v ? new Date(v) : null);
 
 export type PlatformPeopleRepo = Pick<
   Repo,
-  'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
+  'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'createOrganization' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
 >;
 
 export function createPlatformPeopleRepo({ db }: RepoCtx): PlatformPeopleRepo {
@@ -24,10 +24,19 @@ export function createPlatformPeopleRepo({ db }: RepoCtx): PlatformPeopleRepo {
     async setPlatformRole({ email, role }) {
       return unwrapMaybe(await (await db()).rpc('set_platform_role', { person_email: email, new_role: role }));
     },
-    async createOwnSpace({ slug, name, ownerName }) {
+    async createOwnSpace({ organizationId, slug, name, ownerName }) {
       return unwrap(
-        await (await db()).rpc('create_own_space', { space_slug: slug, space_name: name, owner_name: ownerName }),
+        await (await db()).rpc('create_own_space', {
+          target_organization: organizationId,
+          space_slug: slug,
+          space_name: name,
+          owner_name: ownerName,
+        }),
       );
+    },
+    async createOrganization({ slug, name, firstSpaceId }) {
+      const args = { organization_slug: slug, organization_name: name, first_space: firstSpaceId };
+      return unwrap(await (await db()).rpc('create_organization', args));
     },
     async ownedSpaces(profileId) {
       const rows = unwrap(

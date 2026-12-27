@@ -12,7 +12,7 @@ export const ownedSpaces = (repo: Repo, profileId: string): Promise<Space[]> => 
 export function runCreatorCommand(repo: Repo, command: CreatorCommand, actorId: string): Promise<PlatformResult> {
   return guarded(async () => {
     if (command.op === 'createOwn') {
-      await repo.createOwnSpace({ slug: command.slug, name: command.name, ownerName: command.ownerName, actorId });
+      await repo.createOwnSpace({ organizationId: command.organizationId, slug: command.slug, name: command.name, ownerName: command.ownerName, actorId });
       return { ok: true, slug: command.slug };
     }
     const space = (await repo.ownedSpaces(actorId)).find((s) => s.slug === command.slug);

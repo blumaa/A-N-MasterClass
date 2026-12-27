@@ -183,7 +183,9 @@ export type CoachingSessionPatch = Partial<
 /** Sessions of one space, optionally narrowed to a product and/or a client. */
 export type SessionWhere = { spaceId: string; productId?: string; clientId?: string };
 
-export type NewSpace = { slug: string; name: string; isTest: boolean };
+export type NewSpace = { organizationId: string; slug: string; name: string; isTest: boolean };
+/** firstSpaceId moves out of its organization into the new one. */
+export type NewOrganization = { slug: string; name: string; firstSpaceId?: string };
 export type SpacePatch = Partial<Pick<Space, 'name' | 'status' | 'libraryOn'>>;
 
 /** One member's data in one space (G25 export): JSON keys as in member_space_data. */
@@ -197,6 +199,9 @@ export type Reorderable = 'program_lessons' | 'lesson_steps' | 'parts' | 'channe
 export interface Repo extends ContentRepo {
   // tenancy
   spaceBySlug(slug: string): Promise<Space | null>;
+  spaceById(id: string): Promise<Space | null>;
+  /** Spaces of one organization by name, without the organization itself (its hub space). */
+  organizationSpaces(organizationId: string): Promise<Space[]>;
   /** Slug of the space a custom host is attached to (space_domains), else null. Host compared lowercased. */
   spaceSlugByHost(host: string): Promise<string | null>;
   profile(id: string): Promise<Profile | null>;
@@ -207,13 +212,13 @@ export interface Repo extends ContentRepo {
   members(spaceId: string): Promise<Member[]>;
   /** People of a space. */
   spaceProfiles(spaceId: string): Promise<SpaceProfile[]>;
-  /** Null for someone never named. */
-  personProfile(profileId: string): Promise<PersonProfile | null>;
+  /** Null for someone who is not in the organization. */
+  personProfile(organizationId: string, profileId: string): Promise<PersonProfile | null>;
   /** Email compared lowercased (citext in SQL). */
   profileByEmail(email: string): Promise<Profile | null>;
   /** OWES: Supabase auth.admin.createUser (profile row follows by trigger). */
   createProfile(email: string): Promise<Profile>;
-  /** Puts a person in a space. displayName counts only for someone with no name yet. */
+  /** Puts a person in a space and its organization. displayName counts only for someone with no name there yet. */
   ensureSpaceProfile(row: NewSpaceProfile): Promise<void>;
   /** Insert or update. Throws ConstraintError(FILE_OUTSIDE_FOLDER) for an avatar outside the person's folder. */
   savePersonProfile(row: PersonProfile): Promise<PersonProfile>;
@@ -221,6 +226,8 @@ export interface Repo extends ContentRepo {
   memberSpaceData(spaceId: string, profileId: string): Promise<MemberSpaceData>;
   /** Removes the member from the space; orders and subscriptions stay without the profile. Owner throws. */
   eraseMemberSpace(spaceId: string, profileId: string): Promise<ErasedMember>;
+  /** Same for every space of the organization, its community and the profile there. Owner of one of them throws. */
+  eraseMemberOrganization(organizationId: string, profileId: string): Promise<ErasedMember>;
   /** OWES: Supabase auth.admin.deleteUser (profile row cascades). */
   deleteAccount(profileId: string): Promise<void>;
 
@@ -230,6 +237,10 @@ export interface Repo extends ContentRepo {
   /** New space starts as draft with the default locale. */
   createSpace(input: NewSpace): Promise<Space>;
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
+  /** Super admin only: new organization with its community (SQL create_organization). Returns its id. */
+  createOrganization(input: NewOrganization): Promise<string>;
+  /** Super admin only: the space joins another organization; its people come along, community posts stay. */
+  moveSpace(spaceId: string, organizationId: string): Promise<void>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
   /** Super admins and creators ordered by email. Empty unless the caller is a super admin (RLS). */
@@ -240,7 +251,7 @@ export interface Repo extends ContentRepo {
    */
   setPlatformRole(input: { email: string; role: PlatformRole | null; actorId: string }): Promise<string | null>;
   /** Creator or super admin makes a draft space owned by actorId (SQL create_own_space). Returns the space id. */
-  createOwnSpace(input: { slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
+  createOwnSpace(input: { organizationId: string; slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
   /** Spaces the profile owns, ordered by name. */
   ownedSpaces(profileId: string): Promise<Space[]>;
   /**

@@ -7,8 +7,10 @@ import { Badge, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { SPACE_STATUSES } from '@/lib/data/types';
 import { platformAction, platformCreateOwnAction } from '../actions';
 import type { SpaceLink } from '../api/addresses';
+import type { OrganizationOption } from '../api/organizations';
 import { SPACE_STATUS_HINTS, SPACE_STATUS_LABELS, SPACE_STATUS_TONES } from '../spaceStatus';
 import { OpenStudio } from './OpenStudio';
+import { OrganizationField } from './OrganizationField';
 import { Section } from './Section';
 import styles from './Platform.module.css';
 
@@ -39,10 +41,11 @@ export function CreatorSpaces({ spaces }: { spaces: SpaceLink[] }) {
   );
 }
 
-export function NewOwnSpaceForm() {
+export function NewOwnSpaceForm({ organizations }: { organizations: readonly OrganizationOption[] }) {
   return (
     <ActionForm action={platformCreateOwnAction} fields={{ op: 'createOwn' }} submit="Create space">
       <Section title="Space" description="It starts as a Draft: only you and your staff see it until you set it Live.">
+        <OrganizationField organizations={organizations} />
         <div className={styles.row}>
           <Field label="Space name">
             <Input name="name" required />

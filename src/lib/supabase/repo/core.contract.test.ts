@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // Core Supabase repo against the linked project. Runs as the service client: RLS itself is covered
 // by the SQL suites (supabase/tests); this checks queries, mapping and constraint mapping.
 // Everything lives in one is_test space + auth users that afterAll deletes.
@@ -29,13 +30,9 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
   beforeAll(async () => {
     const admin = adminClient();
     repo = createCoreRepo({ db: async () => admin, admin: () => admin });
-    const { data, error } = await admin
-      .from('spaces')
-      .insert({ slug, name: 'Contract', is_test: true })
-      .select('id')
-      .single();
+    spaceId = randomUUID();
+    const { error } = await admin.from('spaces').insert({ id: spaceId, organization_id: spaceId, slug, name: 'Contract', is_test: true });
     if (error) throw error;
-    spaceId = data.id;
     const domain = await admin.from('space_domains').insert({ host, space_id: spaceId });
     if (domain.error) throw domain.error;
   });
@@ -66,17 +63,17 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
       await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'Second' });
       const rows = (await repo.spaceProfiles(spaceId)).filter((r) => r.profileId === p.id);
       expect(rows).toEqual([{ spaceId, profileId: p.id, displayName: 'First', avatarPath: null, bio: null }]);
-      expect(await repo.personProfile(p.id)).toEqual({ profileId: p.id, displayName: 'First', avatarPath: null, bio: null });
-      expect(await repo.personProfile((await newProfile('none')).id)).toBeNull();
+      expect(await repo.personProfile(spaceId, p.id)).toEqual({ organizationId: spaceId, profileId: p.id, displayName: 'First', avatarPath: null, bio: null });
+      expect(await repo.personProfile(spaceId, (await newProfile('none')).id)).toBeNull();
     });
 
     it('saves name, bio and avatar; refuses an avatar outside the member folder', async () => {
       const p = await newProfile('save');
-      const row = { profileId: p.id, displayName: 'Saved', bio: 'Hi', avatarPath: `${spaceId}/avatars/${p.id}/a-me.png` };
+      const row = { organizationId: spaceId, profileId: p.id, displayName: 'Saved', bio: 'Hi', avatarPath: `${spaceId}/avatars/${p.id}/a-me.png` };
       expect(await repo.savePersonProfile({ ...row, displayName: 'First', avatarPath: null })).toMatchObject({ displayName: 'First' });
       expect(await repo.savePersonProfile(row)).toEqual(row);
       await repo.ensureSpaceProfile({ spaceId, profileId: p.id, displayName: 'Ignored' });
-      expect(await repo.spaceProfiles(spaceId)).toContainEqual({ spaceId, ...row });
+      expect(await repo.spaceProfiles(spaceId)).toContainEqual({ spaceId, profileId: p.id, displayName: 'Saved', bio: 'Hi', avatarPath: row.avatarPath });
       await expect(repo.savePersonProfile({ ...row, avatarPath: `${spaceId}/site/a.png` })).rejects.toThrow(FILE_OUTSIDE_FOLDER);
     });
   });
@@ -84,13 +81,13 @@ describe.skipIf(!enabled)('core repo (Supabase contract)', () => {
   describe('platform admin', () => {
     it('creates a draft space, lists it, updates it, refuses a duplicate and a reserved slug', async () => {
       const other = `${slug}-b`;
-      const s = await repo.createSpace({ slug: other, name: 'Contract B', isTest: true });
+      const s = await repo.createSpace({ organizationId: spaceId, slug: other, name: 'Contract B', isTest: true });
       try {
         expect(s).toMatchObject({ slug: other, status: 'draft', locale: 'en', isTest: true, libraryOn: false });
         expect((await repo.spaces()).map((x) => x.id)).toContain(s.id);
         expect(await repo.updateSpace(s.id, { status: 'live' })).toMatchObject({ status: 'live', name: 'Contract B' });
-        await expect(repo.createSpace({ slug: other, name: 'Again', isTest: true })).rejects.toThrow('slug taken');
-        await expect(repo.createSpace({ slug: 'platform', name: 'X', isTest: true })).rejects.toThrow('slug reserved');
+        await expect(repo.createSpace({ organizationId: spaceId, slug: other, name: 'Again', isTest: true })).rejects.toThrow('slug taken');
+        await expect(repo.createSpace({ organizationId: spaceId, slug: 'platform', name: 'X', isTest: true })).rejects.toThrow('slug reserved');
       } finally {
         await adminClient().from('spaces').delete().eq('id', s.id);
       }

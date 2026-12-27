@@ -1,6 +1,5 @@
 // Clubs Supabase repo against the linked project, as the service client (RLS: supabase/tests/510-clubs).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_SLUG } from '@/config/platform';
 import { CLUB_IN_USE, CLUB_NOT_OPEN, CLUB_PAID } from '@/lib/data/errors';
 import type { Product } from '@/lib/data/types';
 import { createClubRepo, type ClubRepo } from './club';
@@ -16,7 +15,9 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
   let core: CoreRepo;
   let community: CommunityRepo;
   let meetups: EventsRepo;
+  /** Community of the organization. */
   let hubId: string;
+  let clubSpace: string;
   let member: string;
   let club: Product;
 
@@ -29,16 +30,16 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     core = createCoreRepo(ctx);
     community = createCommunityRepo(ctx);
     meetups = createEventsRepo(ctx);
-    const hub = (await core.spaceBySlug(HUB_SLUG))!;
-    hubId = (await core.products(hub.id)).find((p) => p.kind === 'community')!.id;
+    hubId = (await core.createProduct({ spaceId: fx.spaceId, kind: 'community', slug: 'community', title: 'Community' })).id;
+    clubSpace = await fx.newSpace('club', fx.spaceId);
     member = await fx.newUser('member');
-    club = await core.createProduct({ spaceId: fx.spaceId, kind: 'club', slug: 'book-club', title: 'Book club' });
+    club = await core.createProduct({ spaceId: clubSpace, kind: 'club', slug: 'book-club', title: 'Book club' });
   }, 60_000);
   afterAll(() => fx?.cleanup(), 60_000);
 
   it('a new club has a hub group with one channel', async () => {
     const group = await groupOf(club.id);
-    expect(group).toMatchObject({ title: 'Book club', spaceId: fx.spaceId, isDefault: false });
+    expect(group).toMatchObject({ title: 'Book club', spaceId: clubSpace, isDefault: false });
     const channels = (await community.channels(hubId)).filter((c) => c.accessGroupId === group?.id);
     expect(channels).toMatchObject([{ title: 'Book club', kind: 'feed', privacy: 'public', readOnly: false }]);
   });
@@ -87,9 +88,9 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
 
   it('paid club (G44): bought, not joined; ends with access; not deleted while sold or held', async () => {
     const commerce = createCommerceRepo({ db: async () => fx.admin, admin: () => fx.admin });
-    const paid = await core.createProduct({ spaceId: fx.spaceId, kind: 'club', slug: 'paid-club', title: 'Paid club' });
+    const paid = await core.createProduct({ spaceId: clubSpace, kind: 'club', slug: 'paid-club', title: 'Paid club' });
     await core.updateProduct(paid.id, { status: 'published' });
-    const offer = await commerce.createOffer({ spaceId: fx.spaceId, slug: 'paid-club', title: 'Paid club', priceCents: 1000, currency: 'EUR' });
+    const offer = await commerce.createOffer({ spaceId: clubSpace, slug: 'paid-club', title: 'Paid club', priceCents: 1000, currency: 'EUR' });
     await commerce.setOfferItems(offer.id, [{ productId: paid.id, accessGroupId: null }]);
     await commerce.updateOffer(offer.id, { status: 'published' });
     await expect(repo.joinClub(paid.id, member)).rejects.toThrow(CLUB_PAID);
@@ -107,7 +108,7 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
   });
 
   it('delete takes the group; other product kinds stay', async () => {
-    const program = await core.createProduct({ spaceId: fx.spaceId, kind: 'program', slug: 'p', title: 'P' });
+    const program = await core.createProduct({ spaceId: clubSpace, kind: 'program', slug: 'p', title: 'P' });
     await repo.deleteClub(program.id);
     expect(await core.product(program.id)).not.toBeNull();
     await repo.deleteClub(club.id);

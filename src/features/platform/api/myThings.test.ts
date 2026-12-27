@@ -6,7 +6,7 @@ import { myThings } from './myThings';
 const NOW = new Date('2026-12-24T12:00:00Z');
 let repo: FakeRepo;
 
-const mine = (profileId: string) => myThings(repo, { platformOrigin: 'http://localhost:3000', profileId, now: NOW });
+const mine = (profileId: string) => myThings(repo, { organizationId: SEED_IDS.hub, platformOrigin: 'http://localhost:3000', profileId, now: NOW });
 const names = async (profileId: string) => (await mine(profileId)).spaces.map((s) => s.space.name);
 async function club(status: 'published' | 'draft') {
   const { id } = await repo.createProduct({ spaceId: SEED_IDS.natasha, kind: 'club', slug: 'book', title: 'Book club' });

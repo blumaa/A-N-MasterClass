@@ -7,6 +7,8 @@ import { ButtonLink } from '@/components/ui/links';
 import { Button, Field, Heading, Input, Select, Stack } from '@/components/ui/mds';
 import { platformSpaceHref } from '@/lib/platformPaths';
 import { platformLinkAction } from '../actions';
+import type { OrganizationOption } from '../api/organizations';
+import { OrganizationField } from './OrganizationField';
 import { Section } from './Section';
 import { LinkResult } from './SignInLink';
 import styles from './Platform.module.css';
@@ -38,7 +40,9 @@ function NextSteps({ created, onAnother }: { created: Created; onAnother: () => 
   );
 }
 
-function Form({ onAnother }: { onAnother: () => void }) {
+type Props = { organizations: readonly OrganizationOption[] };
+
+function Form({ organizations, onAnother }: Props & { onAnother: () => void }) {
   const { state, pending, form } = useFormAction(platformLinkAction, null);
   if (state && !('message' in state)) return <NextSteps created={state} onAnother={onAnother} />;
   return (
@@ -46,6 +50,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
       <input type="hidden" name="op" value="create" />
       <Stack gap="loose">
         <Section title="Space">
+          <OrganizationField organizations={organizations} />
           <div className={styles.row}>
             <Field label="Space name">
               <Input name="name" required />
@@ -82,8 +87,8 @@ function Form({ onAnother }: { onAnother: () => void }) {
   );
 }
 
-export function NewSpaceForm() {
+export function NewSpaceForm({ organizations }: Props) {
   // New key = empty form for "Create another space".
   const [round, setRound] = useState(0);
-  return <Form key={round} onAnother={() => setRound((r) => r + 1)} />;
+  return <Form key={round} organizations={organizations} onAnother={() => setRound((r) => r + 1)} />;
 }

@@ -28,10 +28,18 @@ describe('resolveViewer', () => {
   it('same name and photo in every space (G30)', async () => {
     const r = repo();
     const path = `${SEED_IDS.alexander}/avatars/${SEED_IDS.student}/a.png`;
-    await r.savePersonProfile({ profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
+    await r.savePersonProfile({ organizationId: SEED_IDS.hub, profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
     for (const slug of ['alexander', 'natasha', 'discover']) {
       expect(await resolveViewer(r, slug, SEED_IDS.student)).toMatchObject({ displayName: 'Robin', avatarPath: path });
     }
+  });
+
+  it('another organization knows nothing of a person (G45): no name, photo or role', async () => {
+    const r = repo();
+    await r.createOrganization({ slug: 'folk', name: 'Folk' });
+    const v = await resolveViewer(r, 'folk', SEED_IDS.alexanderOwner);
+    expect(v).toMatchObject({ role: null, avatarPath: null });
+    expect(v?.displayName).not.toBe('Alexander');
   });
 
   it('super admin acts as owner in every space (G1: sees and runs everything)', async () => {
@@ -116,7 +124,7 @@ describe('viewerInSpace (G30 global inbox)', () => {
 });
 
 describe('canSeeSpace', () => {
-  const space = { id: 's', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false, libraryOn: false } as const;
+  const space = { id: 's', organizationId: 'org', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false, libraryOn: false } as const;
   const student = { id: 'p', email: 'p@example.com', isPlatformAdmin: false, isCreator: false };
   type Over = { space?: Viewer['space']; profile?: typeof student; role?: Role };
   const viewer = ({ space: sp = space, profile, role }: Over = {}): Viewer =>

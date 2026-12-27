@@ -7,14 +7,16 @@ import { platformSpace, platformSpaces, runPlatformCommand } from './spaces';
 
 const NOW = new Date('2026-11-11T12:00:00Z');
 const ORIGIN = 'https://platform.example.com';
-const INPUT: NewSpaceInput = { name: 'Old-Time Fiddle', slug: 'fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true };
+const INPUT: Omit<NewSpaceInput, 'organizationId'> = { name: 'Old-Time Fiddle', slug: 'fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true };
 
 let repo: FakeRepo;
-beforeEach(() => {
+let organizationId: string;
+beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
+  organizationId = await repo.createOrganization({ slug: 'folk', name: 'Folk' });
 });
 
-const create = (input: Partial<NewSpaceInput> = {}) => runPlatformCommand(repo, { op: 'create', ...INPUT, ...input }, NOW);
+const create = (input: Partial<NewSpaceInput> = {}) => runPlatformCommand(repo, { op: 'create', organizationId, ...INPUT, ...input }, NOW);
 
 async function created() {
   const result = await create();
@@ -63,7 +65,7 @@ describe('space commands', () => {
     expect(await runPlatformCommand(repo, add, NOW)).toMatchObject({ ok: true });
     expect(await runPlatformCommand(repo, add, NOW)).toEqual({ ok: false, error: 'invalid', message: 'That domain is already attached to a space.' });
 
-    await repo.createSpace({ slug: 'other', name: 'Other', isTest: true });
+    await repo.createSpace({ organizationId, slug: 'other', name: 'Other', isTest: true });
     expect(await runPlatformCommand(repo, { op: 'removeDomain', slug: 'other', host: 'fiddle.example.com' }, NOW)).toEqual({
       ok: false,
       error: 'not_found',
@@ -80,7 +82,7 @@ describe('space commands', () => {
     await repo.addSpaceDomain({ host: 'b.example.com', spaceId: space.id, isPrimary: false });
     expect(await runPlatformCommand(repo, { op: 'makePrimary', slug: 'fiddle', host: 'b.example.com' }, NOW)).toMatchObject({ ok: true });
     expect((await repo.spaceDomains(space.id)).filter((d) => d.isPrimary).map((d) => d.host)).toEqual(['b.example.com']);
-    await repo.createSpace({ slug: 'other', name: 'Other', isTest: true });
+    await repo.createSpace({ organizationId, slug: 'other', name: 'Other', isTest: true });
     expect(await runPlatformCommand(repo, { op: 'makePrimary', slug: 'other', host: 'a.example.com' }, NOW)).toEqual({
       ok: false,
       error: 'not_found',
@@ -110,9 +112,7 @@ describe('queries', () => {
     const space = (await repo.spaceBySlug('fiddle'))!;
     await repo.addSpaceDomain({ host: 'fiddle.example.com', spaceId: space.id, isPrimary: true });
     const owner = (await repo.profileByEmail('ana@example.com'))!;
-    expect(await platformSpaces(repo, ORIGIN)).toEqual([
-      { space, address: 'https://fiddle.example.com', owners: ['ana@example.com'] },
-    ]);
+    expect(await platformSpaces(repo, ORIGIN)).toContainEqual({ space, address: 'https://fiddle.example.com', owners: ['ana@example.com'] });
     expect(await platformSpace(repo, ORIGIN, 'fiddle', NOW)).toEqual({
       space,
       address: 'https://fiddle.example.com',

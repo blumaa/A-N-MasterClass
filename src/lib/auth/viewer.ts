@@ -4,7 +4,7 @@ import type { Profile, Role, Space } from '@/lib/data/types';
 import { can, type Capability } from './capabilities';
 import type { ViewAs } from './viewAsMode';
 
-/** Signed in (profile and name always together) or a visitor. Name and photo: same in every space (G30). */
+/** Signed in (profile and name always together) or a visitor. Name and photo: one per organization (G45). */
 export type Viewer = (
   | { space: Space; profile: Profile; role: Role | null; displayName: string; avatarPath: string | null }
   | { space: Space; profile: null; role: null; displayName: null; avatarPath: null }
@@ -25,7 +25,7 @@ export async function resolveViewer(
   const [space, profile] = await Promise.all([repo.spaceBySlug(spaceSlug), profileId ? repo.profile(profileId) : null]);
   if (!space) return null;
   if (!profile) return { space, profile: null, role: null, displayName: null, avatarPath: null };
-  const [member, own] = await Promise.all([repo.member(space.id, profile.id), repo.personProfile(profile.id)]);
+  const [member, own] = await Promise.all([repo.member(space.id, profile.id), repo.personProfile(space.organizationId, profile.id)]);
   // Previewing: a signed-in person with no staff role and no admin power. Data the person holds
   // (grants, profile) still applies; 'unpaid' hides the grants in getRepo.
   const names = { displayName: own?.displayName ?? profile.email, avatarPath: own?.avatarPath ?? null };
@@ -39,12 +39,12 @@ export async function resolveViewer(
   };
 }
 
-/** The same person in another space (G30 global inbox: DM threads of every site). Null for an
- * unknown space. A preview carries over. */
+/** The same person in another space (G30 global inbox: DM threads of every site of the organization).
+ * Null for an unknown space or one of another organization. A preview carries over. */
 export async function viewerInSpace(repo: Repo, viewer: Viewer, spaceId: string): Promise<Viewer | null> {
   if (spaceId === viewer.space.id) return viewer;
-  const space = (await repo.spaces()).find((s) => s.id === spaceId);
-  if (!space) return null;
+  const space = await repo.spaceById(spaceId);
+  if (!space || space.organizationId !== viewer.space.organizationId) return null;
   return resolveViewer(repo, space.slug, viewer.profile?.id ?? null, { viewAs: viewer.viewAs });
 }
 

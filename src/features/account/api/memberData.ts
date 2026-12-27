@@ -1,5 +1,5 @@
-// Member data export and delete (G25). Scope = the viewer's own data in this space. Delete erases
-// this space first; the global account goes when no space is left. Orders stay for the seller's
+// Member data export and delete (G25, G45). Export = the viewer's own data in this space. Delete = the
+// profile in this organization with all its spaces; the login goes when no organization is left. Orders stay for the seller's
 // records without the profile link. DB triggers queue the member's files (storage_trash).
 import type { Viewer } from '@/lib/auth/viewer';
 import type { CommandFailure } from '@/lib/data/commandResult';
@@ -15,11 +15,15 @@ export async function exportMyData(repo: Repo, viewer: Viewer): Promise<MemberSp
   return repo.memberSpaceData(viewer.space.id, viewer.profile.id);
 }
 
-/** Erases the viewer from this space; deletes the global account when it was the last one. */
+/** Erases the viewer from this organization; deletes the login when it was the last one. */
 export async function deleteMyAccount(repo: Repo, viewer: Viewer): Promise<DeleteResult> {
   if (!viewer.profile) return { ok: false, error: 'forbidden' };
-  if (viewer.role === 'owner') return { ok: false, error: 'invalid', message: OWNER_CANNOT_DELETE };
-  const erased = await repo.eraseMemberSpace(viewer.space.id, viewer.profile.id);
+  const { organizationId } = viewer.space;
+  const [owned, spaces] = await Promise.all([repo.ownedSpaces(viewer.profile.id), repo.organizationSpaces(organizationId)]);
+  if (owned.some((o) => o.id === organizationId || spaces.some((s) => s.id === o.id))) {
+    return { ok: false, error: 'invalid', message: OWNER_CANNOT_DELETE };
+  }
+  const erased = await repo.eraseMemberOrganization(organizationId, viewer.profile.id);
   if (erased.lastSpace) await repo.deleteAccount(viewer.profile.id);
   return { ok: true, accountDeleted: erased.lastSpace };
 }

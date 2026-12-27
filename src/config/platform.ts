@@ -20,4 +20,5 @@ export const PLATFORM_NAME = 'Discover Kinbaku';
 
 /** Slug of the hub space: the platform host serves its site (community, profile pages). Mirrored in SQL is_hub_space(). */
 export const HUB_SLUG = 'discover';
-export const isHubSpace = (space: { slug: string }): boolean => space.slug === HUB_SLUG;
+/** An organization is its hub space (G45): front page look, community, one name per person. */
+export const isHubSpace = (space: { id: string; organizationId: string }): boolean => space.id === space.organizationId;

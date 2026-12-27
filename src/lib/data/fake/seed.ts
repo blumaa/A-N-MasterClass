@@ -35,9 +35,9 @@ export function seedDb(now: Date = new Date()): Db {
   const ids = SEED_IDS;
 
   db.spaces.push(
-    { id: ids.alexander, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: ids.natasha, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.alexander, organizationId: ids.hub, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.natasha, organizationId: ids.hub, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.hub, organizationId: ids.hub, slug: HUB_SLUG, name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   db.profiles.push(
     { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
@@ -47,7 +47,7 @@ export function seedDb(now: Date = new Date()): Db {
     // Platform admin owns no space; signs in on the platform host only.
     { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true, isCreator: false },
   );
-  const named = (profileId: string, displayName: string) => ({ profileId, displayName, avatarPath: null, bio: null });
+  const named = (profileId: string, displayName: string) => ({ organizationId: ids.hub, profileId, displayName, avatarPath: null, bio: null });
   db.personProfiles.push(
     named(ids.alexanderOwner, 'Alexander'),
     named(ids.natashaOwner, 'Natasha'),
@@ -55,6 +55,8 @@ export function seedDb(now: Date = new Date()): Db {
     named(ids.student, 'Robin (student)'),
   );
   db.spaceProfiles.push(
+    // Everyone of an organization is on its hub.
+    ...db.personProfiles.map(({ profileId }) => ({ spaceId: ids.hub, profileId })),
     { spaceId: ids.alexander, profileId: ids.alexanderOwner },
     { spaceId: ids.alexander, profileId: ids.assistant },
     { spaceId: ids.alexander, profileId: ids.student },

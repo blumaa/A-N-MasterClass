@@ -12,7 +12,7 @@ beforeEach(async () => {
   await repo.setPlatformRole({ email: 'maker@example.test', role: 'creator', actorId: SEED_IDS.platformAdmin });
 });
 
-const create = { op: 'createOwn', name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Maker' } as const;
+const create = { op: 'createOwn', organizationId: SEED_IDS.hub, name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Maker' } as const;
 
 describe('creator spaces', () => {
   it('creates an own draft space and lists it', async () => {
@@ -36,7 +36,7 @@ describe('creator spaces', () => {
       slug: 'banjo-club',
     });
     expect((await repo.spaceBySlug('banjo-club'))?.status).toBe('live');
-    const other = (await repo.spaces()).find((s) => s.slug !== 'banjo-club')!;
+    const other = (await repo.spaces()).find((s) => s.slug === 'alexander')!;
     expect(await runCreatorCommand(repo, { op: 'setOwnStatus', slug: other.slug, status: 'archived' }, maker)).toEqual({
       ok: false,
       error: 'not_found',

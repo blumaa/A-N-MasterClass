@@ -20,6 +20,6 @@ export async function GET(req: Request, ctx: RouteContext<'/[space]/open-communi
   const hub = platformOrigin(headersOrigin(await headers()), platformHost());
   const next = safeNext(new URL(req.url).searchParams.get('next')) ?? communityIndexHref;
   const person = viewer.profile ? { id: viewer.profile.id, displayName: viewer.displayName } : null;
-  const url = person && (await hubHandoffUrl(getServiceRepo(), hub, person, new Date(), next));
+  const url = person && (await hubHandoffUrl(getServiceRepo(), hub, viewer.space.organizationId, person, new Date(), next));
   redirect(url ?? hub + next);
 }

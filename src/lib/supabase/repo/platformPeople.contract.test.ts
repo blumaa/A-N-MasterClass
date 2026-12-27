@@ -43,7 +43,7 @@ describe.skipIf(!contractEnabled)('platform people repo (Supabase contract)', ()
   });
 
   it('creator makes a draft space and sees it as owned', async () => {
-    const id = await asMaker.createOwnSpace({ slug, name: 'Own', ownerName: 'Maker', actorId: maker });
+    const id = await asMaker.createOwnSpace({ organizationId: fx.spaceId, slug, name: 'Own', ownerName: 'Maker', actorId: maker });
     const owned = await asMaker.ownedSpaces(maker);
     expect(owned.map((s) => [s.id, s.slug, s.status])).toEqual([[id, slug, 'draft']]);
     expect(await asBoss.spaceOwners()).toContainEqual({ spaceId: id, profileId: maker, email: fx.email('maker') });

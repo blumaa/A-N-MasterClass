@@ -6,8 +6,9 @@ import { spaceLinkBySlug, spaceLinks } from './addresses';
 describe('space links', () => {
   it('gives each space its address: primary domain, else none on a vercel.app platform host', async () => {
     const repo = createFakeRepo(emptyDb());
-    const fiddle = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: false });
-    const banjo = await repo.createSpace({ slug: 'banjo', name: 'Banjo', isTest: false });
+    const organizationId = await repo.createOrganization({ slug: 'folk', name: 'Folk' });
+    const fiddle = await repo.createSpace({ organizationId, slug: 'fiddle', name: 'Fiddle', isTest: false });
+    const banjo = await repo.createSpace({ organizationId, slug: 'banjo', name: 'Banjo', isTest: false });
     await repo.addSpaceDomain({ host: 'old-fiddle.vercel.app', spaceId: fiddle.id, isPrimary: false });
     await repo.addSpaceDomain({ host: 'fiddle.vercel.app', spaceId: fiddle.id, isPrimary: true });
 

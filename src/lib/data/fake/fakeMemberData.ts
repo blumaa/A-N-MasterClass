@@ -1,11 +1,12 @@
 // Member data export and per-space erase (G25), fake part. Same scope as member_space_data and
 // erase_member_space in supabase/migrations/20261113000000_member_data.sql and
 // 20261120000000_member_data_coverage.sql, latest bodies in 20261224000000_clubs.sql and 20261224030000_person_profiles.sql. The fake has no video positions, and no podcast feeds, so those keys are always empty.
+import { isHubSpace } from '@/config/platform';
 import type { Repo } from '../repo';
 import type { Db } from './db';
 import { personIn } from './fakePeopleRepo';
 
-type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'deleteAccount'>;
+type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'eraseMemberOrganization' | 'deleteAccount'>;
 
 /** Ids of the space's products, steps, parts, channels and the member's DM threads. */
 function scope(db: Db, spaceId: string, profileId: string) {
@@ -69,7 +70,7 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
       .filter((b) => b.blockerId === profileId && s.products.has(b.communityId))
       .map((b) => ({
         community: productTitle(b.communityId),
-        blocked: db.personProfiles.find((p) => p.profileId === b.blockedId)?.displayName ?? null,
+        blocked: personIn(db, spaceId, b.blockedId)?.displayName ?? null,
       })),
     reports: db.reports
       .filter((r) => r.reporterId === profileId && s.products.has(r.communityId))
@@ -94,7 +95,7 @@ function personLinked(db: Db, spaceId: string, profileId: string, s: Scope) {
 }
 
 export function createFakeMemberData(db: Db): MemberDataRepo {
-  return {
+  const repo: MemberDataRepo = {
     async memberSpaceData(spaceId, profileId) {
       const s = scope(db, spaceId, profileId);
       const mine = <T extends { profileId: string | null }>(rows: T[]) => rows.filter((r) => r.profileId === profileId);
@@ -199,10 +200,26 @@ export function createFakeMemberData(db: Db): MemberDataRepo {
       return { lastSpace: !remaining };
     },
 
+    // SQL erase_member_organization: hub last, its answer says if anything is left.
+    async eraseMemberOrganization(organizationId, profileId) {
+      const spaces = db.spaces.filter((s) => s.organizationId === organizationId);
+      const ids = new Set(spaces.map((s) => s.id));
+      if (db.members.some((m) => ids.has(m.spaceId) && m.profileId === profileId && m.role === 'owner')) {
+        throw new Error('owner cannot leave the organization');
+      }
+      let result = { lastSpace: false };
+      for (const s of spaces.toSorted((a, b) => Number(isHubSpace(a)) - Number(isHubSpace(b)))) {
+        result = await repo.eraseMemberSpace(s.id, profileId);
+      }
+      db.personProfiles = db.personProfiles.filter((p) => !(p.organizationId === organizationId && p.profileId === profileId));
+      return result;
+    },
+
     async deleteAccount(profileId) {
       db.profiles = db.profiles.filter((p) => p.id !== profileId);
       db.personProfiles = db.personProfiles.filter((p) => p.profileId !== profileId);
       db.spaceProfiles = db.spaceProfiles.filter((p) => p.profileId !== profileId);
     },
   };
+  return repo;
 }

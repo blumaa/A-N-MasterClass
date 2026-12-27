@@ -1,4 +1,3 @@
-import { HUB_SLUG } from '@/config/platform';
 import type { Repo } from './repo';
 import type { Space } from './types';
 
@@ -16,18 +15,13 @@ export async function spaceNames(repo: Repo, spaceId: string): Promise<ReadonlyM
   return new Map((await repo.spaceProfiles(spaceId)).map((sp) => [sp.profileId, sp.displayName]));
 }
 
-/** Same, with the Discover name for people who have none in the space (club members, G32). */
-export async function spaceOrHubNames(repo: Repo, spaceId: string): Promise<ReadonlyMap<string, string>> {
-  const hub = await repo.spaceBySlug(HUB_SLUG);
-  const [hubNames, own] = await Promise.all([hub ? spaceNames(repo, hub.id) : [], spaceNames(repo, spaceId)]);
-  return new Map([...hubNames, ...own]);
+/** Same, with everyone else of its organization: club members and buyers known only there (G32, G45). */
+export async function organizationNames(repo: Repo, space: Space): Promise<ReadonlyMap<string, string>> {
+  return spaceNames(repo, space.organizationId);
 }
 
-/** First name shown in Discover, kept once set. Never a whole email address: other members see it. */
-export async function ensureHubName(service: Repo, person: { id: string; displayName: string }): Promise<Space | null> {
-  const hub = await service.spaceBySlug(HUB_SLUG);
-  if (!hub) return null;
+/** Name in the organization, kept once set. Never a whole email address: other members see it. */
+export async function joinOrganization(service: Repo, organizationId: string, person: { id: string; displayName: string }): Promise<void> {
   const displayName = person.displayName.replace(/^(\S+)@\S+$/, '$1');
-  await service.ensureSpaceProfile({ spaceId: hub.id, profileId: person.id, displayName });
-  return hub;
+  await service.ensureSpaceProfile({ spaceId: organizationId, profileId: person.id, displayName });
 }

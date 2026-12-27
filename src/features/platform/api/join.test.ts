@@ -13,7 +13,7 @@ beforeEach(() => {
 
 describe('join Discover Kinbaku (G29)', () => {
   it('new email: account, hub profile and contact', async () => {
-    const result = await joinHub(repo, 'new@example.com');
+    const result = await joinHub(repo, HUB_SLUG, 'new@example.com');
     if (!result.ok) throw new Error('expected ok');
     const profile = await repo.profileByEmail('new@example.com');
     expect(result.profileId).toBe(profile?.id);
@@ -25,12 +25,12 @@ describe('join Discover Kinbaku (G29)', () => {
   it('known email: no new account, sign in instead', async () => {
     await repo.createProfile('known@example.com');
     const before = repo.db.spaceProfiles.length;
-    expect(await joinHub(repo, 'known@example.com')).toEqual({ ok: false, reason: 'exists' });
+    expect(await joinHub(repo, HUB_SLUG, 'known@example.com')).toEqual({ ok: false, reason: 'exists' });
     expect(repo.db.spaceProfiles.length).toBe(before);
   });
 
   it('no hub space: refuses', async () => {
     repo.db.spaces = repo.db.spaces.filter((s) => s.slug !== HUB_SLUG);
-    expect(await joinHub(repo, 'new@example.com')).toEqual({ ok: false, reason: 'closed' });
+    expect(await joinHub(repo, HUB_SLUG, 'new@example.com')).toEqual({ ok: false, reason: 'closed' });
   });
 });

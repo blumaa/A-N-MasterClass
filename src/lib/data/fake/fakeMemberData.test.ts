@@ -124,9 +124,25 @@ describe('eraseMemberSpace', () => {
     expect(db.spaceProfiles.some((p) => p.spaceId === natasha && p.profileId === student)).toBe(true);
   });
 
-  it('reports the last space', async () => {
+  it('leaving every space keeps the person in the organization', async () => {
     await repo.eraseMemberSpace(alexander, student);
-    expect((await repo.eraseMemberSpace(natasha, student)).lastSpace).toBe(true);
+    expect((await repo.eraseMemberSpace(natasha, student)).lastSpace).toBe(false);
+    expect(await repo.personProfile(SEED_IDS.hub, student)).toMatchObject({ displayName: 'Robin (student)' });
+  });
+});
+
+describe('eraseMemberOrganization', () => {
+  it('erases every space and the profile there; another organization keeps its own', async () => {
+    const other = await repo.createOrganization({ slug: 'folk', name: 'Folk' });
+    await repo.ensureSpaceProfile({ spaceId: other, profileId: student, displayName: 'Fiddler' });
+    expect(await repo.eraseMemberOrganization(SEED_IDS.hub, student)).toEqual({ lastSpace: false });
+    expect(await repo.personProfile(SEED_IDS.hub, student)).toBeNull();
+    expect(db.spaceProfiles.filter((p) => p.profileId === student)).toEqual([{ spaceId: other, profileId: student }]);
+    expect(await repo.eraseMemberOrganization(other, student)).toEqual({ lastSpace: true });
+  });
+
+  it('refuses the owner of one of its spaces', async () => {
+    await expect(repo.eraseMemberOrganization(SEED_IDS.hub, SEED_IDS.alexanderOwner)).rejects.toThrow('owner cannot leave the organization');
   });
 });
 
@@ -134,7 +150,7 @@ describe('deleteAccount', () => {
   it('removes the profile', async () => {
     await repo.deleteAccount(student);
     expect(await repo.profile(student)).toBeNull();
-    expect(await repo.personProfile(student)).toBeNull();
+    expect(await repo.personProfile(SEED_IDS.hub, student)).toBeNull();
     expect(await repo.spaceProfiles(alexander)).not.toContainEqual(expect.objectContaining({ profileId: student }));
   });
 });

@@ -46,10 +46,10 @@ describe('clubMembership', () => {
     expect(await repo.clubMembers(clubId)).toEqual([]);
   });
 
-  it('names a first-time person in Discover, never by their whole email', async () => {
+  it('names a first-time person in the organization, never by their whole email', async () => {
     const kim = await repo.createProfile('kim@example.test');
     await run('join', kim.id);
-    expect((await repo.personProfile(kim.id))?.displayName).toBe('kim');
+    expect((await repo.personProfile(SEED_IDS.hub, kim.id))?.displayName).toBe('kim');
   });
 
   it('member picks which emails to get; kept to their own row', async () => {

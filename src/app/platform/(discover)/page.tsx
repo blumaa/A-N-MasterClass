@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Container, Heading, Stack, Text } from '@/components/ui/mds';
 import { ButtonLink } from '@/components/ui/links';
-import { PLATFORM_NAME } from '@/config/platform';
+import { HUB_SLUG, PLATFORM_NAME } from '@/config/platform';
 import { discoverCatalog } from '@/features/platform/api/catalog';
 import { Discover } from '@/features/platform/components/Discover';
 import { sessionProfileId } from '@/lib/auth/session';
@@ -25,9 +25,12 @@ export const metadata: Metadata = {
 
 export default async function DiscoverPage() {
   const profileId = await sessionProfileId();
+  const repo = getRepo();
+  const hub = (await repo.spaceBySlug(HUB_SLUG))!;
   const [who, spaces] = await Promise.all([
     platformAccount(profileId),
-    discoverCatalog(getRepo(), {
+    discoverCatalog(repo, {
+      organizationId: hub.id,
       platformOrigin: headersOrigin(await headers()),
       profileId,
       now: new Date(),

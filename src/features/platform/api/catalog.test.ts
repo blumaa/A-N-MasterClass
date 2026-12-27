@@ -10,6 +10,7 @@ const memberPath = (kind: string, slug: string) => `/${kind}/${slug}`;
 
 let repo: FakeRepo;
 let spaceId: string;
+let organizationId: string;
 
 const product = (id: string, kind: ProductKind, extra: Partial<Product> = {}): Product => ({
   id,
@@ -62,11 +63,12 @@ const grant = (productId: string, profileId: string) =>
     accessGroupId: null,
   });
 
-const catalog = (profileId: string | null = null) => discoverCatalog(repo, { platformOrigin: ORIGIN, profileId, now: NOW, memberPath, imageSrc: (p) => `img/${p}` });
+const catalog = (profileId: string | null = null) => discoverCatalog(repo, { organizationId, platformOrigin: ORIGIN, profileId, now: NOW, memberPath, imageSrc: (p) => `img/${p}` });
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  const space = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: false });
+  organizationId = await repo.createOrganization({ slug: 'folk', name: 'Folk' });
+  const space = await repo.createSpace({ organizationId, slug: 'fiddle', name: 'Fiddle', isTest: false });
   spaceId = space.id;
   await repo.updateSpace(spaceId, { status: 'live' });
   await repo.addSpaceDomain({ host: 'fiddle.vercel.app', spaceId, isPrimary: true });
@@ -74,14 +76,22 @@ beforeEach(async () => {
 
 describe('discover catalog', () => {
   it('lists live spaces with an address only', async () => {
-    const draft = await repo.createSpace({ slug: 'draft', name: 'Draft', isTest: false });
+    const draft = await repo.createSpace({ organizationId, slug: 'draft', name: 'Draft', isTest: false });
     await repo.addSpaceDomain({ host: 'draft.vercel.app', spaceId: draft.id, isPrimary: true });
-    const noAddress = await repo.createSpace({ slug: 'banjo', name: 'Banjo', isTest: false });
+    const noAddress = await repo.createSpace({ organizationId, slug: 'banjo', name: 'Banjo', isTest: false });
     await repo.updateSpace(noAddress.id, { status: 'live' });
 
     expect((await catalog()).map((s) => [s.slug, s.name, s.address, s.siteHref, s.logoSrc])).toEqual([
       ['fiddle', 'Fiddle', 'https://fiddle.vercel.app', 'https://fiddle.vercel.app', null],
     ]);
+  });
+
+  it('never lists a space of another organization', async () => {
+    const other = await repo.createOrganization({ slug: 'yoga', name: 'Yoga' });
+    const space = await repo.createSpace({ organizationId: other, slug: 'flow', name: 'Flow', isTest: false });
+    await repo.updateSpace(space.id, { status: 'live' });
+    await repo.addSpaceDomain({ host: 'flow.vercel.app', spaceId: space.id, isPrimary: true });
+    expect((await catalog()).map((s) => s.slug)).toEqual(['fiddle']);
   });
 
   it('each product buys through its cheapest published offer on the space checkout', async () => {

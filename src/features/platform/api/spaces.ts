@@ -19,7 +19,7 @@ const ownerLink = (repo: Repo, spaceId: string, profileId: string, now: Date) =>
 
 /** New draft space with its owner (existing account reused) and a sign-in link for the owner. */
 async function createSpaceWithOwner(repo: Repo, input: NewSpaceInput, now: Date): Promise<PlatformResult> {
-  const space = await repo.createSpace({ slug: input.slug, name: input.name, isTest: input.isTest });
+  const space = await repo.createSpace({ organizationId: input.organizationId, slug: input.slug, name: input.name, isTest: input.isTest });
   const owner = (await repo.profileByEmail(input.ownerEmail)) ?? (await repo.createProfile(input.ownerEmail));
   await repo.addMember({ spaceId: space.id, profileId: owner.id, role: 'owner' });
   await repo.ensureSpaceProfile({ spaceId: space.id, profileId: owner.id, displayName: input.ownerName });

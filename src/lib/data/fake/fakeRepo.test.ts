@@ -10,8 +10,9 @@ let repo: FakeRepo;
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 'org', organizationId: 'org', slug: 'folk', name: 'Folk', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 's2', organizationId: 'org', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
   );
   repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false, isCreator: false });
 });
@@ -142,21 +143,22 @@ describe('branding', () => {
 });
 
 describe('profiles', () => {
-  const person = { profileId: 'u1', displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
+  const person = { organizationId: 'org', profileId: 'u1', displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
 
   it('a space row takes name, photo and bio from the person: same in every space', async () => {
     await repo.ensureSpaceProfile({ spaceId: 's1', profileId: 'u1', displayName: 'Robin' });
     await repo.ensureSpaceProfile({ spaceId: 's2', profileId: 'u1', displayName: 'Other' });
-    expect(await repo.personProfile('u1')).toEqual({ profileId: 'u1', displayName: 'Robin', avatarPath: null, bio: null });
+    expect(await repo.personProfile('org', 'u1')).toEqual({ organizationId: 'org', profileId: 'u1', displayName: 'Robin', avatarPath: null, bio: null });
     expect(await repo.savePersonProfile(person)).toEqual(person);
-    expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', ...person }]);
-    expect(await repo.spaceProfiles('s2')).toEqual([{ spaceId: 's2', ...person }]);
+    const { organizationId: _, ...shown } = person;
+    expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', ...shown }]);
+    expect(await repo.spaceProfiles('s2')).toEqual([{ spaceId: 's2', ...shown }]);
   });
 
   it('saves a first profile without a space', async () => {
-    expect(await repo.personProfile('u1')).toBeNull();
+    expect(await repo.personProfile('org', 'u1')).toBeNull();
     await repo.savePersonProfile(person);
-    expect(await repo.personProfile('u1')).toEqual(person);
+    expect(await repo.personProfile('org', 'u1')).toEqual(person);
     expect(await repo.spaceProfiles('s1')).toEqual([]);
   });
 
@@ -178,16 +180,16 @@ describe('custom domains', () => {
 
 describe('platform tenancy', () => {
   it('lists all spaces by name', async () => {
-    expect((await repo.spaces()).map((s) => s.slug)).toEqual(['alexander', 'natasha']);
+    expect((await repo.spaces()).map((s) => s.slug)).toEqual(['alexander', 'folk', 'natasha']);
   });
 
   it('creates a draft space and refuses a bad, reserved or duplicate slug', async () => {
-    const s = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: true });
+    const s = await repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Fiddle', isTest: true });
     expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false });
     expect((await repo.spaceBySlug('fiddle'))?.id).toBe(s.id);
-    await expect(repo.createSpace({ slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
-    await expect(repo.createSpace({ slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);
-    await expect(repo.createSpace({ slug: 'platform', name: 'X', isTest: false })).rejects.toThrow(/reserved/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'platform', name: 'X', isTest: false })).rejects.toThrow(/reserved/);
   });
 
   it('updates status and name', async () => {

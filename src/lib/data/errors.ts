@@ -14,6 +14,9 @@ export const ONE_PRIMARY_DOMAIN = 'space already has a primary domain';
 export const ONE_COMMUNITY = 'space already has a community';
 export const ALREADY_MEMBER = 'already a member';
 export const SELF_ROLE = 'you cannot change your own role';
+// Organizations (G45). Raised by trigger spaces_organization.
+export const SPACE_NEEDS_ORGANIZATION = 'a space needs an organization';
+export const ORGANIZATION_STAYS = 'an organization stays an organization';
 
 // Report texts, shared by the fake repo and constraintMessages (moderation).
 export const ALREADY_REPORTED = 'already reported';

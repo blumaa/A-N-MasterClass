@@ -2147,6 +2147,7 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string
+          organization_id: string
           profile_id: string
         }
         Insert: {
@@ -2154,6 +2155,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name: string
+          organization_id: string
           profile_id: string
         }
         Update: {
@@ -2161,13 +2163,21 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string
+          organization_id?: string
           profile_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "person_profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "person_profiles_profile_id_fkey"
             columns: ["profile_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -3232,6 +3242,7 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          organization_id: string
           profile_id: string
           space_id: string
         }
@@ -3240,6 +3251,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          organization_id?: string
           profile_id: string
           space_id: string
         }
@@ -3248,16 +3260,17 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          organization_id?: string
           profile_id?: string
           space_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "space_profiles_person_fkey"
-            columns: ["profile_id"]
+            columns: ["organization_id", "profile_id"]
             isOneToOne: false
             referencedRelation: "person_profiles"
-            referencedColumns: ["profile_id"]
+            referencedColumns: ["organization_id", "profile_id"]
           },
           {
             foreignKeyName: "space_profiles_profile_id_fkey"
@@ -3283,6 +3296,7 @@ export type Database = {
           library_on: boolean
           locale: string
           name: string
+          organization_id: string
           slug: string
           status: string
         }
@@ -3293,6 +3307,7 @@ export type Database = {
           library_on?: boolean
           locale?: string
           name: string
+          organization_id: string
           slug: string
           status?: string
         }
@@ -3303,10 +3318,19 @@ export type Database = {
           library_on?: boolean
           locale?: string
           name?: string
+          organization_id?: string
           slug?: string
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "spaces_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       step_progress: {
         Row: {
@@ -3906,12 +3930,29 @@ export type Database = {
         Args: { target_id: string; target_table: string }
         Returns: string
       }
+      create_organization: {
+        Args: {
+          first_space?: string
+          organization_name: string
+          organization_slug: string
+        }
+        Returns: string
+      }
       create_own_space: {
-        Args: { owner_name: string; space_name: string; space_slug: string }
+        Args: {
+          owner_name: string
+          space_name: string
+          space_slug: string
+          target_organization: string
+        }
         Returns: string
       }
       default_group: { Args: { target_community: string }; Returns: string }
       drop_ended_club_members: { Args: never; Returns: number }
+      erase_member_organization: {
+        Args: { target_organization: string; target_profile: string }
+        Returns: Json
+      }
       erase_member_space: {
         Args: { target_profile: string; target_space: string }
         Returns: Json

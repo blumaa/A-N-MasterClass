@@ -1,8 +1,8 @@
 // Who may read and moderate a community (G13, G15), and which of its channels.
 // Mirrored in SQL by can_read_community() / can_read_channel() / can_moderate_channel().
 // Members of a published community: anyone holding an active grant in its space (default group),
-// plus the groups of their community grants (null = default). Hub community: every signed-in
-// person; owners of any space moderate it (G29, SQL is_hub_moderator_of). Owner/admin reach every community; assistant/support only the
+// plus the groups of their community grants (null = default). Hub community: everyone in
+// the organization; owners of any space of the organization moderate it (G29, SQL is_hub_moderator_of). Owner/admin reach every community; assistant/support only the
 // ones they are ticked for (space_member_communities). Staff read every channel.
 // Hub space groups (G31, SQL member_groups_of / can_moderate_channel_of): buyers and staff of a space hold
 // its group; its channels are moderated by that space's community.moderate staff, not by other hub moderators.
@@ -61,6 +61,7 @@ export async function communityAccess(
     };
   }
   if (community.status !== 'published') return NONE;
+  const { organizationId } = viewer.space;
   const hub = isHubSpace(viewer.space);
   const [grants, groups, owned] = await Promise.all([
     repo.grants(community.spaceId, viewer.profile.id, now),
@@ -79,7 +80,7 @@ export async function communityAccess(
   ].filter((id): id is string => id !== undefined && id !== null);
   if (groupIds.length === 0) return NONE;
   const held = groups.filter((g) => groupIds.includes(g.id));
-  const hubModerator = owned.length > 0;
+  const hubModerator = owned.some((s) => s.organizationId === organizationId);
   return {
     ...NONE,
     read: true,

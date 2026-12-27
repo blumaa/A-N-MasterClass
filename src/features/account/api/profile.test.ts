@@ -28,6 +28,7 @@ const AVATAR = `${alexander}/avatars/${student}/a-me.png`;
 describe('myProfile', () => {
   it('is the viewer profile', async () => {
     expect(await myProfile(repo, await as(student))).toEqual({
+      organizationId: SEED_IDS.hub,
       profileId: student,
       displayName: 'Robin (student)',
       avatarPath: null,

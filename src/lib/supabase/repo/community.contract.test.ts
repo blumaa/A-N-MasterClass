@@ -2,7 +2,6 @@
 // SQL suites). Everything lives in one is_test space + auth users that afterAll deletes.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_SLUG } from '@/config/platform';
 import { ConstraintError } from '@/lib/data/errors';
 import type { NewChannel } from '@/lib/data/repo';
 import { DEFAULT_COMMUNITY_SETTINGS } from '@/lib/data/types';
@@ -88,14 +87,14 @@ describe.skipIf(!contractEnabled)('community repo (Supabase contract)', () => {
       await expect(repo.createAccessGroup({ communityId, title: 'D', isDefault: true })).rejects.toBeInstanceOf(ConstraintError);
     });
 
-    it('space groups (G31): hub only, one per space, never the default', async () => {
-      const hubSpace = (await core.spaceBySlug(HUB_SLUG))!;
-      const hub = (await core.products(hubSpace.id)).find((p) => p.kind === 'community')!;
-      const g = await repo.createAccessGroup({ communityId: hub.id, title: 'Contract', spaceId });
-      expect(g).toMatchObject({ communityId: hub.id, spaceId, isDefault: false });
+    it('space groups (G31, G45): own organization only, one per space, never the default', async () => {
+      const inside = await fx.newSpace('inside', spaceId);
+      const outside = await fx.newSpace('outside');
+      const g = await repo.createAccessGroup({ communityId, title: 'Contract', spaceId: inside });
+      expect(g).toMatchObject({ communityId, spaceId: inside, isDefault: false });
       expect((await repo.createAccessGroup({ communityId, title: 'Plain' })).spaceId).toBeNull();
-      await expect(repo.createAccessGroup({ communityId: hub.id, title: 'Again', spaceId })).rejects.toBeInstanceOf(ConstraintError);
-      await expect(repo.createAccessGroup({ communityId, title: 'X', spaceId })).rejects.toBeInstanceOf(ConstraintError);
+      await expect(repo.createAccessGroup({ communityId, title: 'Again', spaceId: inside })).rejects.toBeInstanceOf(ConstraintError);
+      await expect(repo.createAccessGroup({ communityId, title: 'X', spaceId: outside })).rejects.toBeInstanceOf(ConstraintError);
     });
 
     it('updates title and feature toggles; empty patch returns the row', async () => {

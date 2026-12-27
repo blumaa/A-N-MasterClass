@@ -1,4 +1,4 @@
-// Catalog of what spaces offer (G35, G36): published programs and coaching with a published offer, and
+// Catalog of what the spaces of one organization offer (G35, G36): published programs and coaching with a published offer, and
 // published clubs (sold when in a published offer, else free to join, G44). Community is not sold (G29). Cards lead to the item's own page;
 // that page has the one Buy / Join button (buyHref: checkout of the cheapest offer). Signed in, every link
 // to another space goes through the hand-off so the person stays signed in there (sessions are per domain).
@@ -39,7 +39,7 @@ export type ProductContext = {
   /** Public URL of a `site` bucket image (cover, logo). */
   imageSrc: (path: string) => string;
 };
-export type CatalogContext = ProductContext & { platformOrigin: string };
+export type CatalogContext = ProductContext & { organizationId: string; platformOrigin: string };
 
 const isCatalogKind = (kind: string): kind is CatalogKind => (CATALOG_KINDS as readonly string[]).includes(kind);
 
@@ -98,7 +98,7 @@ export async function availableIn(repo: Repo, spaces: readonly Space[], ctx: Pro
 }
 
 export async function discoverCatalog(repo: Repo, ctx: CatalogContext): Promise<CatalogSpace[]> {
-  const live = (await repo.spaces()).filter((s) => s.status === 'live');
+  const live = (await repo.organizationSpaces(ctx.organizationId)).filter((s) => s.status === 'live');
   const links = (await spaceLinks(repo, ctx.platformOrigin, live)).flatMap((l) => (l.address ? [{ space: l.space, address: l.address }] : []));
   return Promise.all(
     links.map(async ({ space, address }) => {

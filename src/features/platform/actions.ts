@@ -4,6 +4,7 @@
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { HUB_SLUG } from '@/config/platform';
 import { claimAccount } from '@/lib/auth/claimAccount';
 import { currentPlatformUser } from '@/lib/auth/currentViewer';
 import { sessionsEnabled, startSession } from '@/lib/auth/session';
@@ -90,7 +91,7 @@ export async function joinAction(_prev: PlatformFormState, form: FormData): Prom
   if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
   const email = parseJoinEmail(form);
   if (!email) return { message: 'Enter your email.' };
-  const result = await joinHub(getServiceRepo(), email);
+  const result = await joinHub(getServiceRepo(), HUB_SLUG, email);
   if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
   await startSession(result.profileId);
   const next = safeNext(form.get('next'));

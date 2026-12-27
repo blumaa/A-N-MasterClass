@@ -115,7 +115,7 @@ export function createFakeCommunityRepo(db: Db, id: (prefix: string) => string):
       const space = db.spaces.find((s) => s.id === community.spaceId);
       const inSpace = new Set(db.products.filter((p) => p.spaceId === community.spaceId).map((p) => p.id));
       const holders = space && isHubSpace(space)
-        ? db.profiles.map((p) => p.id)
+        ? db.personProfiles.filter((p) => p.organizationId === space.id).map((p) => p.profileId)
         : db.grants.filter((g) => inSpace.has(g.productId) && grantIsActive(g, now)).map((g) => g.profileId);
       const members = holders.filter((id) => !staffIds.has(id)).map((profileId) => ({ profileId, role: null }));
       return [...staff, ...new Map(members.map((m) => [m.profileId, m])).values()];

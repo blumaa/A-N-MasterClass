@@ -20,6 +20,9 @@ import {
 export type CoreRepo = Pick<
   Repo,
   | 'spaceBySlug'
+  | 'spaceById'
+  | 'organizationSpaces'
+  | 'moveSpace'
   | 'spaceSlugByHost'
   | 'profile'
   | 'profilesByIds'
@@ -71,6 +74,19 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       const row = unwrapMaybe(await (await db()).from('spaces').select('*').eq('slug', slug).maybeSingle());
       return row && toSpace(row);
     },
+    async spaceById(id) {
+      const row = unwrapMaybe(await (await db()).from('spaces').select('*').eq('id', id).maybeSingle());
+      return row && toSpace(row);
+    },
+    async organizationSpaces(organizationId) {
+      const rows = unwrap(
+        await (await db()).from('spaces').select('*').eq('organization_id', organizationId).neq('id', organizationId).order('name'),
+      );
+      return rows.map(toSpace);
+    },
+    async moveSpace(spaceId, organizationId) {
+      check(await (await db()).from('spaces').update({ organization_id: organizationId }).eq('id', spaceId));
+    },
     async spaceSlugByHost(host) {
       const row = unwrapMaybe(
         await (await db())
@@ -111,9 +127,9 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
           .eq('space_id', spaceId),
       ).map(toSpaceProfile);
     },
-    async personProfile(profileId) {
+    async personProfile(organizationId, profileId) {
       const row = unwrapMaybe(
-        await (await db()).from('person_profiles').select('*').eq('profile_id', profileId).maybeSingle(),
+        await (await db()).from('person_profiles').select('*').eq('organization_id', organizationId).eq('profile_id', profileId).maybeSingle(),
       );
       return row && toPersonProfile(row);
     },
@@ -136,13 +152,14 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
     },
     async ensureSpaceProfile(row) {
       const client = await db();
+      const space = unwrap(await client.from('spaces').select('organization_id').eq('id', row.spaceId).single());
       // Person first: space_profiles needs them.
       check(
         await client
           .from('person_profiles')
           .upsert(
-            { profile_id: row.profileId, display_name: row.displayName },
-            { onConflict: 'profile_id', ignoreDuplicates: true },
+            { organization_id: space.organization_id, profile_id: row.profileId, display_name: row.displayName },
+            { onConflict: 'organization_id,profile_id', ignoreDuplicates: true },
           ),
       );
       check(
@@ -159,8 +176,14 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
         await (await db())
           .from('person_profiles')
           .upsert(
-            { profile_id: row.profileId, display_name: row.displayName, avatar_path: row.avatarPath, bio: row.bio },
-            { onConflict: 'profile_id' },
+            {
+              organization_id: row.organizationId,
+              profile_id: row.profileId,
+              display_name: row.displayName,
+              avatar_path: row.avatarPath,
+              bio: row.bio,
+            },
+            { onConflict: 'organization_id,profile_id' },
           )
           .select('*')
           .single(),
@@ -176,7 +199,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       const row = unwrap(
         await (await db())
           .from('spaces')
-          .insert({ slug: input.slug, name: input.name, is_test: input.isTest })
+          .insert({ organization_id: input.organizationId, slug: input.slug, name: input.name, is_test: input.isTest })
           .select('*')
           .single(),
       );

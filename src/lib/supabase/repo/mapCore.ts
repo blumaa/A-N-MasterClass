@@ -17,6 +17,7 @@ import { toDate, toDateOrNull, type Row } from './context';
 
 export const toSpace = (r: Row<'spaces'>): Space => ({
   id: r.id,
+  organizationId: r.organization_id,
   slug: r.slug,
   name: r.name,
   status: r.status as Space['status'],
@@ -39,6 +40,7 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
 });
 
 export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({
+  organizationId: r.organization_id,
   profileId: r.profile_id,
   displayName: r.display_name,
   avatarPath: r.avatar_path,

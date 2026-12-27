@@ -7,13 +7,13 @@ const form = (entries: Record<string, string>) => {
   return f;
 };
 
-const NEW_SPACE = { op: 'create', name: 'Old-Time Fiddle', ownerEmail: ' Ana@Example.com ', ownerName: 'Ana', isTest: 'true' };
+const NEW_SPACE = { op: 'create', organizationId: 'org', name: 'Old-Time Fiddle', ownerEmail: ' Ana@Example.com ', ownerName: 'Ana', isTest: 'true' };
 
 describe('parsePlatformCommand', () => {
   it('reads a new space, deriving the slug from the name and normalizing the email', () => {
     expect(parsePlatformCommand(form(NEW_SPACE))).toEqual({
       ok: true,
-      command: { op: 'create', name: 'Old-Time Fiddle', slug: 'old-time-fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true },
+      command: { op: 'create', organizationId: 'org', name: 'Old-Time Fiddle', slug: 'old-time-fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true },
     });
   });
 
@@ -117,9 +117,9 @@ describe('parsePlatformCommand', () => {
   });
 
   it('reads a creator space and its status', () => {
-    expect(parsePlatformCommand(form({ op: 'createOwn', name: 'Banjo Club', slug: '', ownerName: 'Bo' }))).toEqual({
+    expect(parsePlatformCommand(form({ op: 'createOwn', organizationId: 'org', name: 'Banjo Club', slug: '', ownerName: 'Bo' }))).toEqual({
       ok: true,
-      command: { op: 'createOwn', name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Bo' },
+      command: { op: 'createOwn', organizationId: 'org', name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Bo' },
     });
     expect(parsePlatformCommand(form({ op: 'setOwnStatus', slug: 'banjo-club', status: 'live' }))).toEqual({
       ok: true,

@@ -1,6 +1,7 @@
 // Club meetings on the club's own space (G32): hub meetups of the club's Discover group, seen by who
 // holds that group (joined members, staff of the space). The viewer stands on the space, the rules are
 // the hub community's, narrowed to this one group.
+import { isHubSpace } from '@/config/platform';
 import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import { occurrenceKey } from '@/lib/calendar/recurrence';
 import { localDate, monthGrid, monthParam, monthWindow, type CalendarMonth } from '@/lib/calendar/month';
@@ -16,7 +17,7 @@ export type ClubScope = { viewer: Viewer; community: Product; access: CommunityA
 /** Null when the viewer does not hold the club's group. */
 export async function clubScope(repo: Repo, viewer: Viewer, clubId: string, now: Date): Promise<ClubScope | null> {
   if (!viewer.profile) return null;
-  const community = await hubCommunity(repo);
+  const community = await hubCommunity(repo, viewer.space.organizationId);
   if (!community) return null;
   const [there, groups] = await Promise.all([viewerInSpace(repo, viewer, community.spaceId), repo.accessGroups(community.id)]);
   const group = groups.find((g) => g.clubId === clubId);
@@ -49,10 +50,10 @@ export async function clubDates(
 
 export type ClubsMeetings = { series: MeetupSeries; /** access group id -> club id */ clubOf: ReadonlyMap<string, string> };
 
-/** Meetings of several clubs of any space at once (Home, G35). Null when none is in reach. */
+/** Meetings of several clubs of one organization at once (Home, G35). Null when none is in reach. */
 export async function clubsMeetings(repo: Repo, viewer: Viewer, clubIds: readonly string[], now: Date): Promise<ClubsMeetings | null> {
   if (!viewer.profile || clubIds.length === 0) return null;
-  const community = await hubCommunity(repo);
+  const community = await hubCommunity(repo, viewer.space.organizationId);
   if (!community) return null;
   const [there, groups] = await Promise.all([viewerInSpace(repo, viewer, community.spaceId), repo.accessGroups(community.id)]);
   if (!there) return null;
@@ -64,9 +65,15 @@ export async function clubsMeetings(repo: Repo, viewer: Viewer, clubIds: readonl
 
 export type ClubMeetingDate = { clubId: string; meetupId: string; occurrence: number; key: string; title: string; startsAt: Date; timeZone: string };
 
-/** Meeting dates of every club starting in [from, to), soonest first. No viewer: service repo, for reminders. */
+/** Meeting dates of every club of every organization starting in [from, to), soonest first. No viewer: service repo, for reminders. */
 export async function clubMeetingDates(service: Repo, from: Date, to: Date): Promise<ClubMeetingDate[]> {
-  const community = await hubCommunity(service);
+  const hubs = (await service.spaces()).filter(isHubSpace);
+  const dates = await Promise.all(hubs.map((hub) => organizationDates(service, hub.id, from, to)));
+  return dates.flat().toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
+
+async function organizationDates(service: Repo, organizationId: string, from: Date, to: Date): Promise<ClubMeetingDate[]> {
+  const community = await hubCommunity(service, organizationId);
   if (!community) return [];
   const [meetups, groups] = await Promise.all([service.meetups(community.id), service.accessGroups(community.id)]);
   const clubOf = new Map(groups.flatMap((g) => (g.clubId ? [[g.id, g.clubId] as const] : [])));
