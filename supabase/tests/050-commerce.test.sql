@@ -2,6 +2,7 @@
 -- fulfilment, refund revokes, single-use claim links, service-role-only RPCs.
 begin;
 select plan(28);
+select tests.one_organization();
 
 do $$
 declare

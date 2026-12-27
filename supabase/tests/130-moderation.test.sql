@@ -1,6 +1,7 @@
 -- Launch 6 item 3: channel moderators (scoped to their channels) and the reports queue.
 begin;
 select plan(23);
+select tests.one_organization();
 
 do $$
 declare

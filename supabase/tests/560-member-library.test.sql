@@ -1,6 +1,7 @@
 -- Member library (G39): off by default, marked resources only, people of the space only.
 begin;
 select plan(12);
+select tests.one_organization();
 
 do $$
 declare

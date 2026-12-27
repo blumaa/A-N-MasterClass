@@ -2,6 +2,7 @@
 -- private channels, DMs (start, send, settings, blocks).
 begin;
 select plan(24);
+select tests.one_organization();
 
 do $$
 declare

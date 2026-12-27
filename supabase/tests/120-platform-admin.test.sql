@@ -1,6 +1,7 @@
 -- Platform admin sets up a space for an owner (G1): space, staff row, owner's space profile.
 begin;
 select plan(4);
+select tests.one_organization();
 
 do $$
 begin

@@ -3,6 +3,7 @@
 -- Its channels: that space's staff moderate; owners of other spaces do not.
 begin;
 select plan(11);
+select tests.one_organization();
 
 do $$
 declare hub uuid := (select p.id from public.products p join public.spaces s on s.id = p.space_id
@@ -12,6 +13,7 @@ begin
   perform tests.create_supabase_user('sg-none', 'sg-none@sqltest.dev');
   perform tests.create_supabase_user('sg-staff', 'sg-staff@sqltest.dev');
   perform tests.create_supabase_user('sg-other', 'sg-other@sqltest.dev');
+  insert into public.person_profiles (profile_id, display_name) select tests.get_supabase_uid(n), n from unnest(array['sg-buyer', 'sg-none', 'sg-staff', 'sg-other']) n;
   insert into public.spaces (id, slug, name) values
     ('48048048-4804-4804-8804-480480480480', 'sg-space', 'SG'),
     ('48048048-4804-4804-8804-480480480489', 'sg-other', 'SG Other');

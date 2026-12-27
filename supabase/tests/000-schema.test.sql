@@ -1,6 +1,7 @@
 -- Every table exists and has RLS. Pairs existence (positive) with RLS (negative).
 begin;
 select plan(42);
+select tests.one_organization();
 
 select has_table('public', t, t || ' exists')
 from unnest(array[

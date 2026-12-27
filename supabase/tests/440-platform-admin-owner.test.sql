@@ -2,6 +2,7 @@
 -- Others gain nothing; the admin is not added to space_members.
 begin;
 select plan(7);
+select tests.one_organization();
 
 do $$
 begin

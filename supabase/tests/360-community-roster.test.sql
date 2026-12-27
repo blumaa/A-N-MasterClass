@@ -3,6 +3,7 @@
 -- Space participants see their space's staff list (DM the owner, notify moderators).
 begin;
 select plan(8);
+select tests.one_organization();
 
 do $$
 declare

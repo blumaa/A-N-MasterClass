@@ -1,6 +1,7 @@
 -- Certificate share links: member turns a random token on or off; anyone reads the minimum through shared_certificate.
 begin;
 select plan(16);
+select tests.one_organization();
 
 do $$
 declare

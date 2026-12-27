@@ -2,6 +2,7 @@
 -- constraints, buyer/staff-only reads, no browser writes, idempotent payment recording.
 begin;
 select plan(26);
+select tests.one_organization();
 
 do $$
 declare

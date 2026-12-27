@@ -2,6 +2,7 @@
 -- space's group, then deletes the old community product.
 begin;
 select plan(14);
+select tests.one_organization();
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id

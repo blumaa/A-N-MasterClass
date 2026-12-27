@@ -1,6 +1,7 @@
 -- can_read_step: grant, publish state, module lock (G7), drip (G8), staff preview.
 begin;
 select plan(13);
+select tests.one_organization();
 
 do $$
 declare

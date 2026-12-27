@@ -2,6 +2,7 @@
 -- Only their own group: not the hub's groups, not another space's group. Channel order is per group.
 begin;
 select plan(11);
+select tests.one_organization();
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id

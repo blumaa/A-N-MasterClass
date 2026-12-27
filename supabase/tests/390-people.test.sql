@@ -2,6 +2,7 @@
 -- customers.manage; an existing space profile keeps its name; unknown email = null.
 begin;
 select plan(5);
+select tests.one_organization();
 
 do $$
 declare

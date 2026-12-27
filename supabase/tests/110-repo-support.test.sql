@@ -1,6 +1,7 @@
 -- Repo support: programs row trigger, move_row (swap, edges, scope, RLS).
 begin;
 select plan(9);
+select tests.one_organization();
 
 do $$
 declare

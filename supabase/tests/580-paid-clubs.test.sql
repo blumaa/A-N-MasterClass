@@ -1,6 +1,7 @@
 -- Paid clubs (G44): sold club joins through a grant only, and the membership counts while the grant does.
 begin;
 select plan(32);
+select tests.one_organization();
 
 create temp table c as select
   '58000000-0000-4000-8000-000000000001'::uuid as sp,

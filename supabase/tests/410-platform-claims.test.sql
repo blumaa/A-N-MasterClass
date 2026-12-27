@@ -2,6 +2,7 @@
 -- Only consume_platform_claim_token uses them; a space link never works there, and the reverse.
 begin;
 select plan(5);
+select tests.one_organization();
 
 do $$
 begin

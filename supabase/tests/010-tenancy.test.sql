@@ -1,6 +1,7 @@
 -- Staff roles, capability matrix, cross-space isolation (G2, G15).
 begin;
 select plan(14);
+select tests.one_organization();
 
 do $$
 declare

@@ -2,6 +2,7 @@
 -- account (never owner); non-owners cannot demote the owner; removing staff drops their ticks.
 begin;
 select plan(11);
+select tests.one_organization();
 
 do $$
 declare

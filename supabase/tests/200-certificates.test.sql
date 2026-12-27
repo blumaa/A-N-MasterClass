@@ -1,6 +1,7 @@
 -- Certificates (Launch 6 item 11): per-program toggle, issued at 100% of published steps.
 begin;
 select plan(12);
+select tests.one_organization();
 
 do $$
 declare

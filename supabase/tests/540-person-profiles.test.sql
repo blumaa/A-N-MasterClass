@@ -1,6 +1,7 @@
--- One profile per person (G30 step 4): one name everywhere; a space row only says who belongs there.
+-- One profile per person per organization (G45): one name in all its spaces; a space row only says who belongs there.
 begin;
 select plan(20);
+select tests.one_organization();
 
 do $$
 declare
@@ -31,10 +32,10 @@ select throws_ok($$ insert into public.space_profiles (space_id, profile_id)
 -- Read: follows the space rows the caller can read.
 select tests.authenticate_as('pp-a');
 select set_eq($$ select display_name from public.person_profiles where display_name in ('Both', 'Only A', 'Only B') $$,
-  array['Both', 'Only A'], 'names of the own space only');
+  array['Both', 'Only A', 'Only B'], 'names of the organization');
 select tests.authenticate_as('pp-b');
 select set_eq($$ select display_name from public.person_profiles where display_name in ('Both', 'Only A', 'Only B') $$,
-  array['Both', 'Only B'], 'same person has the same name in the other space');
+  array['Both', 'Only A', 'Only B'], 'same from the other space');
 select tests.authenticate_as('pp-new');
 select is_empty($$ select 1 from public.person_profiles where display_name in ('Both', 'Only A', 'Only B') $$, 'outsider reads no names');
 
@@ -43,8 +44,8 @@ select throws_ok($$ insert into public.person_profiles (profile_id, display_name
   '42501', null, 'no profile for someone else');
 select lives_ok($$ insert into public.person_profiles (profile_id, display_name) select new_id, 'New' from ids $$, 'own profile created');
 select is((select display_name from public.person_profiles, ids where profile_id = new_id), 'New', 'own profile readable without a space');
-select lives_ok($$ insert into public.space_profiles (space_id, profile_id)
-  select s.id, new_id from ids, public.spaces s where s.slug = 'discover' $$, 'free member joins Discover');
+select ok(exists (select 1 from public.space_profiles sp join public.spaces s on s.id = sp.space_id, ids
+  where s.slug = 'discover' and sp.profile_id = new_id), 'a profile puts them in Discover');
 select throws_ok($$ insert into public.space_profiles (space_id, profile_id)
   select '54000000-0000-4000-8000-00000000000a', new_id from ids $$, '42501', null, 'nobody adds themselves to a closed space');
 update public.person_profiles set display_name = 'Hacked' from ids where profile_id = both_id;

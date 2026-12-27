@@ -1,6 +1,7 @@
 -- Product covers: path must be one object directly in the space's site folder.
 begin;
 select plan(4);
+select tests.one_organization();
 
 insert into public.spaces (id, slug, name, status)
   values ('24000000-0000-4000-8000-000000000001', 'cover-space', 'Cover space', 'live');

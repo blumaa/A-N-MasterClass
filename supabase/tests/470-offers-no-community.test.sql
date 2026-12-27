@@ -1,6 +1,7 @@
 -- G29: communities come free with any purchase in the space, so offers never carry one.
 begin;
 select plan(3);
+select tests.one_organization();
 
 insert into public.spaces (id, slug, name) values ('47047047-4704-4704-8704-470470470470', 'onc-space', 'ONC');
 insert into public.products (id, space_id, kind, slug, title, status) values

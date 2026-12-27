@@ -1,6 +1,7 @@
 -- Club emails: own choices only, staff write messages, reminders are claimed once, export and erase.
 begin;
 select plan(17);
+select tests.one_organization();
 
 do $$
 declare

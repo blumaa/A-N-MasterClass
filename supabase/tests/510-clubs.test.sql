@@ -1,6 +1,7 @@
 -- G32 step 1: clubs. Product kind 'club' owned by a space; free join; own group + channel in the hub.
 begin;
 select plan(28);
+select tests.one_organization();
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id

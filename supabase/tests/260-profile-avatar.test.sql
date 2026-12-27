@@ -2,6 +2,7 @@
 -- The photo folder may be in any space: one profile per person (G30 step 4).
 begin;
 select plan(6);
+select tests.one_organization();
 
 insert into public.spaces (id, slug, name, status)
   values ('26000000-0000-4000-8000-000000000001', 'avatar-space', 'Avatar space', 'live');

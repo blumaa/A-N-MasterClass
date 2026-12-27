@@ -2,6 +2,7 @@
 -- links kept in their space, order extras, fulfil_order grants the bump offer too.
 begin;
 select plan(20);
+select tests.one_organization();
 
 do $$
 declare

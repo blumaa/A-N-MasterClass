@@ -1,6 +1,7 @@
 -- Quizzes (Launch 6 item 11): answer keys hidden from members, server grading, quiz_passed unlock.
 begin;
 select plan(26);
+select tests.one_organization();
 
 do $$
 declare

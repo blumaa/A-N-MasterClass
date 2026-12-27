@@ -3,6 +3,7 @@
 -- admins make a draft space they own.
 begin;
 select plan(13);
+select tests.one_organization();
 
 do $$
 begin
@@ -18,7 +19,7 @@ grant select on ids to authenticated;
 select tests.authenticate_as('pa-other');
 select throws_ok($$ select public.set_platform_role('pa-other@sqltest.dev', 'admin') $$,
   '42501', null, 'not an admin: cannot set roles');
-select throws_ok($$ select public.create_own_space('pa-nope', 'Nope', 'Other') $$,
+select throws_ok($$ select public.create_own_space((select id from public.spaces where slug = 'discover'), 'pa-nope', 'Nope', 'Other') $$,
   '42501', null, 'not a creator: cannot create a space');
 
 select tests.authenticate_as('pa-admin');
@@ -32,11 +33,11 @@ select throws_ok($$ select public.set_platform_role('pa-admin@sqltest.dev', null
 
 select tests.authenticate_as('pa-other');
 select ok(public.is_creator() and not public.is_platform_admin(), 'creator only');
-select lives_ok($$ select public.create_own_space('pa-mine', 'Mine', 'Other') $$, 'creator creates a space');
+select lives_ok($$ select public.create_own_space((select id from public.spaces where slug = 'discover'), 'pa-mine', 'Mine', 'Other') $$, 'creator creates a space');
 select is((select role from public.space_members m join public.spaces s on s.id = m.space_id
             where s.slug = 'pa-mine' and m.profile_id = auth.uid()), 'owner', 'creator owns it');
 select is((select status from public.spaces where slug = 'pa-mine'), 'draft', 'starts as draft');
-select is((select pp.display_name from public.space_profiles p join public.person_profiles pp using (profile_id) join public.spaces s on s.id = p.space_id
+select is((select pp.display_name from public.space_profiles p join public.person_profiles pp using (organization_id, profile_id) join public.spaces s on s.id = p.space_id
             where s.slug = 'pa-mine'), 'Other', 'owner name set');
 
 select tests.authenticate_as('pa-admin');

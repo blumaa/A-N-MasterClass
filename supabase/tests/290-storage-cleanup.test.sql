@@ -3,6 +3,7 @@
 -- take skips paths in use again, Vault secrets leave with payment credentials. Service role only.
 begin;
 select plan(30);
+select tests.one_organization();
 
 -- Start from an empty queue: other suites and contract tests leave rows on the shared project.
 delete from public.storage_trash;

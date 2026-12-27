@@ -3,6 +3,7 @@
 -- Reads scoped to own rows: on ksb everyone also sees real posts of the open Discover channels.
 begin;
 select plan(26);
+select tests.one_organization();
 
 do $$
 declare

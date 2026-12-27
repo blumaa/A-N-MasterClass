@@ -2,6 +2,7 @@
 -- Same rule as the caller-bound version (one body, *_of(…, who)). Readers of the channel only.
 begin;
 select plan(7);
+select tests.one_organization();
 
 do $$
 declare

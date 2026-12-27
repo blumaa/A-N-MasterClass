@@ -2,12 +2,14 @@
 -- and owners in other spaces' communities do not. Super admins act as owner everywhere already.
 begin;
 select plan(10);
+select tests.one_organization();
 
 do $$
 begin
   perform tests.create_supabase_user('hm-owner', 'hm-owner@sqltest.dev');
   perform tests.create_supabase_user('hm-admin', 'hm-admin@sqltest.dev');
   perform tests.create_supabase_user('hm-member', 'hm-member@sqltest.dev');
+  insert into public.person_profiles (profile_id, display_name) select tests.get_supabase_uid(n), n from unnest(array['hm-owner', 'hm-admin', 'hm-member']) n;
   insert into public.spaces (id, slug, name) values ('46046046-4604-4604-8604-460460460460', 'hm-space', 'HM');
   insert into public.space_members (space_id, profile_id, role) values
     ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-owner'), 'owner'),

@@ -1,12 +1,15 @@
 -- Community membership (G29): any active grant in a space joins its community; the hub
--- community ('discover') is open to every signed-in person; one community per space.
+-- community ('discover') is open to everyone with a profile there; one community per space.
 begin;
-select plan(11);
+select plan(12);
+select tests.one_organization();
 
 do $$
 begin
   perform tests.create_supabase_user('oc-buyer', 'oc-buyer@sqltest.dev');
   perform tests.create_supabase_user('oc-none', 'oc-none@sqltest.dev');
+  perform tests.create_supabase_user('oc-login', 'oc-login@sqltest.dev');
+  insert into public.person_profiles (profile_id, display_name) select tests.get_supabase_uid(n), n from unnest(array['oc-buyer', 'oc-none']) n;
   insert into public.spaces (id, slug, name) values ('45045045-4504-4504-8504-450450450450', 'oc-space', 'OC');
   insert into public.products (id, space_id, kind, slug, title, status) values
     ('45045045-4504-4504-8504-450450450451', '45045045-4504-4504-8504-450450450450', 'community', 'oc-c', 'OC C', 'published'),
@@ -26,9 +29,13 @@ select tests.authenticate_as('oc-none');
 select ok(not public.can_read_community('45045045-4504-4504-8504-450450450451'), 'no grant: no space community');
 select ok(not public.is_community_member('45045045-4504-4504-8504-450450450451', tests.get_supabase_uid('oc-none')), 'no grant: not a member');
 select ok(public.can_read_community((select p.id from public.products p join public.spaces s on s.id = p.space_id
-  where s.slug = 'discover' and p.kind = 'community')), 'anyone signed in reads the hub community');
+  where s.slug = 'discover' and p.kind = 'community')), 'a free member reads the hub community');
 select ok(exists (select 1 from public.channels c join public.products p on p.id = c.community_id
   join public.spaces s on s.id = p.space_id where s.slug = 'discover'), 'hub channels visible');
+
+select tests.authenticate_as('oc-login');
+select ok(not public.can_read_community((select p.id from public.products p join public.spaces s on s.id = p.space_id
+  where s.slug = 'discover' and p.kind = 'community')), 'a login without a profile there does not');
 
 reset role;
 update public.grants set status = 'revoked' where product_id = '45045045-4504-4504-8504-450450450452';

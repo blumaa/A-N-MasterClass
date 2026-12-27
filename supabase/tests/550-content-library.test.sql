@@ -2,6 +2,7 @@
 -- one-space wall, copies, RLS, space delete.
 begin;
 select plan(43);
+select tests.one_organization();
 
 do $$
 declare

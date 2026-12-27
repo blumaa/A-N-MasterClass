@@ -2,6 +2,7 @@
 -- super admins (others change nothing, get false); unknown host = false.
 begin;
 select plan(6);
+select tests.one_organization();
 
 do $$
 begin

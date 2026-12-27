@@ -1,6 +1,7 @@
 -- space_branding: public read, branding.manage write, colour shape guard.
 begin;
 select plan(8);
+select tests.one_organization();
 
 do $$
 declare

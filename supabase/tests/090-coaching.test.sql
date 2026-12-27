@@ -3,6 +3,7 @@
 -- now() is fixed for the whole transaction, so times are set relative to it.
 begin;
 select plan(26);
+select tests.one_organization();
 
 do $$
 declare
