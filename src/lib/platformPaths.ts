@@ -1,6 +1,6 @@
 // Platform host routes (proxy rewrites them under /platform). Shared: auth and platform features use them.
 
-/** Super admin and creator area. Its root redirects to the spaces list. */
+/** Platform admin area. Its root redirects to the spaces list. */
 export const platformAdminHref = '/admin';
 export const platformSpacesHref = '/admin/spaces';
 export const platformSpaceHref = (slug: string): string => `${platformSpacesHref}/${encodeURIComponent(slug)}`;

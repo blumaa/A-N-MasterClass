@@ -20,7 +20,7 @@ begin
   insert into public.spaces (id, slug, name, status) values (s, 'sqltest-cmi', 'CMI', 'live');
   insert into public.space_members values
     (s, tests.get_supabase_uid('cmi-owner'), 'owner', now()),
-    (s, tests.get_supabase_uid('cmi-admin'), 'admin', now()),
+    (s, tests.get_supabase_uid('cmi-admin'), 'owner', now()),
     (s, tests.get_supabase_uid('cmi-assistant'), 'assistant', now()),
     (s, tests.get_supabase_uid('cmi-support'), 'support', now());
   insert into public.products (id, space_id, kind, slug, title, status) values

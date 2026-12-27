@@ -16,7 +16,7 @@ begin
     (sp, 'cpn-space', 'Coupon space', 'live'),
     (other, 'cpn-other', 'Other space', 'live');
   insert into public.space_members values
-    (sp, tests.get_supabase_uid('cpn_admin'), 'admin', now()),
+    (sp, tests.get_supabase_uid('cpn_admin'), 'owner', now()),
     (sp, tests.get_supabase_uid('cpn_assistant'), 'assistant', now());
   insert into public.products (id, space_id, kind, slug, title, status) values
     ('21a00000-0000-4000-8000-000000000001', sp, 'program', 'cpn-main', 'Main', 'published'),

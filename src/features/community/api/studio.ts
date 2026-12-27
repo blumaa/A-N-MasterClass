@@ -1,6 +1,8 @@
 // Studio for communities: reads + one command entry point. Same shape as studio curriculum:
 // capability check (G15), then the owning community must be in the viewer's space and reached
 // by the viewer (assistant/support only when ticked), then the write.
+// On the hub, admins of the organization's spaces share the community (G48): everything but the groups
+// a space owns, and not its published state. SQL: can_edit_community, can_edit_group_in.
 import { isHubSpace } from '@/config/platform';
 import { ALWAYS_REACH } from '@/lib/auth/capabilities';
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
@@ -36,14 +38,25 @@ export type StudioCommunity = {
   canManageStaff: boolean;
   /** community.moderate: picks channel moderators, works the reports queue. */
   canModerate: boolean;
+  /** Takes the community on and off line. */
+  canPublish: boolean;
 };
 
 const tickable = (role: Role): boolean => !ALWAYS_REACH.includes(role);
 
+/** Admin of a space of the organization, on its hub (G48). */
+const isShared = (viewer: Viewer): boolean => viewer.role === 'shared';
+
+const reachesInStudio = async (repo: Repo, viewer: Viewer, communityId: string): Promise<boolean> =>
+  isShared(viewer) || (await reachesAsStaff(repo, viewer, communityId));
+
+/** Groups a space owns are run by that space alone. SQL: can_edit_group_in. */
+export const editsGroup = (viewer: Viewer, group: AccessGroup): boolean => !isShared(viewer) || group.spaceId === null;
+
 export async function studioCommunities(repo: Repo, viewer: Viewer): Promise<Product[] | null> {
-  if (!viewerCan(viewer, 'products.edit')) return null;
+  if (!viewerCan(viewer, 'community.edit')) return null;
   const communities = (await repo.products(viewer.space.id)).filter((p) => p.kind === 'community');
-  const reached = await Promise.all(communities.map((c) => reachesAsStaff(repo, viewer, c.id)));
+  const reached = await Promise.all(communities.map((c) => reachesInStudio(repo, viewer, c.id)));
   return communities.filter((_, i) => reached[i]);
 }
 
@@ -51,7 +64,7 @@ export async function studioCommunities(repo: Repo, viewer: Viewer): Promise<Pro
 export async function editable(repo: Repo, viewer: Viewer, communityId: string): Promise<Product | null> {
   const community = await repo.product(communityId);
   if (!community || community.kind !== 'community' || community.spaceId !== viewer.space.id) return null;
-  return (await reachesAsStaff(repo, viewer, community.id)) ? community : null;
+  return (await reachesInStudio(repo, viewer, community.id)) ? community : null;
 }
 
 /** The community of an organization, null when not set up. */
@@ -64,11 +77,17 @@ async function spaceGroup(repo: Repo, hub: Product, spaceId: string): Promise<Ac
   return (await repo.accessGroups(hub.id)).find((g) => g.spaceId === spaceId && g.clubId === null) ?? null;
 }
 
+/** Rows of these groups. */
+export function inGroups<T extends { accessGroupId: string }>(rows: readonly T[], groups: readonly AccessGroup[]): T[] {
+  const ids = new Set(groups.map((g) => g.id));
+  return rows.filter((r) => ids.has(r.accessGroupId));
+}
+
 export type StudioSpaceChannels = { channels: Channel[] };
 
-/** Studio of a space (not the hub): its private channels in the hub. Null without products.edit. */
+/** Studio of a space (not the hub): its private channels in the hub. Null without community.edit. */
 export async function studioSpaceChannels(repo: Repo, viewer: Viewer): Promise<StudioSpaceChannels | null> {
-  if (!viewerCan(viewer, 'products.edit') || isHubSpace(viewer.space)) return null;
+  if (!viewerCan(viewer, 'community.edit') || isHubSpace(viewer.space)) return null;
   const hub = await hubCommunity(repo, viewer.space.organizationId);
   const group = hub && (await spaceGroup(repo, hub, viewer.space.id));
   if (!hub || !group) return { channels: [] };
@@ -80,10 +99,10 @@ export async function studioCommunity(
   viewer: Viewer,
   communityId: string,
 ): Promise<StudioCommunity | null> {
-  if (!viewerCan(viewer, 'products.edit')) return null;
+  if (!viewerCan(viewer, 'community.edit')) return null;
   const community = await editable(repo, viewer, communityId);
   if (!community) return null;
-  const [channels, members, ticked, names, groups, settings, people] = await Promise.all([
+  const [allChannels, members, ticked, names, allGroups, settings, people] = await Promise.all([
     repo.channels(community.id),
     repo.members(viewer.space.id),
     repo.communityStaff(community.id),
@@ -92,6 +111,8 @@ export async function studioCommunity(
     repo.communitySettings(community.id),
     directory(repo, community),
   ]);
+  const groups = allGroups.filter((g) => editsGroup(viewer, g));
+  const channels = inGroups(allChannels, groups);
   const privates = channels.filter((c) => c.privacy === 'private');
   const [picked, moderators, approvalMembers] = await Promise.all([
     Promise.all(privates.map((c) => repo.channelMembers(c.id))),
@@ -117,6 +138,7 @@ export async function studioCommunity(
       })),
     canManageStaff: viewerCan(viewer, 'staff.manage'),
     canModerate: viewerCan(viewer, 'community.moderate'),
+    canPublish: !isShared(viewer),
   };
 }
 
@@ -188,6 +210,13 @@ const targetOf = (repo: Repo, c: StudioCommunityCommand): Promise<string | null>
       return repo.accessGroup(c.groupId).then((g) => g?.communityId ?? null);
   }
 };
+
+/** Group an op works in, null when it works on the community as a whole. */
+async function groupOf(repo: Repo, c: StudioCommunityCommand): Promise<AccessGroup | null> {
+  if ('groupId' in c) return repo.accessGroup(c.groupId);
+  const id = 'channelId' in c ? (await repo.channel(c.channelId))?.accessGroupId : 'accessGroupId' in c ? c.accessGroupId : undefined;
+  return id === undefined ? null : repo.accessGroup(id);
+}
 
 async function saveSettings(repo: Repo, communityId: string, patch: CommunitySettingsPatch): Promise<void> {
   const current = await repo.communitySettings(communityId);
@@ -306,7 +335,8 @@ export async function editCommunity(
   viewer: Viewer,
   c: StudioCommunityCommand,
 ): Promise<CommandResult> {
-  if (!viewer.profile || !viewerCan(viewer, 'products.edit')) return FORBIDDEN;
+  if (!viewer.profile || !viewerCan(viewer, 'community.edit')) return FORBIDDEN;
+  if (c.op === 'updateCommunity' && c.patch.status !== undefined && isShared(viewer)) return FORBIDDEN;
   if (c.op === 'setStaff' && !viewerCan(viewer, 'staff.manage')) return FORBIDDEN;
   if ((c.op === 'setChannelModerator' || c.op === 'setPostApproval') && !viewerCan(viewer, 'community.moderate')) return FORBIDDEN;
   const own = 'channelId' in c && SPACE_CHANNEL_OPS.has(c.op) && (await inOwnSpaceGroup(repo, viewer, c.channelId));
@@ -314,6 +344,8 @@ export async function editCommunity(
   if (pending) {
     const communityId = await pending;
     if (!communityId || !(await editable(repo, viewer, communityId))) return NOT_FOUND;
+    const group = await groupOf(repo, c);
+    if (group && !editsGroup(viewer, group)) return NOT_FOUND;
   }
   try {
     return { ok: true, id: await run({ repo, viewer }, c) };

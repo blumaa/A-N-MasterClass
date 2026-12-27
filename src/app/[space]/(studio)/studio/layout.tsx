@@ -14,7 +14,7 @@ export default async function StudioLayout({ children, params }: LayoutProps<'/[
   if (!viewer) notFound();
   // Signed out (each domain has its own sign-in): sign in, then back to Studio.
   if (!viewer.profile) redirect(signInFor(studioHref));
-  const nav = studioNav(viewer.role);
+  const nav = studioNav(viewer);
   if (nav.length === 0) notFound();
   return (
     <>

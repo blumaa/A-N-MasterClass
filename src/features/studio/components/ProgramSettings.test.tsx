@@ -8,7 +8,7 @@ vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: v
 
 const program: Product = {
   id: 'p', spaceId: 's', kind: 'program', slug: 'shibari-101', title: 'Shibari 101', subtitle: null,
-  status: 'published', position: 0, themeOverride: null, certificates: true, coverPath: null,
+  status: 'published', position: 0, themeOverride: null, certificates: true, coverPath: null, onFrontPage: true,
 };
 
 it('shows the certificate toggle with the saved value (G26)', () => {

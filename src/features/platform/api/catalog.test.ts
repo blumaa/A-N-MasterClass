@@ -23,7 +23,7 @@ const product = (id: string, kind: ProductKind, extra: Partial<Product> = {}): P
   position: 0,
   themeOverride: null,
   certificates: false,
-  coverPath: null,
+  coverPath: null, onFrontPage: true,
   ...extra,
 });
 
@@ -95,7 +95,7 @@ describe('discover catalog', () => {
   });
 
   it('each product buys through its cheapest published offer on the space checkout', async () => {
-    repo.db.products.push(product('jam', 'program', { subtitle: 'Tunes', coverPath: 'jam.png' }));
+    repo.db.products.push(product('jam', 'program', { subtitle: 'Tunes', coverPath: 'jam.png', onFrontPage: true }));
     offer('jam-full', 9900, ['jam']);
     offer('jam-basic', 4900, ['jam']);
     offer('jam-draft', 100, ['jam'], { status: 'draft' });

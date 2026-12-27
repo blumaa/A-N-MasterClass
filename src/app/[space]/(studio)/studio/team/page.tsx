@@ -17,7 +17,7 @@ export default async function StudioTeamPage({ params }: PageProps<'/[space]/stu
   if (!viewer || !rows) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="People" role={viewer.role} />
+      <SectionHead section="People" viewer={viewer} />
       <TeamTable rows={rows} />
       <Stack gap="base">
         <Heading level={2} variant="subtitle">

@@ -18,7 +18,7 @@ begin
     ('48048048-4804-4804-8804-480480480480', 'sg-space', 'SG'),
     ('48048048-4804-4804-8804-480480480489', 'sg-other', 'SG Other');
   insert into public.space_members (space_id, profile_id, role) values
-    ('48048048-4804-4804-8804-480480480480', tests.get_supabase_uid('sg-staff'), 'admin'),
+    ('48048048-4804-4804-8804-480480480480', tests.get_supabase_uid('sg-staff'), 'assistant'),
     ('48048048-4804-4804-8804-480480480489', tests.get_supabase_uid('sg-other'), 'owner');
   insert into public.products (id, space_id, kind, slug, title, status) values
     ('48048048-4804-4804-8804-480480480481', '48048048-4804-4804-8804-480480480480', 'program', 'sg-p', 'SG P', 'published');

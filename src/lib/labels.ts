@@ -9,8 +9,8 @@ export const PUBLISH_STATUS_LABELS: Record<PublishStatus, string> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
+  owner: 'Admin',
+  shared: 'Admin',
   assistant: 'Assistant',
   support: 'Support',
 };

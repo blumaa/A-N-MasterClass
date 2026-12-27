@@ -24,6 +24,7 @@ export const toSpace = (r: Row<'spaces'>): Space => ({
   locale: r.locale,
   isTest: r.is_test,
   libraryOn: r.library_on,
+  frontPageText: r.front_page_text,
 });
 
 export const toSpaceDomain = (r: Row<'space_domains'>): SpaceDomain => ({
@@ -36,7 +37,6 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
   id: r.id,
   email: r.email,
   isPlatformAdmin: r.is_platform_admin,
-  isCreator: r.is_creator,
 });
 
 export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({
@@ -80,6 +80,7 @@ export const toProduct = (r: Row<'products'>): Product => ({
   themeOverride: r.theme_override as BrandColors | null,
   certificates: r.certificates,
   coverPath: r.cover_path,
+  onFrontPage: r.on_front_page,
 });
 
 export const toGrant = (r: Row<'grants'>): Grant => ({

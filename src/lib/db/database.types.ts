@@ -1505,6 +1505,24 @@ export type Database = {
           },
         ]
       }
+      change_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          by_platform: boolean
+          changes: Json
+          created_at: string
+          id: string
+          label: string | null
+          organization_id: string
+          space_id: string | null
+          what: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       moderation_log: {
         Row: {
           action: string
@@ -2448,6 +2466,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          on_front_page: boolean
           position: number
           slug: string
           space_id: string
@@ -2462,6 +2481,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          on_front_page?: boolean
           position?: number
           slug: string
           space_id: string
@@ -2476,6 +2496,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          on_front_page?: boolean
           position?: number
           slug?: string
           space_id?: string
@@ -2499,21 +2520,18 @@ export type Database = {
           created_at: string
           email: string
           id: string
-          is_creator: boolean
           is_platform_admin: boolean
         }
         Insert: {
           created_at?: string
           email: string
           id: string
-          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Update: {
           created_at?: string
           email?: string
           id?: string
-          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Relationships: []
@@ -3293,6 +3311,7 @@ export type Database = {
           created_at: string
           id: string
           is_test: boolean
+          front_page_text: string | null
           library_on: boolean
           locale: string
           name: string
@@ -3304,6 +3323,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          front_page_text?: string | null
           library_on?: boolean
           locale?: string
           name: string
@@ -3315,6 +3335,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          front_page_text?: string | null
           library_on?: boolean
           locale?: string
           name?: string
@@ -4015,7 +4036,6 @@ export type Database = {
       }
       is_dm_participant: { Args: { target_thread: string }; Returns: boolean }
       is_nav_items: { Args: { n: Json }; Returns: boolean }
-      is_creator: { Args: never; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       is_point_values: { Args: { v: Json }; Returns: boolean }
       is_site_sections: { Args: { s: Json }; Returns: boolean }

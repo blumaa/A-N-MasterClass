@@ -36,9 +36,19 @@ describe('myThings', () => {
     expect(await mine(SEED_IDS.student)).toEqual({ spaces: [], products: { program: [], coaching: [], club: [] } });
   });
 
-  it('team spaces count, also drafts; a super admin has none by being one', async () => {
+  it('team spaces count, also drafts; a platform admin has none by being one', async () => {
     repo.db.spaces.find((s) => s.id === SEED_IDS.natasha)!.status = 'draft';
     expect(await names(SEED_IDS.natashaOwner)).toEqual(['Natasha']);
     expect(await names(SEED_IDS.platformAdmin)).toEqual([]);
+  });
+
+  it('a hidden space stays with its buyers, a draft does not', async () => {
+    const space = repo.db.spaces.find((x) => x.id === SEED_IDS.alexander)!;
+    const before = await names(SEED_IDS.student);
+    expect(before).toContain(space.name);
+    space.status = 'archived';
+    expect(await names(SEED_IDS.student)).toEqual(before);
+    space.status = 'draft';
+    expect(await names(SEED_IDS.student)).not.toContain(space.name);
   });
 });

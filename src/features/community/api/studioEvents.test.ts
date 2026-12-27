@@ -139,3 +139,16 @@ describe('club meetings (G32)', () => {
     expect(await editEvents(repo, await natasha(), { ...meeting, accessGroupId: SEED_IDS.hubMembers }, NOW)).toEqual({ ok: false, error: 'not_found' });
   });
 });
+
+describe('shared community on the hub (G48)', () => {
+  it('any admin of its spaces runs meetings of shared groups, not those of a space', async () => {
+    const hub = (await resolveViewer(repo, 'discover', OWNER))!;
+    const group = await repo.createAccessGroup({ communityId: SEED_IDS.hubCommunity, title: 'Natasha', spaceId: SEED_IDS.natasha });
+    const on = (accessGroupId: string) => ({ ...MEETUP, communityId: SEED_IDS.hubCommunity, accessGroupId, channelId: null });
+    const id = idOf(await editEvents(repo, hub, on(SEED_IDS.hubMembers), NOW));
+    expect(await editEvents(repo, hub, on(group.id), NOW)).toEqual({ ok: false, error: 'not_found' });
+    const view = await studioEvents(repo, hub, SEED_IDS.hubCommunity);
+    expect(view?.meetups.map((m) => m.id)).toEqual([id]);
+    expect(view?.groups.map((g) => g.id)).not.toContain(group.id);
+  });
+});

@@ -26,6 +26,7 @@ describe('communityAccess', () => {
       moderateComments: false,
       groupIds: [SEED_IDS.members],
       spaceGroups: {},
+      openGroups: [],
       ...ALL_GROUP_FEATURES,
     });
   });
@@ -66,6 +67,23 @@ describe('communityAccess', () => {
       moderatePosts: false,
       moderateComments: false,
     });
+  });
+
+  it('hub community: an admin of a space reads closed shared groups, not closed groups of another space (G48)', async () => {
+    const open = (await repo.product(SEED_IDS.hubCommunity))!;
+    const make = async (title: string, spaceId: string | null) => {
+      const group = await repo.createAccessGroup({ communityId: open.id, title, spaceId });
+      const closed = await repo.createChannel({ communityId: open.id, title, accessGroupId: group.id, kind: 'feed', privacy: 'private', readOnly: false });
+      return (await repo.channel(closed.id))!;
+    };
+    const [shared, natashas] = [await make('Shared', null), await make('Natasha only', SEED_IDS.natasha)];
+    const read = async (who: string, channel: typeof shared) => {
+      const viewer = await as(who, 'discover');
+      return (await channelAccess(repo, await communityAccess(repo, viewer, open, NOW), channel, who)).read;
+    };
+    expect(await read(SEED_IDS.alexanderOwner, shared)).toBe(true);
+    expect(await read(SEED_IDS.alexanderOwner, natashas)).toBe(false);
+    expect(await read(SEED_IDS.student, shared)).toBe(false);
   });
 
   it('space community: owning another space gives no moderation there', async () => {
@@ -131,6 +149,7 @@ const member: CommunityAccess = {
   moderateComments: false,
   groupIds: [SEED_IDS.members],
   spaceGroups: {},
+  openGroups: [],
   ...ALL_GROUP_FEATURES,
 };
 const owner: CommunityAccess = { ...member, staff: true, moderatePosts: true, moderateComments: true, groupIds: [] };

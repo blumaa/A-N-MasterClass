@@ -16,7 +16,7 @@ export default async function StudioNavPage({ params }: PageProps<'/[space]/stud
   if (!viewer || !site) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="Space page" role={viewer.role} />
+      <SectionHead section="Space page" viewer={viewer} />
       <NavEditor header={site.header} footer={site.footer} />
     </Stack>
   );

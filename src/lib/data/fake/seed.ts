@@ -1,4 +1,4 @@
-// Dev seed for DATA_SOURCE=fake. Hub space (Discover Kinbaku community), two creator spaces, staff of each role, one student with a grant,
+// Dev seed for DATA_SOURCE=fake. Hub space (Discover Kinbaku community), two spaces, staff of each role, one student with a grant,
 // a program tree showing every access state (open, step-locked, drip, fixed date).
 import { fromPlainText } from '@/lib/doc/doc';
 import { DEFAULT_RULES } from '@/lib/scheduling/slots';
@@ -34,17 +34,17 @@ export function seedDb(now: Date = new Date()): Db {
   const ids = SEED_IDS;
 
   db.spaces.push(
-    { id: ids.alexander, organizationId: ids.hub, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: ids.natasha, organizationId: ids.hub, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: ids.hub, organizationId: ids.hub, slug: 'discover', name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: ids.alexander, organizationId: ids.hub, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: ids.natasha, organizationId: ids.hub, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: ids.hub, organizationId: ids.hub, slug: 'discover', name: 'Discover Kinbaku', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
   );
   db.profiles.push(
-    { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false, isCreator: false },
-    { id: ids.natashaOwner, email: 'natasha@example.test', isPlatformAdmin: false, isCreator: false },
-    { id: ids.assistant, email: 'assistant@example.test', isPlatformAdmin: false, isCreator: false },
-    { id: ids.student, email: 'student@example.test', isPlatformAdmin: false, isCreator: false },
+    { id: ids.alexanderOwner, email: 'alexander@example.test', isPlatformAdmin: false },
+    { id: ids.natashaOwner, email: 'natasha@example.test', isPlatformAdmin: false },
+    { id: ids.assistant, email: 'assistant@example.test', isPlatformAdmin: false },
+    { id: ids.student, email: 'student@example.test', isPlatformAdmin: false },
     // Platform admin owns no space; signs in on the platform host only.
-    { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true, isCreator: false },
+    { id: ids.platformAdmin, email: 'platform@example.test', isPlatformAdmin: true },
   );
   const named = (profileId: string, displayName: string) => ({ organizationId: ids.hub, profileId, displayName, avatarPath: null, bio: null });
   db.personProfiles.push(
@@ -80,7 +80,7 @@ export function seedDb(now: Date = new Date()): Db {
       position: 0,
       themeOverride: null,
       certificates: false,
-      coverPath: null,
+      coverPath: null, onFrontPage: true,
     },
     {
       id: ids.community,
@@ -93,7 +93,7 @@ export function seedDb(now: Date = new Date()): Db {
       position: 1,
       themeOverride: null,
       certificates: false,
-      coverPath: null,
+      coverPath: null, onFrontPage: true,
     },
     {
       id: 'prod-floor-work',
@@ -106,7 +106,7 @@ export function seedDb(now: Date = new Date()): Db {
       position: 0,
       themeOverride: null,
       certificates: false,
-      coverPath: null,
+      coverPath: null, onFrontPage: true,
     },
   );
 
@@ -229,7 +229,7 @@ export function seedDb(now: Date = new Date()): Db {
     position: 0,
     themeOverride: null,
     certificates: false,
-    coverPath: null,
+    coverPath: null, onFrontPage: true,
   });
   db.accessGroups.push({ id: ids.hubMembers, communityId: ids.hubCommunity, title: 'Members', isDefault: true, spaceId: null, clubId: null, ...ALL_GROUP_FEATURES });
   db.channels.push(channel(ids.hubGeneral, 'General', 0, { communityId: ids.hubCommunity, accessGroupId: ids.hubMembers }));
@@ -320,7 +320,7 @@ function seedCoaching(db: Db, now: Date): void {
     position: 2,
     themeOverride: null,
     certificates: false,
-    coverPath: null,
+    coverPath: null, onFrontPage: true,
   });
   db.coachingPrograms.push({
     productId: ids.coaching,
@@ -369,7 +369,7 @@ function seedPatternPack(db: Db, now: Date): void {
     position: 4,
     themeOverride: null,
     certificates: false,
-    coverPath: null,
+    coverPath: null, onFrontPage: true,
   });
   db.grants.push({
     id: `grant-student-${id}`,

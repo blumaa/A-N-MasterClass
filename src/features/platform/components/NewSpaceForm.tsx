@@ -1,5 +1,5 @@
 'use client';
-// Super admin: new space with its owner (G1). Ends on what to do next: send the owner their sign-in
+// Platform admin: new space with its owner (G1). Ends on what to do next: send the owner their sign-in
 // link, connect a domain if the space has no web address, set it Live when ready.
 import { useFormAction } from '@/components/forms/useFormAction';
 import { useState } from 'react';

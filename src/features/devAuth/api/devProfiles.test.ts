@@ -11,7 +11,7 @@ describe('devProfiles', () => {
     const list = await devProfiles(repo, space);
     expect(list.map((p) => [p.displayName, p.role])).toEqual(
       expect.arrayContaining([
-        ['Alexander', 'Owner'],
+        ['Alexander', 'Admin'],
         ['Sam (assistant)', 'Assistant'],
         ['Robin (student)', null],
       ]),
@@ -26,7 +26,7 @@ describe('devProfiles', () => {
   });
 
   it('platform host: only who runs the platform', async () => {
-    expect(await devProfiles(repo, null)).toMatchObject([{ id: SEED_IDS.platformAdmin, role: 'Super admin' }]);
+    expect(await devProfiles(repo, null)).toMatchObject([{ id: SEED_IDS.platformAdmin, role: 'Platform admin' }]);
     expect(await canSignInAs(repo, null, SEED_IDS.platformAdmin)).toBe(true);
     expect(await canSignInAs(repo, null, SEED_IDS.student)).toBe(false);
   });

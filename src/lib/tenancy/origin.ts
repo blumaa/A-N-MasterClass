@@ -34,7 +34,7 @@ export function spaceOrigin(platformOrigin: string, slug: string): string {
 
 /**
  * Public address of a space (G17): its main host (mainHost), else `<slug>.<platform host>` when the
- * platform host serves subdomains, else null (no address yet: a super admin attaches a domain).
+ * platform host serves subdomains, else null (no address yet: a platform admin attaches a domain).
  */
 export function spaceAddress(platformOrigin: string, slug: string, host: string | null): string | null {
   const url = new URL(platformOrigin);

@@ -28,6 +28,7 @@ import type {
   ClubMember,
   ClubReminder,
   ModerationLogEntry,
+  ChangeLogEntry,
   CommunitySettings,
   DmRead,
   DmThread,
@@ -115,6 +116,8 @@ export type Db = {
   reports: FakeReport[];
   postApprovalMembers: { communityId: string; profileId: string }[];
   moderationLog: ModerationLogEntry[];
+  /** Triggers write it in SQL; the fake has only seeded rows. */
+  changeLog: ChangeLogEntry[];
   messages: Message[];
   dmThreads: DmThread[];
   dmReads: DmRead[];
@@ -190,6 +193,7 @@ export const emptyDb = (): Db => ({
   reports: [],
   postApprovalMembers: [],
   moderationLog: [],
+  changeLog: [],
   messages: [],
   dmThreads: [],
   dmReads: [],

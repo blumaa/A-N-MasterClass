@@ -1,11 +1,11 @@
-// Gate for the site and studio of a space: a draft or archived space is visible only to
-// its staff and platform admins (canSeeSpace). Chrome lives in the parent [space] layout.
+// Gate for the site of a space: who gets into a draft or hidden one (canSeeSpace). Chrome lives in the parent [space] layout.
 import { notFound } from 'next/navigation';
+import { canSeeSpace } from '@/lib/auth/belongs';
 import { currentViewer } from '@/lib/auth/currentViewer';
-import { canSeeSpace } from '@/lib/auth/viewer';
+import { getRepo } from '@/lib/data/getRepo';
 
 export default async function SiteLayout({ children, params }: LayoutProps<'/[space]'>) {
   const viewer = await currentViewer((await params).space);
-  if (!viewer || !canSeeSpace(viewer)) notFound();
+  if (!viewer || !(await canSeeSpace(getRepo(), viewer, new Date()))) notFound();
   return children;
 }

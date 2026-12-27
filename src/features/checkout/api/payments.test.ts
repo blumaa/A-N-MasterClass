@@ -9,7 +9,7 @@ let repo: FakeRepo;
 
 beforeEach(() => {
   repo = createFakeRepo(seedDb(NOW));
-  repo.db.members.push({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.student, role: 'admin' });
+  repo.db.members.push({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.student, role: 'assistant' });
 });
 
 const as = async (profileId: string): Promise<Viewer> => (await resolveViewer(repo, 'alexander', profileId))!;
@@ -25,7 +25,7 @@ describe('studioPayments', () => {
       live: null,
     });
     expect(JSON.stringify(view)).not.toContain('s3cret');
-    expect(await studioPayments(repo, await as(SEED_IDS.student))).toBeNull(); // admin
+    expect(await studioPayments(repo, await as(SEED_IDS.student))).toBeNull(); // assistant
   });
 });
 

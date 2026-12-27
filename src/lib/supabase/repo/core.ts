@@ -205,8 +205,8 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       );
       return toSpace(row);
     },
-    async updateSpace(id, { libraryOn, ...patch }) {
-      const row = unwrap(await (await db()).from('spaces').update(defined({ ...patch, library_on: libraryOn })).eq('id', id).select('*').single());
+    async updateSpace(id, { libraryOn, frontPageText, ...patch }) {
+      const row = unwrap(await (await db()).from('spaces').update(defined({ ...patch, library_on: libraryOn, front_page_text: frontPageText })).eq('id', id).select('*').single());
       return toSpace(row);
     },
     async addMember(row) {
@@ -310,6 +310,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
               theme_override: patch.themeOverride,
               certificates: patch.certificates,
               cover_path: patch.coverPath,
+              on_front_page: patch.onFrontPage,
             }),
           )
           .eq('id', id)

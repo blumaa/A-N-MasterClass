@@ -16,7 +16,7 @@ export default async function StudioSitePage({ params }: PageProps<'/[space]/stu
   if (!viewer || !site) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="Space page" role={viewer.role} />
+      <SectionHead section="Space page" viewer={viewer} />
       <SiteOverview site={site} />
     </Stack>
   );

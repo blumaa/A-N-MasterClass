@@ -16,7 +16,7 @@ async function peopleOf(repo: Repo, space: Space): Promise<Profile[]> {
 export async function devProfiles(repo: Repo, space: Space | null): Promise<DevProfile[]> {
   if (!space) {
     const people = await repo.platformPeople();
-    return people.map(({ id, email, isPlatformAdmin }) => ({ id, email, displayName: email, role: isPlatformAdmin ? 'Super admin' : 'Creator' }));
+    return people.map(({ id, email }) => ({ id, email, displayName: email, role: 'Platform admin' }));
   }
   const [profiles, names] = await Promise.all([peopleOf(repo, space), repo.spaceProfiles(space.id)]);
   const members = await Promise.all(profiles.map((p) => repo.member(space.id, p.id)));

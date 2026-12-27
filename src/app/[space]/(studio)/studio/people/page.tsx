@@ -17,7 +17,7 @@ export default async function StudioPeoplePage({ params }: PageProps<'/[space]/s
   if (!viewer || !view) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="People" role={viewer.role} />
+      <SectionHead section="People" viewer={viewer} />
       <PeopleTable rows={view.people} locale={viewer.space.locale} />
       <Stack gap="base">
         <Heading level={2} variant="subtitle">

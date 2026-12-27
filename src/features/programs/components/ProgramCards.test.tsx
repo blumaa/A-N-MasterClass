@@ -7,7 +7,7 @@ import { ProductCardGrid } from '@/components/ProductCard/ProductCard';
 
 const program: Product = {
   id: 'p', spaceId: 's', kind: 'program', slug: 'floorwork', title: 'Floorwork', subtitle: 'Ten weeks',
-  status: 'published', position: 0, themeOverride: null, certificates: false, coverPath: 's/site/c.jpg',
+  status: 'published', position: 0, themeOverride: null, certificates: false, coverPath: 's/site/c.jpg', onFrontPage: true,
 };
 const item = (over: Partial<LibraryItem> = {}): LibraryItem => ({
   program, completed: 3, total: 10, continueStepId: 'st4', hasAccess: true, ...over,

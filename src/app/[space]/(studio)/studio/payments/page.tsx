@@ -22,7 +22,7 @@ export default async function StudioPaymentsPage({ params }: PageProps<'/[space]
   const webhookUrl = headersOrigin(h) + paypalWebhookPath(viewer.space.slug);
   return (
     <Stack gap="loose">
-      <SectionHead section="Sales" role={viewer.role} />
+      <SectionHead section="Sales" viewer={viewer} />
       <PaymentsSettings view={view} activeEnv={paymentsEnv()} webhookUrl={webhookUrl} />
     </Stack>
   );

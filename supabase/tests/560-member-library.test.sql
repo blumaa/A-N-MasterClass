@@ -1,6 +1,6 @@
 -- Member library (G39): off by default, marked resources only, people of the space only.
 begin;
-select plan(12);
+select plan(13);
 select tests.one_organization();
 
 do $$
@@ -60,7 +60,9 @@ reset role;
 update public.grants set status = 'active' where product_id = '56a00000-0000-4000-8000-000000000001';
 update public.spaces set status = 'archived' where id = '56000000-0000-4000-8000-000000000001';
 select tests.authenticate_as('ml_student');
-select is_empty($$ select 1 from public.resources $$, 'space not live: closed');
+select isnt_empty($$ select 1 from public.resources $$, 'hidden space: a buyer keeps it');
+select tests.authenticate_as('ml_stranger');
+select is_empty($$ select 1 from public.resources $$, 'hidden space: closed to others');
 
 select tests.authenticate_as('ml_editor');
 select public.copy_content('resources', (select id from public.resources where title = 'Shown'));

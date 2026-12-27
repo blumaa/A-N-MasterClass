@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_REACH, MATRIX, ROLES } from '@/lib/auth/capabilities';
+import { ALWAYS_REACH, MATRIX, ROLES, STAFF_ROLES } from '@/lib/auth/capabilities';
 import { CURRENCIES, MAX_PRICE_CENTS } from '@/lib/commerce/money';
 import { INSTALLMENT_LIMITS, TRIAL_DAYS_MAX } from '@/lib/commerce/recurring';
 import {
@@ -67,17 +67,18 @@ describe('SQL mirrors', () => {
     expect(list?.toSorted()).toEqual([...RESERVED_SLUGS].toSorted());
   });
 
-  it('role_capabilities seed equals MATRIX', () => {
-    const seed = sql.match(/insert into public\.role_capabilities \(role, capability\) values([\s\S]+?);/)?.[1] ?? '';
-    const rows = [...seed.matchAll(/\('(\w+)', '([\w.]+)'\)/g)].map(([, role, cap]) => `${role}:${cap}`);
+  it('role_capabilities seeds equal MATRIX', () => {
+    const seed = [...sql.matchAll(/insert into public\.role_capabilities \(role, capability\) values([\s\S]+?);/g)].map((m) => m[1]).join();
+    const rows = [...seed.matchAll(/\('(\w+)', '([\w.]+)'\)/g)]
+      .filter(([, role]) => role !== 'admin') // dropped by 20261227010000_shared_powers.sql
+      .map(([, role, cap]) => `${role}:${cap}`);
     const expected = ROLES.flatMap((role) => MATRIX[role].map((cap) => `${role}:${cap}`));
     expect(rows.toSorted()).toEqual(expected.toSorted());
   });
 
-  it('role check lists equal ROLES', () => {
-    const lists = [...sql.matchAll(/role in \(([^)]+)\)/g)].map((m) => m[1].replace(/['\s]/g, '').split(','));
-    expect(lists.length).toBeGreaterThan(0);
-    for (const list of lists) expect(list).toEqual([...ROLES]);
+  it('role check lists equal ROLES and STAFF_ROLES', () => {
+    expect(list(/role_capabilities_role_check check \(role in \(([^)]+)\)\)/)).toEqual([...ROLES]);
+    expect(list(/space_members_role_check check \(role in \(([^)]+)\)\)/)).toEqual([...STAFF_ROLES]);
   });
 });
 
@@ -210,7 +211,8 @@ describe('SQL mirrors: community', () => {
   });
 
   it('reaches_community role list equals ALWAYS_REACH', () => {
-    expect(list(/m\.role = any \(array\[([^\]]+)\]\)/)).toEqual([...ALWAYS_REACH]);
+    const body = sql.split('function public.reaches_community_of(').at(-1)!.split('$$;')[0]!;
+    expect([...body.matchAll(/m\.role = '(\w+)'/g)].map((m) => m[1])).toEqual([...ALWAYS_REACH]);
   });
 
   it('points ledger reason check and point_values keys equal POINT_REASONS', () => {

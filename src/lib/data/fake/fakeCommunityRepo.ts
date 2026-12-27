@@ -9,8 +9,9 @@ import { grantIsActive } from '../grants';
 import { bodyRangeMessage, COMMENT_MAX, POST_MAX } from '../limits';
 import { ConstraintError } from '../errors';
 import type { Repo } from '../repo';
-import type { Channel, Comment, Notification, Post, Reaction } from '../types';
+import type { Channel, Comment, Notification, Post, Reaction, RosterEntry } from '../types';
 import type { Db } from './db';
+import { organizationAdmins } from './fakeSpaces';
 
 type CommunityRepo = Pick<
   Repo,
@@ -109,7 +110,10 @@ export function createFakeCommunityRepo(db: Db, id: (prefix: string) => string):
       const ticked = new Set(db.communityStaff.filter((s) => s.communityId === communityId).map((s) => s.profileId));
       const staff = db.members
         .filter((m) => m.spaceId === community.spaceId && (ALWAYS_REACH.includes(m.role) || ticked.has(m.profileId)))
-        .map((m) => ({ profileId: m.profileId, role: m.role }));
+        .map((m): RosterEntry => ({ profileId: m.profileId, role: m.role }));
+      for (const profileId of organizationAdmins(db, community.spaceId)) {
+        if (!staff.some((s) => s.profileId === profileId)) staff.push({ profileId, role: 'shared' });
+      }
       const staffIds = new Set(staff.map((s) => s.profileId));
       const now = new Date();
       const space = db.spaces.find((s) => s.id === community.spaceId);

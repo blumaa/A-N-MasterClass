@@ -27,7 +27,19 @@ export function seedSample(db: Db, now: Date = new Date()): Db {
   seedShop(db, at);
   seedClub(db, at);
   seedTalk(db, at);
+  seedHistory(db, at);
   return db;
+}
+
+/** Triggers write these in the database. */
+function seedHistory(db: Db, at: At): void {
+  const { hub, alexanderOwner, natashaOwner, platformAdmin } = SEED_IDS;
+  const row = { organizationId: hub, spaceId: hub, byPlatform: false, action: 'changed' as const, changes: [] };
+  db.changeLog.push(
+    { ...row, id: 'change-1', actorId: alexanderOwner, actorName: 'Alexander', what: 'pages', label: 'About', changes: [{ field: 'title', from: 'Us', to: 'About' }], createdAt: at(-2 * DAY) },
+    { ...row, id: 'change-2', actorId: natashaOwner, actorName: 'Natasha', action: 'added', what: 'channels', label: 'Questions', createdAt: at(-1 * DAY) },
+    { ...row, id: 'change-3', actorId: platformAdmin, actorName: 'Platform owner', byPlatform: true, what: 'space_branding', label: null, changes: [{ field: 'logo_path' }], createdAt: at(-5 * HOUR) },
+  );
 }
 
 type At = (ms: number) => Date;
@@ -35,7 +47,7 @@ type At = (ms: number) => Date;
 function seedNewcomer(db: Db): void {
   const { hub } = SEED_IDS;
   const { newcomer: id } = SAMPLE_IDS;
-  db.profiles.push({ id, email: 'kim@example.test', isPlatformAdmin: false, isCreator: false });
+  db.profiles.push({ id, email: 'kim@example.test', isPlatformAdmin: false });
   db.personProfiles.push({ organizationId: hub, profileId: id, displayName: 'Kim', avatarPath: null, bio: null });
   db.spaceProfiles.push({ spaceId: hub, profileId: id });
 }
@@ -101,7 +113,7 @@ function seedClub(db: Db, at: At): void {
     position: 5,
     themeOverride: null,
     certificates: false,
-    coverPath: null,
+    coverPath: null, onFrontPage: true,
   });
   db.accessGroups.push({ ...ALL_GROUP_FEATURES, id: clubGroup, communityId, title: 'Rope Book Club', isDefault: false, spaceId: alexander, clubId: club });
   db.channels.push({

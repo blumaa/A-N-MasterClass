@@ -13,7 +13,7 @@ begin
   insert into public.spaces (id, slug, name) values ('46046046-4604-4604-8604-460460460460', 'hm-space', 'HM');
   insert into public.space_members (space_id, profile_id, role) values
     ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-owner'), 'owner'),
-    ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-admin'), 'admin');
+    ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-admin'), 'assistant');
   insert into public.products (id, space_id, kind, slug, title, status) values
     ('46046046-4604-4604-8604-460460460461', '46046046-4604-4604-8604-460460460460', 'community', 'hm-c', 'HM C', 'published');
 end $$;
@@ -36,7 +36,7 @@ reset role;
 select ok((select pinned from public.posts where id = '46046046-4604-4604-8604-460460460462'), 'space owner pins a hub post');
 
 select tests.authenticate_as('hm-admin');
-select ok(not public.can_moderate_posts((select community from hub)), 'space admin (not owner) does not moderate the hub');
+select ok(not public.can_moderate_posts((select community from hub)), 'space assistant does not moderate the hub');
 
 select tests.authenticate_as('hm-member');
 select ok(not public.can_moderate_posts((select community from hub)), 'plain member does not moderate the hub');

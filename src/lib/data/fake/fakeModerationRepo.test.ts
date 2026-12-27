@@ -39,6 +39,14 @@ describe('channel moderator ids (report receivers, SQL channel_moderator_ids)', 
     expect(await ids()).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.assistant].toSorted());
   });
 
+  it('hub: every admin of its spaces for shared groups; a space group only its own', async () => {
+    const all = await repo.channelModeratorIds(SEED_IDS.hubGeneral);
+    expect(all.toSorted()).toEqual([SEED_IDS.alexanderOwner, SEED_IDS.natashaOwner].toSorted());
+    const group = await repo.createAccessGroup({ communityId: SEED_IDS.hubCommunity, title: 'Natasha', spaceId: SEED_IDS.natasha });
+    const porch = await repo.createChannel({ communityId: SEED_IDS.hubCommunity, title: 'Porch', accessGroupId: group.id, kind: 'feed', privacy: 'public', readOnly: false });
+    expect(await repo.channelModeratorIds(porch.id)).toEqual([SEED_IDS.natashaOwner]);
+  });
+
   it('picked moderators only while they read the channel', async () => {
     await repo.setChannelModerator(SEED_IDS.general, SEED_IDS.student, true);
     await repo.setChannelModerator(SEED_IDS.general, SEED_IDS.natashaOwner, true);

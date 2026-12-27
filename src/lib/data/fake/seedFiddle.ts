@@ -21,12 +21,12 @@ export function seedFiddle(db: Db, now: Date = new Date()): Db {
   const ids = FIDDLE_IDS;
   const { student } = SEED_IDS;
   const yesterday = new Date(now.getTime() - DAY);
-  const live = { organizationId: ids.organization, status: 'live' as const, locale: 'en', isTest: false, libraryOn: false };
+  const live = { organizationId: ids.organization, status: 'live' as const, locale: 'en', isTest: false, libraryOn: false, frontPageText: null };
   db.spaces.push(
     { ...live, id: ids.organization, slug: 'old-time-fiddle', name: 'Old-Time Fiddle' },
     { ...live, id: ids.space, slug: 'fiddle', name: 'Fiddle School' },
   );
-  db.profiles.push({ id: ids.owner, email: 'fiddle@example.test', isPlatformAdmin: false, isCreator: false });
+  db.profiles.push({ id: ids.owner, email: 'fiddle@example.test', isPlatformAdmin: false });
   for (const [profileId, displayName] of [[ids.owner, 'Fern (fiddle)'], [student, 'Rob the fiddler']] as const) {
     db.personProfiles.push({ organizationId: ids.organization, profileId, displayName, avatarPath: null, bio: null });
     db.spaceProfiles.push({ spaceId: ids.organization, profileId }, { spaceId: ids.space, profileId });
@@ -39,7 +39,7 @@ export function seedFiddle(db: Db, now: Date = new Date()): Db {
     position: 0,
     themeOverride: null,
     certificates: false,
-    coverPath: null,
+    coverPath: null, onFrontPage: true,
     ...p,
   });
   db.products.push(

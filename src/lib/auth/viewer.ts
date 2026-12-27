@@ -1,4 +1,5 @@
 // Who is looking at which space. Pure over Repo; session lookup lives in currentViewer.ts.
+import { isHubSpace } from '@/config/platform';
 import type { Repo } from '@/lib/data/repo';
 import type { Profile, Role, Space } from '@/lib/data/types';
 import { can, type Capability } from './capabilities';
@@ -30,13 +31,16 @@ export async function resolveViewer(
   // (grants, profile) still applies; 'unpaid' hides the grants in getRepo.
   const names = { displayName: own?.displayName ?? profile.email, avatarPath: own?.avatarPath ?? null };
   if (viewAs) return { space, profile: { ...profile, isPlatformAdmin: false }, role: null, ...names, viewAs };
-  return {
-    space,
-    profile,
-    // Super admin acts as owner in every space (G1); the DB role helpers do the same.
-    role: member?.role ?? (profile.isPlatformAdmin ? 'owner' : null),
-    ...names,
-  };
+  // Platform owner acts as admin in every space (G1); the DB role helpers do the same.
+  const role = member?.role ?? (profile.isPlatformAdmin ? 'owner' : await sharedRole(repo, space, profile.id));
+  return { space, profile, role, ...names };
+}
+
+/** On the hub: an admin of any space in the organization runs the shared parts (G48, SQL space_role). */
+async function sharedRole(repo: Repo, space: Space, profileId: string): Promise<Role | null> {
+  if (!isHubSpace(space)) return null;
+  const owned = await repo.ownedSpaces(profileId);
+  return owned.some((s) => s.organizationId === space.organizationId) ? 'shared' : null;
 }
 
 /** The same person in another space (G30 global inbox: DM threads of every site of the organization).
@@ -49,8 +53,3 @@ export async function viewerInSpace(repo: Repo, viewer: Viewer, spaceId: string)
 }
 
 export const viewerCan = (viewer: Viewer, cap: Capability): boolean => viewer.role !== null && can(viewer.role, cap);
-
-/** Site and studio of a draft or archived space: staff and platform admins only.
- * Login, claim and account pages stay open so a new owner can get in. */
-export const canSeeSpace = (viewer: Viewer): boolean =>
-  viewer.space.status === 'live' || viewer.role !== null || viewer.profile?.isPlatformAdmin === true;

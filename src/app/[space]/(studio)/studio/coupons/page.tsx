@@ -16,7 +16,7 @@ export default async function StudioCouponsPage({ params }: PageProps<'/[space]/
   if (!viewer || !coupons) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="Sales" role={viewer.role} />
+      <SectionHead section="Sales" viewer={viewer} />
       <CouponsOverview coupons={coupons} locale={viewer.space.locale} now={new Date()} />
     </Stack>
   );

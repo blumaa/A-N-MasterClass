@@ -21,7 +21,7 @@ select is(
    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
   0, 'no public table without RLS');
 
-select is((select count(*)::int from public.role_capabilities), 28, 'matrix has 28 rows');
+select is((select count(*)::int from public.role_capabilities), 26, 'matrix has 26 rows');
 
 select * from finish(true);
 rollback;

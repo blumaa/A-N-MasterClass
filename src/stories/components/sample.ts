@@ -1,6 +1,6 @@
 // Made-up content of the component stories. Dates are fixed: a story looks the same every day.
 import type { ActionState, FormAction } from '@/components/ActionForm/ActionForm';
-import type { NavItem, Product } from '@/lib/data/types';
+import type { ChangeLogEntry, NavItem, Product, Space } from '@/lib/data/types';
 import type { CatalogItem } from '@/features/platform/api/catalog';
 
 export const NOW = new Date('2030-01-15T12:00:00Z');
@@ -33,7 +33,7 @@ export const product = (over: Partial<Product> = {}): Product => ({
   position: 0,
   themeOverride: null,
   certificates: false,
-  coverPath: null,
+  coverPath: null, onFrontPage: true,
   ...over,
 });
 
@@ -50,3 +50,31 @@ export const catalogItem = (over: Partial<CatalogItem> = {}): CatalogItem => ({
   ...over,
 });
 
+
+export const space = (over: Partial<Space> = {}): Space => ({
+  id: 'space-1',
+  organizationId: 'org-1',
+  slug: 'rope-evenings',
+  name: 'Rope evenings',
+  status: 'live',
+  locale: 'en',
+  isTest: false,
+  libraryOn: false,
+  frontPageText: null,
+  ...over,
+});
+
+export const change = (over: Partial<ChangeLogEntry> = {}): ChangeLogEntry => ({
+  id: 'change-1',
+  organizationId: 'org-1',
+  spaceId: 'org-1',
+  actorId: 'teacher',
+  actorName: 'Sam',
+  byPlatform: false,
+  action: 'changed',
+  what: 'pages',
+  label: 'About',
+  changes: [],
+  createdAt: daysAgo(1),
+  ...over,
+});

@@ -60,7 +60,7 @@ export async function setPasswordAction(_prev: AuthFormState, form: FormData): P
   return savePassword(form, safeNext(form.get('next')) ?? (await homeHere()), signInHref);
 }
 
-/** Platform host (G1): after the platform sign-in link (super admin or creator), lands on the admin area. */
+/** Platform host (G1): after the platform sign-in link (platform admin), lands on the admin area. */
 export async function platformSetPasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   return savePassword(form, platformAdminHref, signInHref);
 }

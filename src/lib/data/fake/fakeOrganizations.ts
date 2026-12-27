@@ -37,7 +37,7 @@ export function createFakeOrganizationsRepo(db: Db, id: (prefix: string) => stri
     async createOrganization({ slug, name, firstSpaceId }) {
       checkNewSlug(db, slug);
       const organizationId = id('space');
-      const hub: Space = { id: organizationId, organizationId, slug, name, status: 'live', locale: 'en', isTest: false, libraryOn: false };
+      const hub: Space = { id: organizationId, organizationId, slug, name, status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null };
       const community: Product = {
         id: id('prod'),
         spaceId: organizationId,
@@ -49,7 +49,7 @@ export function createFakeOrganizationsRepo(db: Db, id: (prefix: string) => stri
         position: 0,
         themeOverride: null,
         certificates: false,
-        coverPath: null,
+        coverPath: null, onFrontPage: true,
       };
       db.spaces.push(hub);
       db.products.push(community);

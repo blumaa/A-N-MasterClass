@@ -106,7 +106,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     async createProfile(email) {
       const key = email.toLowerCase();
       if (db.profiles.some((p) => p.email === key)) throw new ConstraintError('email taken');
-      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false, isCreator: false };
+      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false };
       db.profiles.push(row);
       return row;
     },
@@ -189,7 +189,7 @@ export function createFakeRepo(db: Db): FakeRepo {
         status: 'draft',
         themeOverride: null,
         certificates: false,
-        coverPath: null,
+        coverPath: null, onFrontPage: true,
         position: nextPosition(db.products.filter((p) => p.spaceId === input.spaceId)),
       };
       db.products.push(row);

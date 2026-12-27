@@ -1,5 +1,5 @@
 // Platform host (G1, G17, G45), only for running the platform. (auth): sign in, claim link, forgot
-// password. (app)/admin: super admin + creator shell.
+// password. (app)/admin: platform admin shell.
 import type { Metadata } from 'next';
 import { PLATFORM_NAME } from '@/config/platform';
 

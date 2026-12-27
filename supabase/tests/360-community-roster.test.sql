@@ -25,7 +25,7 @@ begin
     (s, 'sqltest-roster', 'Roster', 'live'), (other_space, 'sqltest-roster-2', 'Other', 'live');
   insert into public.space_members values
     (s, tests.get_supabase_uid('ros-owner'), 'owner', now()),
-    (s, tests.get_supabase_uid('ros-admin'), 'admin', now()),
+    (s, tests.get_supabase_uid('ros-admin'), 'owner', now()),
     (s, tests.get_supabase_uid('ros-assistant'), 'assistant', now()),
     (s, tests.get_supabase_uid('ros-support'), 'support', now()),
     (other_space, tests.get_supabase_uid('ros-stranger'), 'owner', now());

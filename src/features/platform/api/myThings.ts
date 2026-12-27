@@ -1,6 +1,6 @@
 // Home (G35): what one person has across the spaces of one organization they can open. Programs and coaching =
 // active grant; clubs = joined; spaces = any of these, or on the team. Published products only.
-// Teams count by membership row, so a super admin does not "have" every space. Dates are added in app/.
+// Teams count by membership row, so a platform admin does not "have" every space. Dates are added in app/.
 import type { Repo } from '@/lib/data/repo';
 import type { Product, Space } from '@/lib/data/types';
 import { spaceLinks } from './addresses';
@@ -21,7 +21,8 @@ export async function myThings(repo: Repo, { organizationId, platformOrigin, pro
     links.map(async ({ space, address }) => {
       if (!address) return null;
       const [grants, member] = await Promise.all([repo.grants(space.id, profileId, now), repo.member(space.id, profileId)]);
-      if (space.status !== 'live' && !member) return null;
+      // A hidden space stays open to its buyers (G48).
+      if (space.status === 'draft' && !member) return null;
       const held = new Set(grants.map((g) => g.productId));
       const [products, branding] = await Promise.all([repo.products(space.id), repo.branding(space.id)]);
       const open = products.filter((p) => p.status === 'published');

@@ -21,7 +21,7 @@ export function createFakeTeamRepo(db: Db): TeamRepo {
           return { profileId: m.profileId, role: m.role, displayName: name ?? email, email };
         }),
     async addStaff(row) {
-      if (!STAFF_ROLES.includes(row.role)) throw new ConstraintError('staff role must be admin, assistant or support');
+      if (!STAFF_ROLES.includes(row.role)) throw new ConstraintError('staff role must be owner, assistant or support');
       const profile = db.profiles.find((p) => p.email === row.email.toLowerCase());
       if (!profile) return null;
       if (db.members.some(isMember(row.spaceId, profile.id))) throw new ConstraintError(ALREADY_MEMBER);

@@ -1,4 +1,4 @@
-// Platform sign-in link (G1, 10 days, single use) for a person a super admin added. The token is
+// Platform sign-in link (G1, 10 days, single use) for a person a platform admin added. The token is
 // used up only by the form post, never by opening the page (link scanners open links).
 import type { Metadata } from 'next';
 import { SubmitButton } from '@/components/SubmitButton/SubmitButton';

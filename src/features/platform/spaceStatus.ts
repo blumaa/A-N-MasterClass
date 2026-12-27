@@ -4,7 +4,7 @@ import type { SpaceStatus } from '@/lib/data/types';
 export const SPACE_STATUS_LABELS: Record<SpaceStatus, string> = {
   draft: 'Draft',
   live: 'Live',
-  archived: 'Archived',
+  archived: 'Hidden',
 };
 
 export const SPACE_STATUS_TONES = { draft: 'warning', live: 'success', archived: 'neutral' } as const satisfies Record<SpaceStatus, string>;
@@ -13,5 +13,5 @@ export const SPACE_STATUS_TONES = { draft: 'warning', live: 'success', archived:
 export const SPACE_STATUS_HINTS: Record<SpaceStatus, string> = {
   draft: 'Being built. Only the owner, staff and platform admins see the site.',
   live: 'Open to everyone.',
-  archived: 'Closed to the public. Owner, staff and platform admins still see it.',
+  archived: 'Hidden from visitors. People who bought, its admins and helpers still open it.',
 };

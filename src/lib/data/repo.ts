@@ -58,11 +58,11 @@ import type {
   PaymentCredentials,
   PaymentEnv,
   ModerationLogEntry,
+  ChangeLogEntry,
   NewPostPhoto,
   Post,
   PostPhoto,
   Product,
-  PlatformRole,
   Profile,
   PushMute,
   PushSubscription,
@@ -86,7 +86,7 @@ import type {
 export type * from './contentRepo';
 
 export type NewProduct = Pick<Product, 'spaceId' | 'kind' | 'slug' | 'title'>;
-export type ProductPatch = Partial<Pick<Product, 'slug' | 'title' | 'subtitle' | 'status' | 'themeOverride' | 'certificates' | 'coverPath'>>;
+export type ProductPatch = Partial<Pick<Product, 'slug' | 'title' | 'subtitle' | 'status' | 'themeOverride' | 'certificates' | 'coverPath' | 'onFrontPage'>>;
 /** questionId null: new question at the end. Options replace the old ones in order. */
 export type QuizQuestionInput = {
   partId: string;
@@ -186,7 +186,7 @@ export type SessionWhere = { spaceId: string; productId?: string; clientId?: str
 export type NewSpace = { organizationId: string; slug: string; name: string; isTest: boolean };
 /** firstSpaceId moves out of its organization into the new one. */
 export type NewOrganization = { slug: string; name: string; firstSpaceId?: string };
-export type SpacePatch = Partial<Pick<Space, 'name' | 'status' | 'libraryOn'>>;
+export type SpacePatch = Partial<Pick<Space, 'name' | 'status' | 'libraryOn' | 'frontPageText'>>;
 
 /** One member's data in one space (G25 export): JSON keys as in member_space_data. */
 export type MemberSpaceData = Record<string, unknown>;
@@ -237,29 +237,29 @@ export interface Repo extends ContentRepo {
   /** New space starts as draft with the default locale. */
   createSpace(input: NewSpace): Promise<Space>;
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
-  /** Super admin only: new organization with its community (SQL create_organization). Returns its id. */
+  /** Platform admin only: new organization with its community (SQL create_organization). Returns its id. */
   createOrganization(input: NewOrganization): Promise<string>;
-  /** Super admin only: the space joins another organization; its people come along, community posts stay. */
+  /** Platform admin only: the space joins another organization; its people come along, community posts stay. */
   moveSpace(spaceId: string, organizationId: string): Promise<void>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
-  /** Super admins and creators ordered by email. Empty unless the caller is a super admin (RLS). */
+  /** Platform admins ordered by email. Empty unless the caller is one (RLS). */
   platformPeople(): Promise<Profile[]>;
   /**
-   * Sets the platform role (null = none) of the account with this email (SQL set_platform_role).
+   * Makes the account with this email a platform admin, or takes that away (SQL set_platform_role).
    * Null = no account. ConstraintError(SELF_ROLE) when actorId is that account. Live DB uses auth.uid(), not actorId.
    */
-  setPlatformRole(input: { email: string; role: PlatformRole | null; actorId: string }): Promise<string | null>;
-  /** Creator or super admin makes a draft space owned by actorId (SQL create_own_space). Returns the space id. */
+  setPlatformAdmin(input: { email: string; isAdmin: boolean; actorId: string }): Promise<string | null>;
+  /** An admin of the organization (or a platform admin) makes a draft space there and becomes its admin (SQL create_own_space). Returns the space id. */
   createOwnSpace(input: { organizationId: string; slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
   /** Spaces the profile owns, ordered by name. */
   ownedSpaces(profileId: string): Promise<Space[]>;
   /**
-   * Sign-in state per account (SQL platform_account_states, super admins only). spaceId null = platform
+   * Sign-in state per account (SQL platform_account_states, platform admins only). spaceId null = platform
    * links, else that space's. Unknown ids are left out.
    */
   accountStates(profileIds: string[], spaceId: string | null): Promise<AccountState[]>;
-  /** Owners of every space. Empty unless the caller is a super admin (RLS). */
+  /** Owners of every space. Empty unless the caller is a platform admin (RLS). */
   spaceOwners(): Promise<SpaceOwner[]>;
 
   // studio team (G15, staff.manage)
@@ -508,6 +508,9 @@ export interface Repo extends ContentRepo {
   moderationLog(communityId: string): Promise<ModerationLogEntry[]>;
   /** Target must exist (post, or comment on a post); channel and community come from it. */
   logModeration(entry: NewModerationLog): Promise<void>;
+
+  /** Recorded changes of one space, newest first. The hub also has those of deleted spaces. RLS: its admins. */
+  changeLog(space: Pick<Space, 'id' | 'organizationId'>, limit: number): Promise<ChangeLogEntry[]>;
 
   /** The latest `limit` messages, returned oldest first. */
   messages(where: MessageWhere, limit: number): Promise<Message[]>;

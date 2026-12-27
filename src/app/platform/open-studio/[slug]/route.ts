@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { studioHandoffUrl } from '@/features/platform/api/handoff';
-import { currentPlatformUser } from '@/lib/auth/currentViewer';
+import { currentPlatformAdmin } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { pageLoadOnly } from '@/lib/pageLoadOnly';
 import { platformOpenStudioHref, platformSpaceHref } from '@/lib/platformPaths';
@@ -14,8 +14,8 @@ export async function GET(req: Request, ctx: RouteContext<'/platform/open-studio
   const routerFetch = pageLoadOnly(req);
   if (routerFetch) return routerFetch;
   const { slug } = await ctx.params;
-  const user = await currentPlatformUser();
-  if (!user) redirect(signInFor(platformOpenStudioHref(slug)));
-  const url = await studioHandoffUrl(getRepo(), headersOrigin(await headers()), slug, user.profile.id, new Date());
+  const admin = await currentPlatformAdmin();
+  if (!admin) redirect(signInFor(platformOpenStudioHref(slug)));
+  const url = await studioHandoffUrl(getRepo(), headersOrigin(await headers()), slug, admin.id, new Date());
   redirect(url ?? platformSpaceHref(slug));
 }

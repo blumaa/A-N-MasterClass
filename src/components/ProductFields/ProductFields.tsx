@@ -6,7 +6,7 @@ import { CoverField, type ImageSrc } from './CoverField';
 
 export type { ImageSrc };
 
-export function ProductFields({ product, imageSrc }: { product: Product; imageSrc: ImageSrc }) {
+export function ProductFields({ product, imageSrc, withStatus = true }: { product: Product; imageSrc: ImageSrc; withStatus?: boolean }) {
   return (
     <>
       <Field label="Title">
@@ -15,7 +15,7 @@ export function ProductFields({ product, imageSrc }: { product: Product; imageSr
       <Field label="Subtitle">
         <Input name="subtitle" defaultValue={product.subtitle ?? ''} />
       </Field>
-      <StatusSelect value={product.status} />
+      {withStatus ? <StatusSelect value={product.status} /> : null}
       <CoverField path={product.coverPath} imageSrc={imageSrc} />
     </>
   );

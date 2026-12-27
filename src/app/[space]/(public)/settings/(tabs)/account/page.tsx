@@ -33,7 +33,7 @@ export default async function AccountSettingsPage({ params }: PageProps<'/[space
         exportHref={accountDataHref}
         deleteAction={deleteAccountAction}
         spaceName={viewer.space.name}
-        canDelete={viewer.role !== 'owner'}
+        canDelete={viewer.role !== 'owner' && viewer.role !== 'shared'}
       />
     </Stack>
   );

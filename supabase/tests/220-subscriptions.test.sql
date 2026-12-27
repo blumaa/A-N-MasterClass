@@ -14,7 +14,7 @@ begin
   perform tests.create_supabase_user('sub_other', 'sub_other@test');
   insert into public.spaces (id, slug, name, status) values (sp, 'sub-space', 'Subscription space', 'live');
   insert into public.space_members values
-    (sp, tests.get_supabase_uid('sub_admin'), 'admin', now()),
+    (sp, tests.get_supabase_uid('sub_admin'), 'owner', now()),
     (sp, tests.get_supabase_uid('sub_assistant'), 'assistant', now());
   insert into public.offers (id, space_id, slug, title, price_cents, currency, status, kind, billing_interval, trial_days, installments) values
     ('22b00000-0000-4000-8000-000000000001', sp, 'sub-monthly', 'Monthly', 1500, 'EUR', 'published', 'subscription', 'month', 7, null),

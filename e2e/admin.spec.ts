@@ -143,11 +143,34 @@ test('team: invite, change role, remove', async ({ page }) => {
 
   await row.getByRole('combobox').selectOption('Admin');
   await row.getByRole('button', { name: 'Save' }).click();
-  await expect(row.getByRole('combobox')).toHaveValue(/admin/i);
+  await expect(row.getByRole('combobox')).toHaveValue('owner');
 
   await row.getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
   await expect(row).toHaveCount(0);
+});
+
+test('front page: own text shows on the front page of the organization', async ({ page }) => {
+  const text = unique('Calm classes');
+  await page.goto('/studio/front-page');
+  await page.getByRole('textbox', { name: 'Text' }).fill(text);
+  await page.getByRole('button', { name: 'Save text' }).click();
+  await expect(page.getByText('Saved')).toBeVisible();
+  await page.goto(new URL('/', page.url().replace('alexander.', 'discover.')).href);
+  await expect(page.getByText(text)).toBeVisible();
+});
+
+test('spaces: an admin creates one; it starts as a draft', async ({ page }) => {
+  const name = unique('Evening');
+  await page.goto('/studio/front-page');
+  await page.getByRole('link', { name: 'shared Studio' }).click();
+  await expect(page).toHaveURL(/discover\..*\/studio\/communities$/);
+  await page.getByRole('link', { name: 'Spaces' }).click();
+  await page.getByRole('textbox', { name: 'Space name' }).fill(name);
+  await page.getByRole('button', { name: 'Create space' }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
 });
 
 /** Adds "Chapter 1" on 7 January 2030 from the club's calendar. */

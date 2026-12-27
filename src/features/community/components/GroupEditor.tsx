@@ -58,7 +58,7 @@ export function GroupEditor({ communityId, groups, settings }: Props) {
       </Heading>
       <CommunityForm inline fields={{ op: 'saveSettings', communityId }} submit="Save messaging">
         <YesNoSelect name="dmsEnabled" label="Direct messages" value={settings.dmsEnabled} yes="On" no="Off" />
-        <YesNoSelect name="founderDms" label="Members can message the owner" value={settings.founderDms} yes="Yes" no="No" />
+        <YesNoSelect name="founderDms" label="Members can message the admins" value={settings.founderDms} yes="Yes" no="No" />
       </CommunityForm>
     </Stack>
   );

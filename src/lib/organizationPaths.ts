@@ -18,3 +18,11 @@ export const joinFor = (next: string): string => `${joinPath}?next=${encodeURICo
 /** A page on a space of the organization (`next`), signed in there as the same person (hand-off). */
 export const openSpaceHref = (slug: string, next: string): string =>
   `/open/${encodeURIComponent(slug)}?next=${encodeURIComponent(next)}`;
+
+// Studio pages about the organization (G47, G48).
+/** On the hub: its spaces. */
+export const studioSpacesHref = '/studio/spaces';
+/** Who changed what: shared parts on the hub, changes by the platform on a space. */
+export const studioHistoryHref = '/studio/history';
+/** On a space: how it shows on the front page. */
+export const studioFrontPageHref = '/studio/front-page';

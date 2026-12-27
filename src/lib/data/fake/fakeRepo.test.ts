@@ -10,11 +10,11 @@ let repo: FakeRepo;
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 'org', organizationId: 'org', slug: 'folk', name: 'Folk', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false },
-    { id: 's2', organizationId: 'org', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false },
+    { id: 'org', organizationId: 'org', slug: 'folk', name: 'Folk', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: 's2', organizationId: 'org', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
   );
-  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false, isCreator: false });
+  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false });
 });
 
 async function program(spaceId = 's1', slug = 'shibari-101') {
@@ -185,7 +185,7 @@ describe('platform tenancy', () => {
 
   it('creates a draft space and refuses a bad, reserved or duplicate slug', async () => {
     const s = await repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Fiddle', isTest: true });
-    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false });
+    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false, frontPageText: null });
     expect((await repo.spaceBySlug('fiddle'))?.id).toBe(s.id);
     await expect(repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
     await expect(repo.createSpace({ organizationId: 'org', slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);
@@ -201,7 +201,7 @@ describe('platform tenancy', () => {
   it('adds a member once', async () => {
     await repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'owner' });
     expect(await repo.member('s1', 'u1')).toEqual({ spaceId: 's1', profileId: 'u1', role: 'owner' });
-    await expect(repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'admin' })).rejects.toBeInstanceOf(ConstraintError);
+    await expect(repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'support' })).rejects.toBeInstanceOf(ConstraintError);
   });
 
   it('attaches a host lowercased, refuses a taken host, removes it', async () => {

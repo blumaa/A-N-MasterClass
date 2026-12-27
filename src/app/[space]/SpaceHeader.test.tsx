@@ -117,7 +117,7 @@ describe('SpaceHeader', () => {
     expect(screen.queryByRole('link', { name: /^Messages/ })).toBeNull();
   });
 
-  it('super admin: the view-as switch sits in the account panel and the phone menu, before sign out (G30)', () => {
+  it('platform admin: the view-as switch sits in the account panel and the phone menu, before sign out (G30)', () => {
     const viewAs = <button type="submit">View as member</button>;
     render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} viewAs={viewAs} />);
     fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }));

@@ -18,7 +18,7 @@ begin
     ('51051051-5105-4105-8105-510510510510', 'cl-space', 'CL'),
     ('51051051-5105-4105-8105-510510510519', 'cl-other', 'CL Other');
   insert into public.space_members (space_id, profile_id, role) values
-    ('51051051-5105-4105-8105-510510510510', tests.get_supabase_uid('cl-staff'), 'admin'),
+    ('51051051-5105-4105-8105-510510510510', tests.get_supabase_uid('cl-staff'), 'assistant'),
     ('51051051-5105-4105-8105-510510510519', tests.get_supabase_uid('cl-other'), 'owner');
   -- The space's own hub group (G31 step 3): a club group must fit next to it.
   insert into public.access_groups (id, community_id, title, space_id)

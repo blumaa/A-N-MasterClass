@@ -1,8 +1,7 @@
-// Platform forms (G1). Super admin: create a space with its owner, change status, attach/detach a
-// domain, make a domain primary, copy a fresh sign-in link for an owner or a platform person, add
-// people with a platform role. Creator: create an own space,
-// change its status. Commands on an existing space name it by slug.
-import { PLATFORM_ROLES, SPACE_STATUSES, type PlatformRole, type SpaceStatus } from '@/lib/data/types';
+// Platform forms (G1), platform admins only: create a space with its owner, change status, attach/detach a
+// domain, make a domain primary, copy a fresh sign-in link for an owner or a platform admin, add or
+// remove platform admins. Commands on an existing space name it by slug.
+import { SPACE_STATUSES, type SpaceStatus } from '@/lib/data/types';
 import { flag, parser } from '@/lib/forms/commands';
 import { FormError, type FormReader } from '@/lib/forms/formReader';
 import { isValidSlug } from '@/lib/tenancy/slug';
@@ -11,15 +10,10 @@ import { slugify } from '@/lib/text/slugify';
 
 export type NewSpaceInput = { organizationId: string; name: string; slug: string; ownerEmail: string; ownerName: string; isTest: boolean };
 
-/** role null = no platform role (removes the person from the list). */
 export type PeopleCommand =
-  | { op: 'addPerson'; email: string; role: PlatformRole }
-  | { op: 'setRole'; email: string; role: PlatformRole | null }
+  | { op: 'addPerson'; email: string }
+  | { op: 'setAdmin'; email: string; on: boolean }
   | { op: 'personLink'; profileId: string };
-
-export type CreatorCommand =
-  | { op: 'createOwn'; organizationId: string; name: string; slug: string; ownerName: string }
-  | { op: 'setOwnStatus'; slug: string; status: SpaceStatus };
 
 export type SpacesCommand =
   | ({ op: 'create' } & NewSpaceInput)
@@ -29,7 +23,7 @@ export type SpacesCommand =
   | { op: 'makePrimary'; slug: string; host: string }
   | { op: 'ownerLink'; slug: string; profileId: string };
 
-export type PlatformCommand = SpacesCommand | PeopleCommand | CreatorCommand;
+export type PlatformCommand = SpacesCommand | PeopleCommand;
 
 /** Bare host with at least one dot: labels of letters, digits, inner hyphens. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -48,13 +42,13 @@ function readEmail(r: FormReader): string {
 
 /** Name plus short name (slug). A blank slug comes from the name; a typed one is tidied
  *  (case, spaces, symbols). A web address or reserved word is refused with what to do instead. */
-function nameAndSlug(r: FormReader): { name: string; slug: string } {
+export function nameAndSlug(r: FormReader): { name: string; slug: string } {
   const name = r.required('name');
   const typed = (r.raw('slug') ?? '').trim();
   if (/[./:]/.test(typed)) {
     const suggestion = slugify(typed.replace(/^[a-z]+:\/\//i, '').split(/[./]/)[0] ?? '');
     throw new FormError(
-      `Short name “${typed}” is a web address. Use a short name like “${suggestion || 'my-space'}”; connect the domain on the space page after creating it.`,
+      `Short name “${typed}” is a web address. Use a short name like “${suggestion || 'my-space'}”; its own domain is connected later.`,
     );
   }
   const slug = slugify(typed || name);
@@ -77,11 +71,9 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   removeDomain: (r) => ({ op: 'removeDomain', slug: r.required('slug'), host: readHost(r) }),
   makePrimary: (r) => ({ op: 'makePrimary', slug: r.required('slug'), host: readHost(r) }),
   ownerLink: (r) => ({ op: 'ownerLink', slug: r.required('slug'), profileId: r.required('profileId') }),
-  addPerson: (r) => ({ op: 'addPerson', email: readEmail(r), role: r.oneOf('role', PLATFORM_ROLES) }),
-  setRole: (r) => ({ op: 'setRole', email: readEmail(r), role: r.raw('role') ? r.oneOf('role', PLATFORM_ROLES) : null }),
+  addPerson: (r) => ({ op: 'addPerson', email: readEmail(r) }),
+  setAdmin: (r) => ({ op: 'setAdmin', email: readEmail(r), on: flag(r, 'on') }),
   personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),
-  createOwn: (r) => ({ op: 'createOwn', organizationId: r.required('organizationId'), ...nameAndSlug(r), ownerName: r.required('ownerName') }),
-  setOwnStatus: (r) => ({ op: 'setOwnStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
 });
 
 /** Join an organization (G29): the email, normalized; null when not an email. */

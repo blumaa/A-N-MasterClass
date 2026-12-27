@@ -13,18 +13,18 @@ beforeEach(() => {
 
 const as = async (profileId: string | null): Promise<Viewer> => (await resolveViewer(repo, 'alexander', profileId))!;
 const run = async (who: string, command: Parameters<typeof runTeamCommand>[2]) => runTeamCommand(repo, await as(who), command, NOW);
-const invite = (email: string, role: 'admin' | 'assistant' | 'support' = 'support') =>
+const invite = (email: string, role: 'owner' | 'assistant' | 'support' = 'support') =>
   ({ op: 'invite', email, displayName: 'Kim', role }) as const;
 
 describe('studioTeam', () => {
-  it('staff.manage only; owner first, then by role; owner and self are not editable', async () => {
+  it('staff.manage only; admins first; everyone but yourself is editable', async () => {
     expect(await studioTeam(repo, await as(SEED_IDS.assistant))).toBeNull();
     expect(await studioTeam(repo, await as(SEED_IDS.student))).toBeNull();
-    await repo.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.student, role: 'admin' });
+    await repo.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.student, role: 'owner' });
     const rows = (await studioTeam(repo, await as(SEED_IDS.student)))!;
     expect(rows.map((r) => [r.displayName, r.role, r.editable])).toEqual([
-      ['Alexander', 'owner', false],
-      ['Robin (student)', 'admin', false],
+      ['Alexander', 'owner', true],
+      ['Robin (student)', 'owner', false],
       ['Sam (assistant)', 'assistant', true],
     ]);
   });
@@ -54,10 +54,10 @@ describe('runTeamCommand', () => {
     });
   });
 
-  it('changes a role and removes staff; never the owner or yourself', async () => {
-    expect(await run(SEED_IDS.alexanderOwner, { op: 'setRole', profileId: SEED_IDS.assistant, role: 'admin' })).toEqual({ ok: true });
-    expect(await repo.member(SEED_IDS.alexander, SEED_IDS.assistant)).toMatchObject({ role: 'admin' });
-    expect(await run(SEED_IDS.assistant, { op: 'setRole', profileId: SEED_IDS.alexanderOwner, role: 'support' })).toMatchObject({
+  it('changes a role and removes staff; admins too, never yourself', async () => {
+    expect(await run(SEED_IDS.alexanderOwner, { op: 'setRole', profileId: SEED_IDS.assistant, role: 'owner' })).toEqual({ ok: true });
+    expect(await repo.member(SEED_IDS.alexander, SEED_IDS.assistant)).toMatchObject({ role: 'owner' });
+    expect(await run(SEED_IDS.alexanderOwner, { op: 'setRole', profileId: SEED_IDS.alexanderOwner, role: 'support' })).toMatchObject({
       ok: false,
       error: 'invalid',
     });

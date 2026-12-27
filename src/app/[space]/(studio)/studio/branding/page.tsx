@@ -22,7 +22,7 @@ export default async function StudioBrandingPage({ params }: PageProps<'/[space]
   const marks = await spaceMarks(getRepo(), viewer.space.id);
   return (
     <Stack gap="loose">
-      <SectionHead section="Space page" role={viewer.role} />
+      <SectionHead section="Space page" viewer={viewer} />
       <Text tone="secondary">Seven colours drive every surface. Text must stay readable, so hard-to-read combinations cannot be saved.</Text>
       <BrandingEditor
         action={saveBrandingAction}

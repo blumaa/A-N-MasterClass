@@ -57,6 +57,7 @@ function SpacePanel({ space }: { space: CatalogSpace }) {
         </Heading>
         <AppLink href={space.siteHref}>Open space page</AppLink>
       </div>
+      {space.text ? <Text>{space.text}</Text> : null}
       {space.tabs.length === 0 ? (
         <Text tone="muted">Nothing here yet.</Text>
       ) : (

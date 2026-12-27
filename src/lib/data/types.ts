@@ -24,16 +24,15 @@ export type Space = {
   isTest: boolean;
   /** Member library is on (G39). */
   libraryOn: boolean;
+  /** Own words on the organization's front page (G48). null = none. */
+  frontPageText: string | null;
 };
 
 /** A host attached to a space (G17). Host stored lowercase. */
 export type SpaceDomain = { host: string; spaceId: string; isPrimary: boolean };
 
-/** isPlatformAdmin: super admin. isCreator: makes and runs own spaces. At most one is true (G1). */
-export type Profile = { id: string; email: string; isPlatformAdmin: boolean; isCreator: boolean };
-
-export const PLATFORM_ROLES = ['admin', 'creator'] as const;
-export type PlatformRole = (typeof PLATFORM_ROLES)[number];
+/** isPlatformAdmin: platform admin, runs the platform (G1). */
+export type Profile = { id: string; email: string; isPlatformAdmin: boolean };
 
 /** One per person, same on every site (G30). avatarPath: object in the public `site` bucket (<any space>/avatars/<profile>/<name>). */
 export type PersonProfile = {
@@ -65,13 +64,14 @@ export type SpaceBranding = {
   headerDisplay: HeaderDisplay;
 };
 
-export type Member = { spaceId: string; profileId: string; role: Role };
+export type Member = { spaceId: string; profileId: string; role: StaffRole };
 /** Studio Team row: staff with name and email. */
-export type StaffEntry = { profileId: string; role: Role; displayName: string; email: string };
+export type StaffEntry = { profileId: string; role: StaffRole; displayName: string; email: string };
 export type NewStaff = { spaceId: string; email: string; role: StaffRole; displayName: string };
 /** Studio People: a person added by hand (Kajabi "Grant offer"). */
 export type NewPerson = { spaceId: string; email: string; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
+/** shared: admin of a space of the organization, on its hub (G48). */
 export type RosterEntry = { profileId: string; role: Role | null };
 
 export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'club'] as const;
@@ -92,6 +92,8 @@ export type Product = {
   certificates: boolean;
   /** Cover image: object path in the public `site` bucket, space folder. null = placeholder. */
   coverPath: string | null;
+  /** Listed on the organization's front page (G48); its own page and the space page are not affected. */
+  onFrontPage: boolean;
 };
 
 export * from './contentTypes';
@@ -677,6 +679,23 @@ export type ModerationLogEntry = {
   action: ModerationAction;
   targetType: 'post' | 'comment';
   targetId: string;
+  createdAt: Date;
+};
+
+/** One changed field; from and to only for short plain fields. */
+export type FieldChange = { field: string; from?: string | null; to?: string | null };
+/** One row of the history (G47), written by the database. what: table name. spaceId null: the space is gone. actorName null: the person is. */
+export type ChangeLogEntry = {
+  id: string;
+  organizationId: string;
+  spaceId: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  byPlatform: boolean;
+  action: 'added' | 'changed' | 'removed';
+  what: string;
+  label: string | null;
+  changes: FieldChange[];
   createdAt: Date;
 };
 

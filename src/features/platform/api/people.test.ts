@@ -12,16 +12,16 @@ beforeEach(() => {
   repo = createFakeRepo(seedDb(NOW));
 });
 
-const people = async () => (await platformPeople(repo, NOW)).map((r) => [r.profile.email, r.profile.isPlatformAdmin, r.profile.isCreator]);
+const people = async () => (await platformPeople(repo, NOW)).map((r) => [r.profile.email, r.profile.isPlatformAdmin]);
 const openLinks = (profileId: string) => repo.db.claimTokens.filter((t) => t.profileId === profileId && t.spaceId === null && !t.usedAt);
 
 describe('platform people', () => {
-  it('adds a new email as creator: makes the account and a platform sign-in link', async () => {
-    const result = await runPeopleCommand(repo, { op: 'addPerson', email: 'new@example.test', role: 'creator' }, me, NOW);
+  it('adds a new email: makes the account and a platform sign-in link', async () => {
+    const result = await runPeopleCommand(repo, { op: 'addPerson', email: 'new@example.test' }, me, NOW);
     expect(result).toEqual({ ok: true, claimToken: expect.any(String) });
     expect(await people()).toEqual([
-      ['new@example.test', false, true],
-      ['platform@example.test', true, false],
+      ['new@example.test', true],
+      ['platform@example.test', true],
     ]);
     const token = result.ok ? result.claimToken! : '';
     expect(repo.db.claimTokens.find((t) => t.tokenHash === hashClaimToken(token))?.spaceId).toBeNull();
@@ -29,15 +29,15 @@ describe('platform people', () => {
     expect(signedIn).toBe((await repo.profileByEmail('new@example.test'))?.id);
   });
 
-  it('adds an existing account as super admin, also with a platform sign-in link', async () => {
-    const result = await runPeopleCommand(repo, { op: 'addPerson', email: 'alexander@example.test', role: 'admin' }, me, NOW);
+  it('adds an existing account too, also with a platform sign-in link', async () => {
+    const result = await runPeopleCommand(repo, { op: 'addPerson', email: 'alexander@example.test' }, me, NOW);
     expect(result).toEqual({ ok: true, claimToken: expect.any(String) });
     expect(openLinks(SEED_IDS.alexanderOwner)).toHaveLength(1);
-    expect((await people())[0]).toEqual(['alexander@example.test', true, false]);
+    expect((await people())[0]).toEqual(['alexander@example.test', true]);
   });
 
   it('copies a new sign-in link for a person: older unused links stop working', async () => {
-    const first = await runPeopleCommand(repo, { op: 'addPerson', email: 'new@example.test', role: 'creator' }, me, NOW);
+    const first = await runPeopleCommand(repo, { op: 'addPerson', email: 'new@example.test' }, me, NOW);
     const id = (await repo.profileByEmail('new@example.test'))!.id;
     const again = await runPeopleCommand(repo, { op: 'personLink', profileId: id }, me, NOW);
     expect(again).toEqual({ ok: true, claimToken: expect.any(String) });
@@ -45,34 +45,34 @@ describe('platform people', () => {
     expect(await claimAccount(repo, null, first.ok ? first.claimToken! : '', NOW)).toBeNull();
   });
 
-  it('refuses a link for someone with no platform role or no account', async () => {
+  it('refuses a link for someone who is no platform admin or no account', async () => {
     expect(await runPeopleCommand(repo, { op: 'personLink', profileId: SEED_IDS.alexanderOwner }, me, NOW)).toEqual({ ok: false, error: 'not_found' });
     expect(await runPeopleCommand(repo, { op: 'personLink', profileId: 'nobody' }, me, NOW)).toEqual({ ok: false, error: 'not_found' });
   });
 
   it('lists people with their status and owned spaces; one person in detail', async () => {
-    await runPeopleCommand(repo, { op: 'addPerson', email: 'alexander@example.test', role: 'creator' }, me, NOW);
+    await runPeopleCommand(repo, { op: 'addPerson', email: 'alexander@example.test' }, me, NOW);
     const rows = await platformPeople(repo, NOW);
-    expect(rows.map((r) => [r.profile.email, r.role, r.status.kind, r.spaces.map((s) => s.slug)])).toEqual([
-      ['alexander@example.test', 'creator', 'invited', ['alexander']],
-      ['platform@example.test', 'admin', 'needs_link', []],
+    expect(rows.map((r) => [r.profile.email, r.status.kind, r.spaces.map((s) => s.slug)])).toEqual([
+      ['alexander@example.test', 'invited', ['alexander']],
+      ['platform@example.test', 'needs_link', []],
     ]);
     const person = await platformPerson(repo, SEED_IDS.alexanderOwner, NOW);
-    expect(person).toMatchObject({ role: 'creator', status: { kind: 'invited' }, spaces: [{ slug: 'alexander' }] });
-    expect(await platformPerson(repo, SEED_IDS.student, NOW)).toMatchObject({ role: null });
+    expect(person).toMatchObject({ profile: { isPlatformAdmin: true }, status: { kind: 'invited' }, spaces: [{ slug: 'alexander' }] });
+    expect(await platformPerson(repo, SEED_IDS.student, NOW)).toMatchObject({ profile: { isPlatformAdmin: false } });
     expect(await platformPerson(repo, 'nobody', NOW)).toBeNull();
   });
 
-  it('changes and removes a role', async () => {
-    await runPeopleCommand(repo, { op: 'addPerson', email: 'alexander@example.test', role: 'admin' }, me, NOW);
-    expect(await runPeopleCommand(repo, { op: 'setRole', email: 'alexander@example.test', role: 'creator' }, me, NOW)).toEqual({ ok: true });
-    expect((await people())[0]).toEqual(['alexander@example.test', false, true]);
-    await runPeopleCommand(repo, { op: 'setRole', email: 'alexander@example.test', role: null }, me, NOW);
-    expect(await people()).toEqual([['platform@example.test', true, false]]);
+  it('removes a platform admin and adds them back', async () => {
+    const set = (on: boolean) => runPeopleCommand(repo, { op: 'setAdmin', email: 'alexander@example.test', on }, me, NOW);
+    expect(await set(true)).toEqual({ ok: true });
+    expect((await people())[0]).toEqual(['alexander@example.test', true]);
+    expect(await set(false)).toEqual({ ok: true });
+    expect(await people()).toEqual([['platform@example.test', true]]);
   });
 
   it('refuses changing your own role', async () => {
-    expect(await runPeopleCommand(repo, { op: 'setRole', email: 'platform@example.test', role: null }, me, NOW)).toEqual({
+    expect(await runPeopleCommand(repo, { op: 'setAdmin', email: 'platform@example.test', on: false }, me, NOW)).toEqual({
       ok: false,
       error: 'invalid',
       message: 'You cannot change your own role.',

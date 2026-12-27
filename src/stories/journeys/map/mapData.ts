@@ -69,8 +69,12 @@ const ADMIN_STAGES: MapStage[] = [
     { id: 'one-club', story: 'one-club', title: 'One club', who: A, states: [{ id: 'club-email', story: 'club-email', title: 'Club email', who: A }] },
     { id: 'groups', story: 'community-groups', title: 'Community groups', who: A },
     { id: 'site', story: 'space-page', title: 'Space page', who: A, states: [{ id: 'look', story: 'look', title: 'Look', who: A }] },
+    { id: 'own-front', story: 'front-page', title: 'On the front page', who: A },
     { id: 'people', story: 'people', title: 'People', who: A, states: [{ id: 'team', story: 'team', title: 'Team', who: A }] },
     { id: 'sales', story: 'sales', title: 'Sales', who: A, states: [{ id: 'payments', story: 'payments', title: 'Payments', who: A }] },
+    { id: 'shared', story: 'shared-studio', title: 'Shared Studio', who: A },
+    { id: 'own-spaces', story: 'spaces', title: 'Spaces', who: A },
+    { id: 'history', story: 'history', title: 'History', who: A },
   ]),
 ];
 
@@ -132,6 +136,11 @@ const LINKS: MapLink[] = [
   { from: 'clubs', to: 'one-club', tap: 'A club' },
   { from: 'one-club', to: 'club-email', tap: 'Email' },
   { from: 'site', to: 'look', tap: 'Look' },
+  { from: 'site', to: 'own-front', tap: 'Front page' },
+  { from: 'own-front', to: 'shared', tap: 'Shared Studio' },
+  { from: 'shared', to: 'own-spaces', tap: 'Spaces' },
+  { from: 'shared', to: 'history', tap: 'History', listOnly: true },
+  { from: 'own-spaces', to: 'programs', tap: 'Open Studio', listOnly: true },
   { from: 'people', to: 'team', tap: 'Team' },
   { from: 'sales', to: 'payments', tap: 'Payments' },
   { from: 'site', to: 'space', tap: 'View site', listOnly: true },
@@ -139,10 +148,7 @@ const LINKS: MapLink[] = [
 
 /** Not built yet. Delete a row when its screen gets a story above. */
 const PLANS: MapPlan[] = [
-  { title: 'Organization front page', text: 'Any admin of its spaces edits name, logo, colours, front page and community.' },
-  { title: 'History', text: 'Who changed or removed what in the shared parts.' },
   { title: 'Sending mailbox', text: 'Each organization sends email from its own address.' },
-  { title: 'Create a space', text: 'An admin creates a space in their own organization. It starts as a draft.' },
   { title: 'Close an organization', text: 'Members keep access for 90 days. The client gets a copy.' },
 ];
 

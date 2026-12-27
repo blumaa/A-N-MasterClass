@@ -1,7 +1,7 @@
 'use client';
-// Platform > People (G1): everyone with a platform role, how far they got signing in, spaces owned.
+// Platform > People (G1): every platform admin, how far they got signing in, spaces owned.
 // Row menu: copy a fresh sign-in link, open the person, remove from the platform. Nobody removes
-// themselves (one super admin always stays).
+// themselves (one platform admin always stays).
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AppLink } from '@/components/ui/links';
@@ -9,19 +9,18 @@ import { Badge, Button, ConfirmDialog, DataTable, Icon, Inline, Menu, MenuItem, 
 import { platformPersonHref } from '@/lib/platformPaths';
 import { platformAction } from '../actions';
 import { accountStatusLabel } from '../accountStatus';
-import type { PlatformPersonRow } from '../api/people';
-import { PLATFORM_ROLE_LABELS } from '../platformRoles';
+import type { PlatformPerson } from '../api/people';
 import { AccountStatusBadge } from './AccountStatusBadge';
 import { formOf } from '@/lib/forms/formOf';
 import { useSignInLink } from './SignInLink';
 
 /** Runs a remove from a confirm dialog: a returned message is a failure the dialog shows. */
 export async function removeFromPlatform(email: string): Promise<void> {
-  const failed = await platformAction(null, formOf({ op: 'setRole', email, role: '' }));
+  const failed = await platformAction(null, formOf({ op: 'setAdmin', email, on: 'false' }));
   if (failed) throw new Error(failed.message);
 }
 
-function RowActions({ person, isYou }: { person: PlatformPersonRow; isYou: boolean }) {
+function RowActions({ person, isYou }: { person: PlatformPerson; isYou: boolean }) {
   const router = useRouter();
   const { toast } = useToast();
   const { email, id } = person.profile;
@@ -63,9 +62,9 @@ function RowActions({ person, isYou }: { person: PlatformPersonRow; isYou: boole
   );
 }
 
-export function PeopleTable({ people, viewerId }: { people: PlatformPersonRow[]; viewerId: string }) {
+export function PeopleTable({ people, viewerId }: { people: PlatformPerson[]; viewerId: string }) {
   return (
-    <DataTable<PlatformPersonRow>
+    <DataTable<PlatformPerson>
       label="People"
       rows={people}
       rowKey={(p) => p.profile.id}
@@ -82,7 +81,6 @@ export function PeopleTable({ people, viewerId }: { people: PlatformPersonRow[];
           ),
           sortValue: (p) => p.profile.email,
         },
-        { key: 'role', header: 'Role', cell: (p) => PLATFORM_ROLE_LABELS[p.role], sortValue: (p) => p.role },
         { key: 'status', header: 'Sign-in', cell: (p) => <AccountStatusBadge status={p.status} />, sortValue: (p) => accountStatusLabel(p.status) },
         { key: 'spaces', header: 'Spaces owned', cell: (p) => p.spaces.length, sortValue: (p) => p.spaces.length },
         { key: 'actions', header: <VisuallyHidden>Actions</VisuallyHidden>, cell: (p) => <RowActions person={p} isYou={p.profile.id === viewerId} /> },

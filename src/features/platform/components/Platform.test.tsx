@@ -1,10 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Profile } from '@/lib/data/types';
-import type { PlatformPerson, PlatformPersonRow } from '../api/people';
+import type { PlatformPerson } from '../api/people';
 import type { PlatformSpaceDetail } from '../api/spaces';
 import { AddPersonDialog } from './AddPersonDialog';
-import { CreatorSpaces, NewOwnSpaceForm } from './CreatorSpaces';
 import { NewSpaceForm } from './NewSpaceForm';
 import { PeopleTable } from './PeopleTable';
 import { PersonDetail } from './PersonDetail';
@@ -15,14 +14,13 @@ import { SpacesTable } from './SpacesTable';
 const actions = vi.hoisted(() => ({
   platformAction: vi.fn(),
   platformLinkAction: vi.fn(),
-  platformCreateOwnAction: vi.fn(),
 }));
 vi.mock('../actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const ORGANIZATIONS = [{ id: 'org', name: 'Folk' }];
-const SPACE = { id: 's1', organizationId: 'org', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false } as const;
-const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: false, isCreator: true });
+const SPACE = { id: 's1', organizationId: 'org', slug: 'fiddle', name: 'Old-Time Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false, frontPageText: null } as const;
+const profile = (id: string, email: string): Profile => ({ id, email, isPlatformAdmin: true });
 const NEEDS_LINK = { kind: 'needs_link' } as const;
 
 describe('spaces list', () => {
@@ -109,7 +107,7 @@ describe('space page', () => {
   });
 });
 
-describe('new space (super admin)', () => {
+describe('new space (platform admin)', () => {
   it('ends with next steps and the owner link', async () => {
     actions.platformLinkAction.mockResolvedValue({ slug: 'banjo', url: null });
     render(<NewSpaceForm organizations={ORGANIZATIONS} />);
@@ -144,18 +142,17 @@ describe('new space errors', () => {
 });
 
 describe('people list', () => {
-  const people: PlatformPersonRow[] = [
-    { profile: { ...profile('u1', 'me@example.com'), isPlatformAdmin: true, isCreator: false }, role: 'admin', status: NEEDS_LINK, spaces: [] },
-    { profile: profile('u2', 'bo@example.com'), role: 'creator', status: NEEDS_LINK, spaces: [SPACE] },
+  const people: PlatformPerson[] = [
+    { profile: profile('u1', 'me@example.com'), status: NEEDS_LINK, spaces: [] },
+    { profile: profile('u2', 'bo@example.com'), status: NEEDS_LINK, spaces: [SPACE] },
   ];
 
-  it('shows role, sign-in status, spaces owned and marks you', () => {
+  it('shows sign-in status, spaces owned and marks you', () => {
     render(<PeopleTable people={people} viewerId="u1" />);
     const mine = screen.getByRole('row', { name: /me@example.com/ });
     expect(within(mine).getByText('You')).toBeInTheDocument();
     const other = screen.getByRole('row', { name: /bo@example.com/ });
     expect(within(other).getByRole('link', { name: 'bo@example.com' })).toHaveAttribute('href', '/admin/people/u2');
-    expect(within(other).getByText('Creator')).toBeInTheDocument();
     expect(within(other).getByText('Not signed in yet')).toBeInTheDocument();
     expect(within(other).getByRole('button', { name: 'Actions for bo@example.com' })).toBeInTheDocument();
   });
@@ -168,7 +165,6 @@ describe('add person', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add person' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add person' });
     fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'new@example.com' } });
-    expect(within(dialog).getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
     fireEvent.submit(within(dialog).getByRole('form', { name: 'Add person' }));
     await waitFor(() => expect(within(dialog).getByLabelText('Sign-in link')).toHaveValue('https://p.test/claim/t2'));
     expect(within(dialog).getByText(/new@example.com is added/)).toBeInTheDocument();
@@ -176,52 +172,25 @@ describe('add person', () => {
 });
 
 describe('person page', () => {
-  const person: PlatformPerson = { profile: profile('u2', 'bo@example.com'), role: 'creator', status: NEEDS_LINK, spaces: [SPACE] };
+  const person: PlatformPerson = { profile: profile('u2', 'bo@example.com'), status: NEEDS_LINK, spaces: [SPACE] };
 
-  it('shows status with a copy-link button, role, owned spaces and remove', () => {
+  it('shows status with a copy-link button, owned spaces and remove', () => {
     render(<PersonDetail person={person} isYou={false} />);
     expect(screen.getByText(/has no working link/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy sign-in link' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('creator');
     expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
     expect(screen.getByRole('button', { name: 'Remove from platform' })).toBeInTheDocument();
   });
 
-  it('your own page: no role change, link or remove', () => {
+  it('your own page: no link, no remove', () => {
     render(<PersonDetail person={person} isYou />);
-    expect(screen.getByText('You cannot change your own role.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy sign-in link' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove from platform' })).toBeNull();
   });
 
-  it('no platform role: offers to add them back', () => {
-    render(<PersonDetail person={{ ...person, role: null }} isYou={false} />);
-    expect(screen.getByText('Has an account but no platform role.')).toBeInTheDocument();
+  it('not a platform admin: offers to add them back', () => {
+    render(<PersonDetail person={{ ...person, profile: { ...person.profile, isPlatformAdmin: false } }} isYou={false} />);
+    expect(screen.getByText('Has an account but is not a platform admin.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
-  });
-});
-
-describe('creator UI', () => {
-  it('lists own spaces with status and an Open Studio button', () => {
-    render(<CreatorSpaces spaces={[{ space: SPACE, address: 'http://fiddle.localhost:3000' }]} />);
-    const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
-    expect(within(card).getByRole('combobox', { name: 'Status' })).toHaveValue('draft');
-    const studio = within(card).getByRole('link', { name: /^Open Studio/ });
-    expect(studio).toHaveAttribute('href', '/open-studio/fiddle');
-    expect(studio).toHaveAttribute('target', '_blank');
-  });
-
-  it('says the address is being set up instead of a dead Studio link', () => {
-    render(<CreatorSpaces spaces={[{ space: SPACE, address: null }]} />);
-    const card = screen.getByRole('region', { name: 'Old-Time Fiddle' });
-    expect(within(card).queryByRole('link', { name: /^Open Studio/ })).toBeNull();
-    expect(within(card).getByText(/being set up/)).toBeInTheDocument();
-  });
-
-  it('asks for name, slug and your name for a new space', () => {
-    render(<NewOwnSpaceForm organizations={ORGANIZATIONS} />);
-    expect(screen.getByLabelText('Space name')).toBeRequired();
-    expect(screen.getByLabelText('Your name')).toBeRequired();
-    expect(screen.getByRole('button', { name: 'Create space' })).toBeInTheDocument();
   });
 });

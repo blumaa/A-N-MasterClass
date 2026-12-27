@@ -9,48 +9,39 @@ beforeEach(() => {
 });
 
 const actorId = SEED_IDS.platformAdmin;
-const people = async () => (await repo.platformPeople()).map((p) => [p.email, p.isPlatformAdmin, p.isCreator]);
+const people = async () => (await repo.platformPeople()).map((p) => p.email);
 
 describe('platform people (SQL set_platform_role)', () => {
-  it('lists super admins and creators by email', async () => {
-    expect(await people()).toEqual([['platform@example.test', true, false]]);
-  });
-
-  it('sets one role at a time by email (case-insensitive); null removes; unknown email = null', async () => {
-    expect(await repo.setPlatformRole({ email: 'ALEXANDER@example.test', role: 'creator', actorId })).toBe(SEED_IDS.alexanderOwner);
-    expect(await people()).toEqual([
-      ['alexander@example.test', false, true],
-      ['platform@example.test', true, false],
-    ]);
-    await repo.setPlatformRole({ email: 'alexander@example.test', role: 'admin', actorId });
-    expect((await people())[0]).toEqual(['alexander@example.test', true, false]);
-    await repo.setPlatformRole({ email: 'alexander@example.test', role: null, actorId });
-    expect(await people()).toEqual([['platform@example.test', true, false]]);
-    expect(await repo.setPlatformRole({ email: 'nobody@example.test', role: 'admin', actorId })).toBeNull();
+  it('makes a platform admin by email (case-insensitive) and back; unknown email = null', async () => {
+    expect(await people()).toEqual(['platform@example.test']);
+    expect(await repo.setPlatformAdmin({ email: 'ALEXANDER@example.test', isAdmin: true, actorId })).toBe(SEED_IDS.alexanderOwner);
+    expect(await people()).toEqual(['alexander@example.test', 'platform@example.test']);
+    await repo.setPlatformAdmin({ email: 'alexander@example.test', isAdmin: false, actorId });
+    expect(await people()).toEqual(['platform@example.test']);
+    expect(await repo.setPlatformAdmin({ email: 'nobody@example.test', isAdmin: true, actorId })).toBeNull();
   });
 
   it('refuses to change your own role', async () => {
-    await expect(repo.setPlatformRole({ email: 'platform@example.test', role: null, actorId })).rejects.toThrow(
-      new ConstraintError(SELF_ROLE),
-    );
+    await expect(repo.setPlatformAdmin({ email: 'platform@example.test', isAdmin: false, actorId })).rejects.toThrow(new ConstraintError(SELF_ROLE));
   });
 });
 
 describe('own spaces (SQL create_own_space)', () => {
-  it('a creator makes a draft space they own, with their name; lists only owned spaces', async () => {
-    await repo.setPlatformRole({ email: 'student@example.test', role: 'creator', actorId });
-    const id = await repo.createOwnSpace({ organizationId: SEED_IDS.hub, slug: 'banjo', name: 'Banjo', ownerName: 'Robin', actorId: SEED_IDS.student });
-    expect(await repo.member(id, SEED_IDS.student)).toMatchObject({ role: 'owner' });
-    expect((await repo.spaceProfiles(id))[0]).toMatchObject({ profileId: SEED_IDS.student, displayName: 'Robin (student)' });
-    expect((await repo.ownedSpaces(SEED_IDS.student)).map((s) => [s.slug, s.status])).toEqual([['banjo', 'draft']]);
-    expect((await repo.ownedSpaces(SEED_IDS.alexanderOwner)).map((s) => s.slug)).toEqual(['alexander']);
+  const own = { organizationId: SEED_IDS.hub, slug: 'banjo', name: 'Banjo', ownerName: 'Alex', actorId: SEED_IDS.alexanderOwner };
+
+  it('an admin of the organization makes a draft space there and owns it', async () => {
+    const id = await repo.createOwnSpace(own);
+    expect(await repo.member(id, SEED_IDS.alexanderOwner)).toMatchObject({ role: 'owner' });
+    expect((await repo.ownedSpaces(SEED_IDS.alexanderOwner)).map((s) => [s.slug, s.status])).toEqual([
+      ['alexander', 'live'],
+      ['banjo', 'draft'],
+    ]);
+    expect((await repo.ownedSpaces(SEED_IDS.natashaOwner)).map((s) => s.slug)).toEqual(['natasha']);
   });
 
-  it('refuses someone without a platform role; slug rules apply', async () => {
-    await expect(repo.createOwnSpace({ organizationId: SEED_IDS.hub, slug: 'banjo', name: 'Banjo', ownerName: 'R', actorId: SEED_IDS.student })).rejects.toThrow(
-      'creator required',
-    );
-    await expect(repo.createOwnSpace({ organizationId: SEED_IDS.hub, slug: 'alexander', name: 'A', ownerName: 'P', actorId })).rejects.toThrow(ConstraintError);
+  it('refuses everyone else; slug rules apply', async () => {
+    await expect(repo.createOwnSpace({ ...own, actorId: SEED_IDS.student })).rejects.toThrow('admin of the organization required');
+    await expect(repo.createOwnSpace({ ...own, slug: 'alexander' })).rejects.toThrow(ConstraintError);
   });
 });
 

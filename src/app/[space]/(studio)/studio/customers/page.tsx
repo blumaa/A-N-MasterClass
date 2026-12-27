@@ -16,7 +16,7 @@ export default async function StudioCustomersPage({ params }: PageProps<'/[space
   if (!viewer || !view) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="People" role={viewer.role} />
+      <SectionHead section="People" viewer={viewer} />
       <CustomersTables view={view} locale={viewer.space.locale} />
     </Stack>
   );

@@ -1,4 +1,4 @@
-// Supabase Repo: platform people (super admins, creators). Semantics mirror
+// Supabase Repo: platform people (platform admins). Semantics mirror
 // src/lib/data/fake/fakePlatformPeopleRepo.ts; rules live in *_platform_people.sql
 // (set_platform_role, create_own_space) and the profiles_read / spaces_read policies.
 import type { Repo } from '@/lib/data/repo';
@@ -9,20 +9,18 @@ const dateOrNull = (v: string | null): Date | null => (v ? new Date(v) : null);
 
 export type PlatformPeopleRepo = Pick<
   Repo,
-  'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'createOrganization' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
+  'platformPeople' | 'setPlatformAdmin' | 'createOwnSpace' | 'createOrganization' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
 >;
 
 export function createPlatformPeopleRepo({ db }: RepoCtx): PlatformPeopleRepo {
   return {
     async platformPeople() {
-      const rows = unwrap(
-        await (await db()).from('profiles').select('*').or('is_platform_admin.eq.true,is_creator.eq.true').order('email'),
-      );
+      const rows = unwrap(await (await db()).from('profiles').select('*').eq('is_platform_admin', true).order('email'));
       return rows.map(toProfile);
     },
     // actorId unused: the functions read auth.uid(). Null data = no account with the email.
-    async setPlatformRole({ email, role }) {
-      return unwrapMaybe(await (await db()).rpc('set_platform_role', { person_email: email, new_role: role }));
+    async setPlatformAdmin({ email, isAdmin }) {
+      return unwrapMaybe(await (await db()).rpc('set_platform_role', { person_email: email, new_role: isAdmin ? 'admin' : null }));
     },
     async createOwnSpace({ organizationId, slug, name, ownerName }) {
       return unwrap(
