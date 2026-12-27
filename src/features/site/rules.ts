@@ -3,7 +3,7 @@ import { LEGAL_KINDS, type LegalKind, type NavItem, type Page } from '@/lib/data
 import { isSafeHref } from '@/lib/site/sections';
 
 /** Page slugs that would be shadowed by app routes (rules.test.ts checks app/[space]). */
-export const RESERVED_PAGE_SLUGS: readonly string[] = ['account', 'blog', 'certificates', 'checkout', 'claim', 'clubs', 'coaching', 'community', 'dev', 'downloads', 'events', 'feeds', 'forgot', 'handoff', 'home', 'join', 'library', 'login', 'members', 'messages', 'moderation', 'notifications', 'open', 'open-community', 'podcasts', 'programs', 'settings', 'studio', 'unsubscribe', 'api', 'manifest.webmanifest', 'push-sw.js', 'brand-icon.svg'];
+export const RESERVED_PAGE_SLUGS: readonly string[] = ['account', 'blog', 'certificates', 'checkout', 'claim', 'clubs', 'coaching', 'community', 'dev', 'downloads', 'events', 'feeds', 'forgot', 'handoff', 'home', 'join', 'library', 'login', 'members', 'messages', 'moderation', 'notifications', 'open', 'open-community', 'podcasts', 'programs', 'settings', 'studio', 'unsubscribe', 'welcome', 'api', 'manifest.webmanifest', 'push-sw.js', 'brand-icon.svg'];
 
 export const LEGAL_LABELS: Readonly<Record<LegalKind, string>> = {
   imprint: 'Legal notice',

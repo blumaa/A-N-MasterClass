@@ -28,6 +28,7 @@ const WHAT: Record<string, string> = {
   challenges: 'challenge',
   grants: 'access for a person',
   payment_credentials: 'PayPal connection',
+  organization_mail: 'sending mailbox',
   posts: 'post',
   comments: 'reply',
 };

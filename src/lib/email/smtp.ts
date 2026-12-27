@@ -13,7 +13,7 @@ const isTemporary = (error: unknown) => {
   return code >= 400 && code < 500;
 };
 
-export function gmailSender(address: string, sendRaw: SendRaw, wait: (ms: number) => Promise<void> = sleep): Mailer {
+export function smtpSender(address: string, sendRaw: SendRaw, wait: (ms: number) => Promise<void> = sleep): Mailer {
   return async ({ fromName, to, subject, text, html, unsubscribeUrl }) => {
     const message: SendMailOptions = {
       from: { name: fromName, address },

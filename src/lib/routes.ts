@@ -22,8 +22,11 @@ export const setPasswordHref = '/settings/password';
 export const setPasswordFor = (next: string): string => `${setPasswordHref}?next=${encodeURIComponent(next)}`;
 /** Member data export (G25): JSON download of the viewer's data in this space. */
 export const accountDataHref = '/settings/account/data.json';
-/** One-time claim link (G4): signs the owner of the token in on its space. */
-export const claimPath = (token: string): string => `/claim/${encodeURIComponent(token)}`;
+/** One-time claim link (G4): signs the owner of the token in on its space, then on to `next` after the password. */
+export const claimPath = (token: string, next: string | null = null): string =>
+  `/claim/${encodeURIComponent(token)}${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+/** Sample data only: every email the app would have sent. */
+export const devMailHref = '/dev/mail';
 /** Hand-off (G2): signs the token's owner in on this site, then opens `next`. */
 export const handoffPath = (token: string, next: string): string =>
   `/handoff?token=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`;

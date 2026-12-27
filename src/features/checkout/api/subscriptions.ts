@@ -12,13 +12,13 @@ import type { Repo } from '@/lib/data/repo';
 import type { Offer, Subscription, SubscriptionStatus } from '@/lib/data/types';
 import type { PaymentProvider, ProviderEvent } from '@/lib/payments/provider';
 import { giveGrants } from '@/lib/data/giveGrants';
-import { buyerProfile, finishBuyer } from './buyer';
+import { buyerProfile, finishBuyer, type NewBuyer, type OnNewBuyer } from './buyer';
 import { canCancel } from './subscriptionRows';
 
 export type RecurringOffer = Pick<Offer, 'id' | 'title'> & RecurringTerms;
 
 export type ActivateResult =
-  | { status: 'active'; subscriptionId: string; profileId: string; newAccount: boolean; claimToken: string | null }
+  | { status: 'active'; subscriptionId: string; profileId: string; newBuyer: NewBuyer | null }
   | { status: 'pending'; subscriptionId: string };
 
 type SubscriptionEvent = Extract<
@@ -99,14 +99,14 @@ async function ownSubscription(
 async function activate(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date): Promise<ActivateResult> {
   if (sub.status !== 'pending') {
     if (!sub.profileId) throw new Error(`subscription ${sub.id} is ${sub.status} without a buyer`);
-    return { status: 'active', subscriptionId: sub.id, profileId: sub.profileId, newAccount: false, claimToken: null };
+    return { status: 'active', subscriptionId: sub.id, profileId: sub.profileId, newBuyer: null };
   }
   const status = await provider.subscriptionStatus(sub.providerSubscriptionId);
   if (status !== 'ACTIVE' && status !== 'APPROVED') return { status: 'pending', subscriptionId: sub.id };
 
   const { profileId, isNew } = await buyerProfile(repo, sub.spaceId, sub.email);
   await giveGrants(repo, profileId, [sub.offerId], { subscriptionId: sub.id }, now);
-  const claimToken = await finishBuyer(
+  const newBuyer = await finishBuyer(
     repo,
     { spaceId: sub.spaceId, email: sub.email, marketingConsent: sub.marketingConsent, createdAt: sub.createdAt },
     profileId,
@@ -115,7 +115,7 @@ async function activate(repo: Repo, provider: PaymentProvider, sub: Subscription
   );
   const currentPeriodEnd = sub.trialDays ? addTrial(now, sub.trialDays) : addInterval(now, sub.billingInterval);
   await repo.updateSubscription(sub.id, { status: 'active', profileId, currentPeriodEnd });
-  return { status: 'active', subscriptionId: sub.id, profileId, newAccount: isNew, claimToken };
+  return { status: 'active', subscriptionId: sub.id, profileId, newBuyer };
 }
 
 /** Called after the buyer approved in the popup; the webhook is the backup path. null = not this space's. */
@@ -151,16 +151,22 @@ async function suspendSubscription(repo: Repo, provider: PaymentProvider, sub: S
   }
 }
 
+async function activateAndTell(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date, onNewBuyer: OnNewBuyer): Promise<void> {
+  const result = await activate(repo, provider, sub, now);
+  if (result.status === 'active' && result.newBuyer) await onNewBuyer(result.newBuyer);
+}
+
 async function providerChanged(
   repo: Repo,
   provider: PaymentProvider,
   sub: Subscription,
   now: Date,
+  onNewBuyer: OnNewBuyer,
 ): Promise<SubscriptionOutcome> {
   switch (await provider.subscriptionStatus(sub.providerSubscriptionId)) {
     case 'ACTIVE':
     case 'APPROVED':
-      await activate(repo, provider, sub, now);
+      await activateAndTell(repo, provider, sub, now, onNewBuyer);
       break;
     case 'CANCELLED':
       await endSubscription(repo, sub, now);
@@ -187,6 +193,7 @@ export async function applySubscriptionEvent(
   spaceId: string,
   event: SubscriptionEvent,
   now: Date,
+  onNewBuyer: OnNewBuyer,
 ): Promise<SubscriptionOutcome> {
   if (event.kind === 'sale.refunded') {
     return (await repo.refundSubscriptionPayment(spaceId, provider.name, event.saleId)) ? 'refunded' : 'unknown_sale';
@@ -195,7 +202,7 @@ export async function applySubscriptionEvent(
   if (!sub) return 'unknown_subscription';
   switch (event.kind) {
     case 'subscription.changed':
-      return providerChanged(repo, provider, sub, now);
+      return providerChanged(repo, provider, sub, now, onNewBuyer);
     case 'subscription.payment_failed':
       if (sub.status !== 'active') return sub.status;
       return (await repo.updateSubscription(sub.id, { status: 'past_due' })).status;
@@ -203,7 +210,7 @@ export async function applySubscriptionEvent(
       if (event.amountCents !== sub.amountCents || event.currency !== sub.currency) {
         throw new Error(`sale ${event.saleId} amount does not match subscription ${sub.id}`);
       }
-      if (sub.status === 'pending') await activate(repo, provider, sub, now);
+      if (sub.status === 'pending') await activateAndTell(repo, provider, sub, now, onNewBuyer);
       const recorded = await repo.recordSubscriptionPayment({
         subscriptionId: sub.id,
         saleId: event.saleId,

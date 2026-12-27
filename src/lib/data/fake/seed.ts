@@ -4,6 +4,7 @@ import { fromPlainText } from '@/lib/doc/doc';
 import { DEFAULT_RULES } from '@/lib/scheduling/slots';
 import { ALL_GROUP_FEATURES, type Channel, type Resource } from '../types';
 import { emptyDb, type Db } from './db';
+import { seedMailbox } from './seedMailbox';
 
 const DAY = 86_400_000;
 
@@ -33,6 +34,7 @@ export function seedDb(now: Date = new Date()): Db {
   const db = emptyDb();
   const ids = SEED_IDS;
 
+  seedMailbox(db, SEED_IDS.hub, 'discover-mail@example.test', now);
   db.spaces.push(
     { id: ids.alexander, organizationId: ids.hub, slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
     { id: ids.natasha, organizationId: ids.hub, slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },

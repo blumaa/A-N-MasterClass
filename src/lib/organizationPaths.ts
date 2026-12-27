@@ -15,6 +15,8 @@ export const joinPath = '/join';
 export const joinHref = (hub: boolean): string => (hub ? joinPath : openCommunityAt(joinPath));
 /** Join that goes on to `next` (a path there) after the password. */
 export const joinFor = (next: string): string => `${joinPath}?next=${encodeURIComponent(next)}`;
+/** First visit: choose the name other members see, then `next`. */
+export const welcomeFor = (next: string): string => `/welcome?next=${encodeURIComponent(next)}`;
 /** A page on a space of the organization (`next`), signed in there as the same person (hand-off). */
 export const openSpaceHref = (slug: string, next: string): string =>
   `/open/${encodeURIComponent(slug)}?next=${encodeURIComponent(next)}`;
@@ -22,6 +24,8 @@ export const openSpaceHref = (slug: string, next: string): string =>
 // Studio pages about the organization (G47, G48).
 /** On the hub: its spaces. */
 export const studioSpacesHref = '/studio/spaces';
+/** On the hub: the mailbox its emails come from. */
+export const studioEmailHref = '/studio/email';
 /** Who changed what: shared parts on the hub, changes by the platform on a space. */
 export const studioHistoryHref = '/studio/history';
 /** On a space: how it shows on the front page. */

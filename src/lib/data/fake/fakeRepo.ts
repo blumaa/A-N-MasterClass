@@ -26,6 +26,7 @@ import { createFakeQuizRepo } from './fakeQuizRepo';
 import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
 import { createFakePeopleRepo, ensureNamed, joinOrganization, personIn, personOf } from './fakePeopleRepo';
+import { createFakeMailRepo } from './fakeMailRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
 import { createFakeOrganizationsRepo } from './fakeOrganizations';
@@ -82,6 +83,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeCertificateRepo(db, id),
     ...createFakeMemberData(db),
     ...createFakeTeamRepo(db),
+    ...createFakeMailRepo(db),
     ...createFakePlatformPeopleRepo(db, id),
     ...createFakePeopleRepo(db),
     ...createFakeOrganizationsRepo(db, id, { ...chat, ...community, addClubGroup: clubs.created }),
@@ -102,6 +104,7 @@ export function createFakeRepo(db: Db): FakeRepo {
         .flatMap((sp) => personIn(db, spaceId, sp.profileId) ?? [])
         .map(({ profileId, displayName, avatarPath, bio }) => ({ spaceId, profileId, displayName, avatarPath, bio })),
     personProfile: async (organizationId, profileId) => personOf(db, organizationId, profileId) ?? null,
+    organizationsOf: async (profileId) => db.personProfiles.filter((p) => p.profileId === profileId).map((p) => p.organizationId),
     profileByEmail: async (email) => db.profiles.find((p) => p.email === email.toLowerCase()) ?? null,
     async createProfile(email) {
       const key = email.toLowerCase();

@@ -22,7 +22,6 @@ export async function GET(req: Request, ctx: RouteContext<'/[space]/open-communi
   const service = getServiceRepo();
   const hub = await organizationSite(service, await requestPlatformOrigin(), viewer.space.organizationId);
   if (!hub) notFound();
-  const person = viewer.profile ? { id: viewer.profile.id, displayName: viewer.displayName } : null;
-  const url = person && (await hubHandoffUrl(service, hub.origin, viewer.space.organizationId, person, new Date(), next));
+  const url = viewer.profile && (await hubHandoffUrl(service, hub.origin, viewer.space.organizationId, viewer.profile.id, new Date(), next));
   redirect(url ?? hub.origin + next);
 }

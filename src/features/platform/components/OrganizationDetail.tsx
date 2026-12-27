@@ -2,7 +2,7 @@
 // Platform > one organization (G45): its spaces and its web address. Shared Studio opens signed in.
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { AppLink, ButtonLink } from '@/components/ui/links';
-import { Stack } from '@/components/ui/mds';
+import { Stack, Text } from '@/components/ui/mds';
 import { platformNewSpaceIn, platformOrganizationsHref } from '@/lib/platformPaths';
 import type { OrganizationDetail as Detail } from '../api/organizations';
 import { Domains } from './Domains';
@@ -10,7 +10,7 @@ import { OpenStudio } from './OpenStudio';
 import { Section } from './Section';
 import { SpacesTable } from './SpacesTable';
 
-export function OrganizationDetail({ detail: { space, address, domains, spaces } }: { detail: Detail }) {
+export function OrganizationDetail({ detail: { space, address, domains, spaces, mailbox } }: { detail: Detail }) {
   return (
     <Stack gap="loose">
       <PageHeader
@@ -35,6 +35,9 @@ export function OrganizationDetail({ detail: { space, address, domains, spaces }
       </Section>
       <Section title="Web address" description="Opens the front page, community and Home. The primary one is used in links.">
         <Domains slug={space.slug} domains={domains} />
+      </Section>
+      <Section title="Email" description="Set by its admins in the shared Studio, under Email.">
+        <Text>{mailbox ? `Sends from ${mailbox}` : 'No mailbox yet. Nobody can join and no space can be published until there is one.'}</Text>
       </Section>
     </Stack>
   );

@@ -86,7 +86,7 @@ describe('startCheckout', () => {
   it('fulfils a free offer straight away without a provider', async () => {
     await repo.updateOffer(offer.id, { priceCents: 0 });
     const result = await startCheckout(repo, notSetUp, 's1', input(), NOW);
-    expect(result).toMatchObject({ ok: true, kind: 'fulfilled', fulfilment: { status: 'paid', newAccount: true } });
+    expect(result).toMatchObject({ ok: true, kind: 'fulfilled', fulfilment: { status: 'paid', newBuyer: { claimToken: expect.any(String) } } });
     expect(repo.db.orders[0]).toMatchObject({ provider: 'free', livemode: true });
   });
 });
@@ -176,9 +176,9 @@ describe('completeCheckout', () => {
   it('captures and fulfils the order once', async () => {
     await startCheckout(repo, ready, 's1', input(), NOW);
     const first = await completeCheckout(repo, provider, 's1', 'FAKE-ORDER-1', NOW);
-    expect(first).toMatchObject({ ok: true, fulfilment: { status: 'paid', newAccount: true } });
+    expect(first).toMatchObject({ ok: true, fulfilment: { status: 'paid', newBuyer: { claimToken: expect.any(String) } } });
     const again = await completeCheckout(repo, provider, 's1', 'FAKE-ORDER-1', NOW);
-    expect(again).toMatchObject({ ok: true, fulfilment: { status: 'paid', newAccount: false, claimToken: null } });
+    expect(again).toMatchObject({ ok: true, fulfilment: { status: 'paid', newBuyer: null } });
   });
 
   it('refuses an unknown order or an order of another space', async () => {

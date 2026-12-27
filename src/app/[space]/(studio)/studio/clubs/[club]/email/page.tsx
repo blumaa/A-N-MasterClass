@@ -2,11 +2,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
+import { clubMailerOf } from '@/features/clubs/clubMailer';
 import { clubEmailing } from '@/features/clubs/api/emailClub';
 import { ClubEmailForm } from '@/features/clubs/components/ClubEmailForm';
 import { SentClubEmails } from '@/features/clubs/components/SentClubEmails';
 import { getRepo } from '@/lib/data/getRepo';
-import { emailSetup } from '@/lib/email/emailSetup';
 import { loadStudioClub } from '../loadStudioClub';
 
 export const metadata: Metadata = { title: 'Email members' };
@@ -16,7 +16,7 @@ export const maxDuration = 300;
 export default async function StudioClubEmailPage({ params }: PageProps<'/[space]/studio/clubs/[club]/email'>) {
   const { space, club: id } = await params;
   const { club, viewer } = await loadStudioClub(space, id);
-  const emailing = await clubEmailing(getRepo(), viewer, club.id);
+  const [emailing, mailer] = await Promise.all([clubEmailing(getRepo(), viewer, club.id), clubMailerOf(viewer.space.organizationId)]);
   if (!emailing) notFound();
   return (
     <Stack gap="loose">
@@ -24,7 +24,7 @@ export default async function StudioClubEmailPage({ params }: PageProps<'/[space
         <Heading level={2} variant="subtitle">
           Email your members
         </Heading>
-        <ClubEmailForm clubId={club.id} recipients={emailing.recipients} published={club.status === 'published'} ready={emailSetup() !== null} />
+        <ClubEmailForm clubId={club.id} recipients={emailing.recipients} published={club.status === 'published'} ready={mailer !== null} />
       </Stack>
       <SentClubEmails emails={emailing.sent} locale={viewer.space.locale} />
     </Stack>

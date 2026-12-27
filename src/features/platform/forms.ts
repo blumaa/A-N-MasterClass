@@ -84,10 +84,3 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   setAdmin: (r) => ({ op: 'setAdmin', email: readEmail(r), on: flag(r, 'on') }),
   personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),
 });
-
-/** Join an organization (G29): the email, normalized; null when not an email. */
-export function parseJoinEmail(form: FormData): string | null {
-  const value = form.get('email');
-  const email = normalizeEmail(typeof value === 'string' ? value : '');
-  return isEmail(email) ? email : null;
-}

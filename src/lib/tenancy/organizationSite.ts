@@ -1,13 +1,16 @@
-// Where an organization (G45) lives: the public address of its hub, for links from its spaces and emails.
+// Where a space or an organization (its hub, G45) lives: public name and address, for links in emails and from other sites.
 import type { Repo } from '@/lib/data/repo';
 import { mainHost } from './hostSpace';
 import { spaceAddress } from './origin';
 
-export type OrganizationSite = { name: string; origin: string };
+export type Site = { name: string; origin: string };
 
-/** Null: unknown organization, or it has no address yet. */
-export async function organizationSite(repo: Repo, platformOrigin: string, organizationId: string): Promise<OrganizationSite | null> {
-  const [hub, domains] = await Promise.all([repo.spaceById(organizationId), repo.primaryDomains()]);
-  const origin = hub && spaceAddress(platformOrigin, hub.slug, mainHost(hub, domains));
-  return hub && origin ? { name: hub.name, origin } : null;
+/** Null: unknown space, or it has no address yet. */
+export async function spaceSite(repo: Repo, platformOrigin: string, spaceId: string): Promise<Site | null> {
+  const [space, domains] = await Promise.all([repo.spaceById(spaceId), repo.primaryDomains()]);
+  const origin = space && spaceAddress(platformOrigin, space.slug, mainHost(space, domains));
+  return space && origin ? { name: space.name, origin } : null;
 }
+
+/** An organization's id is its hub's. */
+export const organizationSite = spaceSite;

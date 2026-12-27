@@ -13,7 +13,7 @@ import { isHubSpace } from '@/config/platform';
 import { can, type Capability } from '@/lib/auth/capabilities';
 import type { Viewer } from '@/lib/auth/viewer';
 import type { NavItem } from '@/lib/data/types';
-import { studioFrontPageHref, studioHistoryHref, studioSpacesHref } from '@/lib/organizationPaths';
+import { studioEmailHref, studioFrontPageHref, studioHistoryHref, studioSpacesHref } from '@/lib/organizationPaths';
 
 type Page = NavItem & { cap: Capability };
 /** `only`: shown on the hub, or on spaces; absent = both. `hubLabel`: its name on the hub. */
@@ -55,6 +55,7 @@ const SECTIONS = [
     ],
   },
   single('Spaces', studioSpacesHref, 'settings.manage', 'hub'),
+  single('Email', studioEmailHref, 'settings.manage', 'hub'),
   single('History', studioHistoryHref, 'settings.manage'),
 ] as const satisfies readonly Section[];
 

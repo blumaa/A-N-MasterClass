@@ -417,6 +417,7 @@ export function createCommerceRepo({ db, admin }: RepoCtx): CommerceRepo {
             profile_id: row.profileId,
             expires_at: row.expiresAt.toISOString(),
             used_at: isoOrNull(row.usedAt),
+            emailed_at: isoOrNull(row.emailedAt),
           }),
       );
     },

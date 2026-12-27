@@ -3,6 +3,7 @@
 import { ALL_GROUP_FEATURES, type Product } from '../types';
 import type { Db } from './db';
 import { SEED_IDS } from './seed';
+import { seedMailbox } from './seedMailbox';
 
 const DAY = 86_400_000;
 
@@ -32,6 +33,8 @@ export function seedFiddle(db: Db, now: Date = new Date()): Db {
     db.spaceProfiles.push({ spaceId: ids.organization, profileId }, { spaceId: ids.space, profileId });
   }
   db.members.push({ spaceId: ids.space, profileId: ids.owner, role: 'owner' });
+
+  seedMailbox(db, ids.organization, 'fiddle-mail@example.test', now);
 
   const product = (p: Pick<Product, 'id' | 'spaceId' | 'kind' | 'slug' | 'title'> & Partial<Product>): Product => ({
     subtitle: null,

@@ -19,6 +19,9 @@ export const SPACE_NEEDS_ORGANIZATION = 'a space needs an organization';
 /** Raised by trigger spaces_admin_limits. */
 export const SPACE_NOT_DRAFT_AGAIN = 'an opened space is hidden, not a draft';
 export const SPACE_NEEDS_ADDRESS = 'the space has no web address yet';
+export const SPACE_NEEDS_MAILBOX = 'the organization has no mailbox yet';
+export const MAILBOX_NEEDS_PASSWORD = 'a mailbox needs its password';
+export const NOT_AN_ORGANIZATION = 'not an organization';
 export const ORGANIZATION_STAYS = 'an organization stays an organization';
 
 // Report texts, shared by the fake repo and constraintMessages (moderation).

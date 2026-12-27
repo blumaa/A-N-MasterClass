@@ -6,7 +6,7 @@ import { viewerCan } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
 import type { OwnSpaceCommand } from '../ownSpaceForms';
 import { spaceLinkBySlug, spaceLinks, type SpaceLink } from './addresses';
-import { guarded, NO_ADDRESS, type PlatformResult } from './result';
+import { guarded, NO_ADDRESS, NO_MAILBOX, type PlatformResult } from './result';
 
 export type OrganizationSpace = SpaceLink & { own: boolean };
 export type OrganizationSpaces = { spaces: OrganizationSpace[]; canCreate: boolean };
@@ -43,6 +43,9 @@ export async function runOwnSpaceCommand(
     if (!space || isHubSpace(space)) return { ok: false, error: 'not_found' };
     if (command.status === 'live' && !(await spaceLinkBySlug(repo, platformOrigin, space.slug))?.address) {
       return { ok: false, error: 'invalid', message: NO_ADDRESS };
+    }
+    if (command.status === 'live' && !(await repo.organizationMail(viewer.space.id))) {
+      return { ok: false, error: 'invalid', message: NO_MAILBOX };
     }
     await repo.updateSpace(space.id, { status: command.status });
     return { ok: true, slug: space.slug };

@@ -1,25 +1,22 @@
 'use server';
-// Platform Server Actions (G1). Platform host only, except joinAction: spaces, domains, people. Platform
+// Platform Server Actions (G1). Platform host only: spaces, domains, people. Platform
 // admin is checked here and again by RLS / the SQL functions.
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isHubSpace } from '@/config/platform';
-import { actionViewer } from '@/lib/auth/actionViewer';
 import { claimAccount } from '@/lib/auth/claimAccount';
 import { currentPlatformAdmin } from '@/lib/auth/currentViewer';
-import { sessionsEnabled, startSession } from '@/lib/auth/session';
+import { startSession } from '@/lib/auth/session';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/routes';
+import { claimPath } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
-import { joinHub } from './api/join';
 import { runOrganizationCommand } from './api/organizations';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
 import { runPlatformCommand } from './api/spaces';
-import { parseJoinEmail, parsePlatformCommand, type OrganizationCommand, type PeopleCommand, type PlatformCommand } from './forms';
+import { parsePlatformCommand, type OrganizationCommand, type PeopleCommand, type PlatformCommand } from './forms';
 import { platformClaimPath, platformOrganizationHref, platformPasswordHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
@@ -84,20 +81,4 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
   if (!profileId) redirect(`${platformClaimPath(token)}?error=1`);
   await startSession(profileId);
   redirect(platformPasswordHref);
-}
-
-const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.' };
-
-/** Organization host, not the platform: join it free (G29, G45): new account signed in at once, then sets a password (G4 way), then `next` or Home. */
-export async function joinAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
-  if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
-  const email = parseJoinEmail(form);
-  if (!email) return { message: 'Enter your email.' };
-  const hub = (await actionViewer())?.space;
-  if (!hub || !isHubSpace(hub)) return { message: 'Joining is closed right now.' };
-  const result = await joinHub(getServiceRepo(), hub, email);
-  if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
-  await startSession(result.profileId);
-  const next = safeNext(form.get('next'));
-  redirect(next ? setPasswordFor(next) : setPasswordHref);
 }

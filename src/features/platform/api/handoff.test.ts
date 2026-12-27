@@ -45,19 +45,11 @@ describe('studio hand-off', () => {
 
 describe('community hand-off: space to its organization (G31)', () => {
   const PLATFORM = 'https://discover.example';
-  const person = { id: 'p1', displayName: 'Fiddler' };
-
   it('sends the person to the community on the platform host with a one-time token for the hub', async () => {
-    const url = (await hubHandoffUrl(repo, PLATFORM, hubId, person, NOW, '/community')) ?? '';
+    const url = (await hubHandoffUrl(repo, PLATFORM, hubId, 'p1', NOW, '/community')) ?? '';
     expect(url).toMatch(/^https:\/\/discover\.example\/handoff\?token=[\w-]+&next=%2Fcommunity$/);
     expect(await claimAccount(repo, spaceId, tokenOf(url), NOW)).toBeNull();
     expect(await claimAccount(repo, hubId, tokenOf(url), NOW)).toBe('p1');
     expect(await claimAccount(repo, hubId, tokenOf(url), NOW)).toBeNull();
-  });
-
-  it('gives the person a hub profile named as on the space, once', async () => {
-    await hubHandoffUrl(repo, PLATFORM, hubId, person, NOW, '/community');
-    await hubHandoffUrl(repo, PLATFORM, hubId, { id: 'p1', displayName: 'Other' }, NOW, '/community');
-    expect((await repo.spaceProfiles(hubId)).map((p) => [p.profileId, p.displayName])).toEqual([['p1', 'Fiddler']]);
   });
 });

@@ -29,6 +29,7 @@ import type {
   Message,
   OfferItem,
   ClaimToken,
+  OrganizationMail,
   ClubEmail,
   ClubEmailChoices,
   ClubMember,
@@ -214,6 +215,8 @@ export interface Repo extends ContentRepo {
   spaceProfiles(spaceId: string): Promise<SpaceProfile[]>;
   /** Null for someone who is not in the organization. */
   personProfile(organizationId: string, profileId: string): Promise<PersonProfile | null>;
+  /** Organizations the person belongs to. Someone else's: service repo only (RLS). */
+  organizationsOf(profileId: string): Promise<string[]>;
   /** Email compared lowercased (citext in SQL). */
   profileByEmail(email: string): Promise<Profile | null>;
   /** OWES: Supabase auth.admin.createUser (profile row follows by trigger). */
@@ -436,6 +439,15 @@ export interface Repo extends ContentRepo {
   // commerce: contacts (G16, ordered by email) + claim links (G4)
   contacts(spaceId: string): Promise<Contact[]>;
   upsertContact(input: ContactUpsert): Promise<Contact>;
+  // mailbox of an organization (G49)
+  /** RLS: its admins. */
+  organizationMail(organizationId: string): Promise<OrganizationMail | null>;
+  /** As the signed-in admin (writes the history). password null = keep the stored one. */
+  saveOrganizationMail(row: Omit<OrganizationMail, 'updatedAt'>, password: string | null): Promise<void>;
+  organizationMailPassword(organizationId: string): Promise<string | null>;
+  /** When this person was last emailed a one-time link for one place (null = platform). */
+  lastEmailedLinkAt(spaceId: string | null, profileId: string): Promise<Date | null>;
+
   createClaimToken(row: ClaimToken): Promise<void>;
   /** Deletes the unused claim links of a person in one scope (spaceId null = platform links). */
   revokeClaimTokens(profileId: string, spaceId: string | null): Promise<void>;

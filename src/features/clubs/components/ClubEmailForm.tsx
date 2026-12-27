@@ -24,7 +24,7 @@ export function ClubEmailForm({ clubId, recipients, published, ready }: Props) {
   const [asking, setAsking] = useState(false);
   const { pending, run, confirmed } = useRunAction(emailClubAction);
 
-  if (!ready) return <Text tone="muted">Email is not set up on this site yet.</Text>;
+  if (!ready) return <Text tone="muted">No mailbox is connected yet. An admin connects one in the community&apos;s Studio, under Email.</Text>;
 
   const fields = (op: EmailClubCommand['op']): Record<string, string> => {
     const data = new FormData(form.current!);

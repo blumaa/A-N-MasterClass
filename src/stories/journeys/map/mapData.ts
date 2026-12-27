@@ -22,6 +22,7 @@ const MEMBER_STAGES: MapStage[] = [
   stage('2-join', 'Join', [
     { id: 'join', story: 'join-free', title: 'Join free', who: V },
     { id: 'password', story: 'choose-password', title: 'Choose a password', who: M },
+    { id: 'welcome', story: 'welcome', title: 'Choose your name', who: M },
     { id: 'login', story: 'sign-in', title: 'Sign in', who: V },
     { id: 'forgot', story: 'forgot-password', title: 'Forgot password', who: V },
   ]),
@@ -77,6 +78,7 @@ const ADMIN_STAGES: MapStage[] = [
     { id: 'sales', story: 'sales', title: 'Sales', who: A, states: [{ id: 'payments', story: 'payments', title: 'Payments', who: A }] },
     { id: 'shared', story: 'shared-studio', title: 'Shared Studio', who: A },
     { id: 'own-spaces', story: 'spaces', title: 'Spaces', who: A },
+    { id: 'email', story: 'email', title: 'Email', who: A },
     { id: 'history', story: 'history', title: 'History', who: A },
   ]),
 ];
@@ -94,9 +96,10 @@ const LINKS: MapLink[] = [
   { from: 'space', to: 'join', tap: 'Join free', listOnly: true },
   { from: 'space', to: 'program-visitor', tap: 'A program', listOnly: true },
   { from: 'space', to: 'club-visitor', tap: 'A club' },
-  { from: 'join', to: 'password', tap: 'Create account' },
+  { from: 'join', to: 'password', tap: 'Link in the email' },
   { from: 'join', to: 'login', tap: 'Sign in', listOnly: true },
-  { from: 'password', to: 'home-new', tap: 'Save password' },
+  { from: 'password', to: 'welcome', tap: 'Save password' },
+  { from: 'welcome', to: 'home-new', tap: 'Continue' },
   { from: 'login', to: 'forgot', tap: 'Forgot password?' },
   { from: 'forgot', to: 'login', tap: 'Back to sign in', listOnly: true },
   { from: 'login', to: 'home', tap: 'Sign in' },
@@ -149,6 +152,7 @@ const LINKS: MapLink[] = [
   { from: 'site', to: 'own-front', tap: 'Front page' },
   { from: 'own-front', to: 'shared', tap: 'Shared Studio' },
   { from: 'shared', to: 'own-spaces', tap: 'Spaces' },
+  { from: 'shared', to: 'email', tap: 'Email' },
   { from: 'shared', to: 'history', tap: 'History', listOnly: true },
   { from: 'own-spaces', to: 'programs', tap: 'Open Studio', listOnly: true },
   { from: 'people', to: 'team', tap: 'Team' },
@@ -158,7 +162,6 @@ const LINKS: MapLink[] = [
 
 /** Not built yet. Delete a row when its screen gets a story above. */
 const PLANS: MapPlan[] = [
-  { title: 'Sending mailbox', text: 'Each organization sends email from its own address.' },
   { title: 'Close an organization', text: 'Members keep access for 90 days. The client gets a copy.' },
 ];
 

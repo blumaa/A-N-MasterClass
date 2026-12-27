@@ -135,6 +135,8 @@ reset role;
 insert into public.space_domains (host, space_id) select 'sh-o.vercel.app', o from t;
 select ok(not public.has_address((select id from public.spaces where slug = 'sh-new')), 'a free address gives nothing to its spaces');
 insert into public.space_domains (host, space_id) select 'sh-o.example.com', o from t;
+insert into public.organization_mail (organization_id, host, port, address, secret_id)
+  select o, 'smtp.example.com', 465, 'o@example.com', gen_random_uuid() from t;
 select tests.authenticate_as('sh-ann');
 select lives_ok($$ update public.spaces set status = 'live' where slug = 'sh-new' $$, 'an own domain does');
 select throws_ok($$ update public.spaces set status = 'draft' where slug = 'sh-new' $$, '23514', null, 'never a draft again');

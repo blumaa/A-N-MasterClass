@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { stopClubEmail } from '@/features/clubs/api/unsubscribe';
 import { clubUnsubscribeHref } from '@/features/clubs/paths';
 import { getServiceRepo } from '@/lib/data/getRepo';
-import { emailSetup } from '@/lib/email/emailSetup';
+import { emailLinkSecret } from '@/lib/email/mailers';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
 const tokenOf = (req: NextRequest): string => req.nextUrl.searchParams.get('token') ?? '';
@@ -14,7 +14,7 @@ export function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const setup = emailSetup();
-  const stopped = setup !== null && (await stopClubEmail(getServiceRepo(), tokenOf(req), setup.secret));
+  const secret = emailLinkSecret();
+  const stopped = secret !== null && (await stopClubEmail(getServiceRepo(), tokenOf(req), secret));
   return new Response(null, { status: stopped ? 200 : 400 });
 }

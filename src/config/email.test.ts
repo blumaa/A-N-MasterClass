@@ -1,24 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { readEmailConfig } from './email';
+import { readLinkSecret, readPlatformMailbox } from './email';
 
-const SECRET = 'x'.repeat(32);
-const full = { GMAIL_USER: 'mail@example.test', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop', UNSUBSCRIBE_SECRET: SECRET };
+const box = { GMAIL_USER: 'mail@example.test', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' };
 
-describe('readEmailConfig', () => {
-  it('all unset or empty: email off', () => {
-    expect(readEmailConfig({})).toBeNull();
-    expect(readEmailConfig({ GMAIL_USER: '', GMAIL_APP_PASSWORD: ' ', UNSUBSCRIBE_SECRET: '' })).toBeNull();
+describe('platform mailbox', () => {
+  it('unset or empty: none', () => {
+    expect(readPlatformMailbox({})).toBeNull();
+    expect(readPlatformMailbox({ GMAIL_USER: '', GMAIL_APP_PASSWORD: ' ' })).toBeNull();
   });
 
-  it('all set; spaces Google shows in the app password go', () => {
-    expect(readEmailConfig(full)).toEqual({ user: 'mail@example.test', password: 'abcdefghijklmnop', secret: SECRET });
+  it('set; spaces Google shows in the app password go. Needs no link secret', () => {
+    expect(readPlatformMailbox(box)).toEqual({ address: 'mail@example.test', password: 'abcdefghijklmnop' });
   });
 
   it('half set: names what is missing', () => {
-    expect(() => readEmailConfig({ GMAIL_USER: 'mail@example.test' })).toThrow('GMAIL_APP_PASSWORD, UNSUBSCRIBE_SECRET');
+    expect(() => readPlatformMailbox({ GMAIL_USER: 'mail@example.test' })).toThrow('missing GMAIL_APP_PASSWORD');
+    expect(() => readPlatformMailbox({ GMAIL_APP_PASSWORD: 'x' })).toThrow('missing GMAIL_USER');
   });
+});
 
-  it('short secret refused', () => {
-    expect(() => readEmailConfig({ ...full, UNSUBSCRIBE_SECRET: 'short' })).toThrow('UNSUBSCRIBE_SECRET must be at least 32');
+describe('secret that signs links in emails', () => {
+  it('unset: none; short: refused; else as set', () => {
+    expect(readLinkSecret({})).toBeNull();
+    expect(() => readLinkSecret({ UNSUBSCRIBE_SECRET: 'short' })).toThrow('UNSUBSCRIBE_SECRET must be at least 32');
+    expect(readLinkSecret({ UNSUBSCRIBE_SECRET: 'x'.repeat(32) })).toBe('x'.repeat(32));
   });
 });

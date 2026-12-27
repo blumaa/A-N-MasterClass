@@ -7,7 +7,7 @@ import type { ActionState } from '@/components/ActionForm/ActionForm';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { emailSetup } from '@/lib/email/emailSetup';
+import { emailLinkSecret } from '@/lib/email/mailers';
 import { drainSoon } from '@/lib/storage/cleanup';
 import { emailClub } from './api/emailClub';
 import { clubMembership } from './api/member';
@@ -52,9 +52,9 @@ const BAD_LINK = 'This link does not work. Open the one in your newest email.';
 
 /** From the page behind the link in every club email. The signed token is the proof, not a session. */
 export async function stopClubEmailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const setup = emailSetup();
+  const secret = emailLinkSecret();
   const token = form.get('token');
-  if (!setup || typeof token !== 'string' || !(await stopClubEmail(getServiceRepo(), token, setup.secret))) return { message: BAD_LINK };
+  if (!secret || typeof token !== 'string' || !(await stopClubEmail(getServiceRepo(), token, secret))) return { message: BAD_LINK };
   refresh();
   return null;
 }

@@ -480,6 +480,7 @@ export type Database = {
       }
       claim_tokens: {
         Row: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -487,6 +488,7 @@ export type Database = {
           used_at: string | null
         }
         Insert: {
+          emailed_at?: string | null
           expires_at: string
           profile_id: string
           space_id?: string | null
@@ -494,6 +496,7 @@ export type Database = {
           used_at?: string | null
         }
         Update: {
+          emailed_at?: string | null
           expires_at?: string
           profile_id?: string
           space_id?: string | null
@@ -1949,6 +1952,41 @@ export type Database = {
             foreignKeyName: "orders_space_id_fkey"
             columns: ["space_id"]
             isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_mail: {
+        Row: {
+          address: string
+          host: string
+          organization_id: string
+          port: number
+          secret_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          host: string
+          organization_id: string
+          port: number
+          secret_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          host?: string
+          organization_id?: string
+          port?: number
+          secret_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_mail_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
             referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
@@ -3918,6 +3956,7 @@ export type Database = {
       consume_claim_token: {
         Args: { hash: string; target_space: string }
         Returns: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -3934,6 +3973,7 @@ export type Database = {
       consume_platform_claim_token: {
         Args: { hash: string }
         Returns: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -4097,6 +4137,10 @@ export type Database = {
         Returns: undefined
       }
       part_space: { Args: { target_part: string }; Returns: string }
+      organization_mail_secret: {
+        Args: { target_organization: string }
+        Returns: string
+      }
       payment_secret: {
         Args: { target_env: string; target_space: string }
         Returns: string
@@ -4183,6 +4227,16 @@ export type Database = {
           email: string
           target_space: string
           token: string
+        }
+        Returns: undefined
+      }
+      save_organization_mail: {
+        Args: {
+          mail_address: string
+          mail_host: string
+          mail_password: string | null
+          mail_port: number
+          target_organization: string
         }
         Returns: undefined
       }

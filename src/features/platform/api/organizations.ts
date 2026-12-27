@@ -10,7 +10,7 @@ import { platformSpaces, type PlatformSpaceRow } from './spaces';
 
 export type OrganizationOption = { id: string; slug: string; name: string };
 export type OrganizationRow = SpaceLink & { spaces: Space[] };
-export type OrganizationDetail = SpaceLink & { domains: SpaceDomain[]; spaces: PlatformSpaceRow[] };
+export type OrganizationDetail = SpaceLink & { domains: SpaceDomain[]; spaces: PlatformSpaceRow[]; /** Address it sends email from. */ mailbox: string | null };
 
 /** Every organization the person may see, by name. */
 export const organizationOptions = async (repo: Repo): Promise<OrganizationOption[]> =>
@@ -26,12 +26,13 @@ export async function platformOrganizations(repo: Repo, platformOrigin: string):
 export async function platformOrganization(repo: Repo, platformOrigin: string, slug: string): Promise<OrganizationDetail | null> {
   const hub = await repo.spaceBySlug(slug);
   if (!hub || !isHubSpace(hub)) return null;
-  const [[link], domains, spaces] = await Promise.all([
+  const [[link], domains, spaces, mail] = await Promise.all([
     spaceLinks(repo, platformOrigin, [hub]),
     repo.spaceDomains(hub.id),
     platformSpaces(repo, platformOrigin),
+    repo.organizationMail(hub.id),
   ]);
-  return link ? { ...link, domains, spaces: spaces.filter((s) => s.space.organizationId === hub.id) } : null;
+  return link ? { ...link, domains, spaces: spaces.filter((s) => s.space.organizationId === hub.id), mailbox: mail?.address ?? null } : null;
 }
 
 export function runOrganizationCommand(repo: Repo, command: OrganizationCommand): Promise<PlatformResult> {

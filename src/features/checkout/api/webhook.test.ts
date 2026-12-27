@@ -21,7 +21,7 @@ function provider(verified: boolean): PaymentProvider {
 }
 
 const call = (slug: string, resolve: () => Promise<ProviderChoice>) =>
-  receiveWebhook(repo, (spaceId) => (spaceId === 's1' ? resolve() : Promise.reject(new Error('wrong space'))), slug, new Headers(), '{"id":"e1"}', NOW);
+  receiveWebhook(repo, (spaceId) => (spaceId === 's1' ? resolve() : Promise.reject(new Error('wrong space'))), slug, new Headers(), '{"id":"e1"}', NOW, async () => {});
 
 describe('receiveWebhook', () => {
   it('404 for an unknown space or a space without payments', async () => {

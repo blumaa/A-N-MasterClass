@@ -23,4 +23,5 @@ export const Sales = meta.story(screen(`${SPACE}/studio/offers`, ADMIN));
 export const Payments = meta.story(screen(`${SPACE}/studio/payments`, ADMIN));
 export const SharedStudio = meta.story(screen(`${HUB}/studio/communities`, ADMIN));
 export const Spaces = meta.story(screen(`${HUB}/studio/spaces`, ADMIN));
+export const Email = meta.story(screen(`${HUB}/studio/email`, ADMIN));
 export const History = meta.story(screen(`${HUB}/studio/history`, ADMIN));

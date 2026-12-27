@@ -1,14 +1,18 @@
-// Forgot password page, same on every host. No email yet (step 5): the team makes a new sign-in link.
+// Forgot password, same on every host: an email with a link that signs in once and sets a new password.
 import { AppLink } from '@/components/ui/links';
-import { Text } from '@/components/ui/mds';
 import { signInHref } from '@/lib/routes';
+import type { EmailFormState } from '../emailActions';
 import { AuthPanel } from './AuthPanel';
+import { EmailForm } from './EmailForm';
 
-export function ForgotPage() {
+type Props = { action: (prev: EmailFormState, form: FormData) => Promise<EmailFormState>; mailHref?: string };
+
+export function ForgotPage({ action, mailHref }: Props) {
   return (
-    <AuthPanel title="Forgot your password?">
-      <Text>Ask the team that runs your space for a new sign-in link. It lets you in once and you can then set a new password.</Text>
-      <AppLink href={signInHref}>Back to sign in</AppLink>
+    <AuthPanel title="Forgot your password?" intro="We email you a link to set a new one.">
+      <EmailForm action={action} submit="Email me a link" mailHref={mailHref}>
+        <AppLink href={signInHref}>Back to sign in</AppLink>
+      </EmailForm>
     </AuthPanel>
   );
 }

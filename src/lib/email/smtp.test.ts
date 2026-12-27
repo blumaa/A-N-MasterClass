@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { gmailSender, type SendRaw } from './gmail';
+import { smtpSender, type SendRaw } from './smtp';
 import type { Mail } from './mail';
 
 const mail: Mail = { fromName: 'Fiddle', to: 'a@example.test', subject: 'Hi', text: 'T', html: '<p>T</p>' };
@@ -11,10 +11,10 @@ function setup(...results: (Error | null)[]) {
     if (next) throw next;
   });
   const wait = vi.fn(async () => {});
-  return { raw, wait, send: gmailSender('box@example.test', raw, wait) };
+  return { raw, wait, send: smtpSender('box@example.test', raw, wait) };
 }
 
-describe('gmailSender', () => {
+describe('smtpSender', () => {
   it('sender name + mailbox, one recipient, no unsubscribe headers unless given', async () => {
     const { raw, send } = setup();
     await send(mail);

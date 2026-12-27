@@ -10,7 +10,7 @@ import { stopClubEmailAction } from '@/features/clubs/actions';
 import { clubEmailChoice } from '@/features/clubs/api/unsubscribe';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getServiceRepo } from '@/lib/data/getRepo';
-import { emailSetup } from '@/lib/email/emailSetup';
+import { emailLinkSecret } from '@/lib/email/mailers';
 import { frontPageHref } from '@/lib/organizationPaths';
 
 export const metadata: Metadata = { title: 'Stop emails', robots: { index: false }, referrer: 'no-referrer' };
@@ -20,8 +20,8 @@ export default async function UnsubscribePage({ params, searchParams }: PageProp
   const viewer = await currentViewer(space);
   if (!viewer) notFound();
   const home = <AppLink href={frontPageHref}>{`Go to ${viewer.space.name}`}</AppLink>;
-  const setup = emailSetup();
-  const choice = setup && typeof token === 'string' ? await clubEmailChoice(getServiceRepo(), token, setup.secret) : null;
+  const secret = emailLinkSecret();
+  const choice = secret && typeof token === 'string' ? await clubEmailChoice(getServiceRepo(), token, secret) : null;
   if (!choice || typeof token !== 'string') {
     return (
       <AuthPanel title="This link does not work">

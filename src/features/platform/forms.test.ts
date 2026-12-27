@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseJoinEmail, parsePlatformCommand } from './forms';
+import { parsePlatformCommand } from './forms';
 
 const form = (entries: Record<string, string>) => {
   const f = new FormData();
@@ -118,15 +118,5 @@ describe('parsePlatformCommand', () => {
       });
     }
     expect(parsePlatformCommand(form({ op: 'addPerson', email: 'nope' }))).toEqual({ ok: false, message: 'Enter their email.' });
-  });
-});
-
-describe('parseJoinEmail (G29)', () => {
-  it('normalizes a good email', () => {
-    expect(parseJoinEmail(form({ email: ' Ana@Example.com ' }))).toBe('ana@example.com');
-  });
-  it('refuses a bad or missing email', () => {
-    expect(parseJoinEmail(form({ email: 'nope' }))).toBeNull();
-    expect(parseJoinEmail(new FormData())).toBeNull();
   });
 });

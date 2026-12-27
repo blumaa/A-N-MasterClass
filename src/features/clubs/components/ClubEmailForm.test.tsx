@@ -67,7 +67,7 @@ describe('ClubEmailForm', () => {
 
   it('email not set up: says so, no form', () => {
     show({ ready: false });
-    expect(screen.getByText('Email is not set up on this site yet.')).toBeInTheDocument();
+    expect(screen.getByText("No mailbox is connected yet. An admin connects one in the community's Studio, under Email.")).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

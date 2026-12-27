@@ -63,11 +63,11 @@ export async function endSession(): Promise<void> {
   }
 }
 
-/** Email + password sign-in (supabase). Returns false for wrong credentials. */
-export async function passwordSignIn(email: string, password: string): Promise<boolean> {
-  const { error } = await (await userClient()).auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-  if (!error) return true;
-  if (error.code === 'invalid_credentials') return false;
+/** Email + password sign-in (supabase). The person's id, or null for wrong credentials. */
+export async function passwordSignIn(email: string, password: string): Promise<string | null> {
+  const { data, error } = await (await userClient()).auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (!error) return data.user.id;
+  if (error.code === 'invalid_credentials') return null;
   throw error;
 }
 

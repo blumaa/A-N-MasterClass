@@ -32,9 +32,9 @@ describe('studioNav', () => {
   });
 
   it('the hub shows what its organization shares, never products or sales (G47)', () => {
-    expect(labels('shared', HUB)).toEqual(['Community groups', 'Front page', 'Spaces', 'History']);
+    expect(labels('shared', HUB)).toEqual(['Community groups', 'Front page', 'Spaces', 'Email', 'History']);
     expect(tabs('shared', 'Front page', HUB)).toEqual(['Pages', 'Menu', 'Look']);
     // The platform owner has every power there, also over its people.
-    expect(labels('owner', HUB)).toEqual(['Community groups', 'Front page', 'People', 'Spaces', 'History']);
+    expect(labels('owner', HUB)).toEqual(['Community groups', 'Front page', 'People', 'Spaces', 'Email', 'History']);
   });
 });

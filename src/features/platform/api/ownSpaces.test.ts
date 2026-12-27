@@ -50,6 +50,14 @@ describe('spaces of an organization', () => {
     }
   });
 
+  it('opens nothing before the organization has a mailbox', async () => {
+    await runOwnSpaceCommand(repo, await alexander(), create, LOCAL);
+    repo.db.organizationMail = [];
+    const refused = await runOwnSpaceCommand(repo, await alexander(), status('banjo-club', 'live'), LOCAL);
+    expect(refused).toMatchObject({ ok: false, error: 'invalid', message: expect.stringContaining('mailbox') });
+    expect((await repo.spaceBySlug('banjo-club'))?.status).toBe('draft');
+  });
+
   it('never the space of another admin; explains a taken address', async () => {
     expect(await runOwnSpaceCommand(repo, await alexander(), status('natasha', 'archived'), LOCAL)).toEqual({ ok: false, error: 'not_found' });
     expect(await runOwnSpaceCommand(repo, await alexander(), { ...create, slug: 'natasha' }, LOCAL)).toEqual({

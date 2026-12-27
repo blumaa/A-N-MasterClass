@@ -1,17 +1,16 @@
 // What every club email shares: sender name, links through the organization's address (signed
 // in there, handed off to the space), and a signed way to stop this kind of email for this one club.
 import type { ClubEmailChoices, Product, Space } from '@/lib/data/types';
-import type { EmailSetup } from '@/lib/email/emailSetup';
 import { renderEmail, type EmailContent } from '@/lib/email/layout';
-import type { Mail } from '@/lib/email/mail';
+import type { Mail, Mailer } from '@/lib/email/mail';
 import { readToken, signToken } from '@/lib/email/token';
 import { openSpaceHref } from '@/lib/organizationPaths';
-import type { OrganizationSite } from '@/lib/tenancy/organizationSite';
+import type { Site } from '@/lib/tenancy/organizationSite';
 import { clubUnsubscribeApiHref, clubUnsubscribeHref } from '../paths';
 
 /** What sends the club emails of one organization. */
-export type ClubMailer = EmailSetup & { organization: OrganizationSite };
-/** Null: email not set up, or the organization has no address yet. */
+export type ClubMailer = { send: Mailer; secret: string; organization: Site };
+/** Null: no mailbox connected, or the organization has no address yet. */
 export type ClubMailerOf = (organizationId: string) => Promise<ClubMailer | null>;
 export type ClubEmailKind = 'reminders' | 'messages';
 export type ClubEmailLink = { clubId: string; profileId: string; kind: ClubEmailKind };

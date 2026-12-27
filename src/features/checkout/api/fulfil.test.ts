@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import type { Offer, Order } from '@/lib/data/types';
@@ -8,6 +8,8 @@ import { applyProviderEvent, fulfilOrder } from './fulfil';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
+const onNewBuyer = vi.fn(async () => {});
+beforeEach(() => onNewBuyer.mockClear());
 let repo: FakeRepo;
 let offer: Offer;
 let productIds: string[];
@@ -45,22 +47,21 @@ describe('fulfilOrder', () => {
   it('creates the buyer account, grants every offer product and marks the order paid', async () => {
     const order = await newOrder();
     const result = await fulfilOrder(repo, order, capture(), NOW);
-    expect(result).toMatchObject({ status: 'paid', orderId: order.id, newAccount: true });
+    expect(result).toMatchObject({ status: 'paid', orderId: order.id, newBuyer: { claimToken: expect.any(String) } });
     if (result.status !== 'paid') throw new Error('expected paid');
-    expect(result.claimToken).toEqual(expect.any(String));
     const profile = await repo.profileByEmail('buyer@test.com');
     expect(profile?.id).toBe(result.profileId);
     expect((await repo.grantsForOrder(order.id)).map((g) => g.productId).toSorted()).toEqual(productIds.toSorted());
     expect(await repo.order(order.id)).toMatchObject({ status: 'paid', captureId: 'CAP-1', profileId: result.profileId, paidAt: NOW });
     expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', profileId: result.profileId, displayName: 'buyer', avatarPath: null, bio: null }]);
     expect(repo.db.claimTokens).toHaveLength(1);
-    expect(repo.db.claimTokens[0].tokenHash).not.toBe(result.claimToken);
+    expect(repo.db.claimTokens[0].tokenHash).not.toBe(result.newBuyer?.claimToken);
   });
 
   it('adds the purchase to an existing account without a claim link', async () => {
     const existing = await repo.createProfile('buyer@test.com');
     const result = await fulfilOrder(repo, await newOrder(), capture(), NOW);
-    expect(result).toMatchObject({ status: 'paid', profileId: existing.id, newAccount: false, claimToken: null });
+    expect(result).toMatchObject({ status: 'paid', profileId: existing.id, newBuyer: null });
     expect(repo.db.claimTokens).toHaveLength(0);
   });
 
@@ -85,7 +86,7 @@ describe('fulfilOrder', () => {
     const order = await newOrder();
     await fulfilOrder(repo, order, capture(), NOW);
     const again = await fulfilOrder(repo, (await repo.order(order.id))!, capture(), NOW);
-    expect(again).toMatchObject({ status: 'paid', newAccount: false, claimToken: null });
+    expect(again).toMatchObject({ status: 'paid', newBuyer: null });
     expect(await repo.grantsForOrder(order.id)).toHaveLength(2);
   });
 
@@ -134,33 +135,34 @@ describe('applyProviderEvent', () => {
 
   it('fulfils on a completed-capture webhook (buyer closed the tab)', async () => {
     const order = await newOrder();
-    const result = await applyProviderEvent(repo, provider, 's1', { kind: 'capture.completed', providerOrderId: 'PO-1', capture: capture() }, NOW);
+    const result = await applyProviderEvent(repo, provider, 's1', { kind: 'capture.completed', providerOrderId: 'PO-1', capture: capture() }, NOW, onNewBuyer);
     expect(result).toBe('fulfilled');
     expect((await repo.order(order.id))?.status).toBe('paid');
+    expect(onNewBuyer).toHaveBeenCalledExactlyOnceWith({ email: 'buyer@test.com', claimToken: expect.any(String) });
   });
 
   it('revokes the order grants on a full refund, keeps them on a partial one', async () => {
     const { order, cap } = await paidOrder();
     provider.setCaptureStatus(cap.captureId, 'PARTIALLY_REFUNDED');
-    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: cap.captureId }, NOW)).toBe('partially_refunded');
+    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: cap.captureId }, NOW, onNewBuyer)).toBe('partially_refunded');
     expect((await repo.grantsForOrder(order.id)).every((g) => g.status === 'active')).toBe(true);
     provider.setCaptureStatus(cap.captureId, 'REFUNDED');
-    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: cap.captureId }, NOW)).toBe('refunded');
+    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: cap.captureId }, NOW, onNewBuyer)).toBe('refunded');
     expect((await repo.order(order.id))?.status).toBe('refunded');
     expect((await repo.grantsForOrder(order.id)).every((g) => g.status === 'revoked')).toBe(true);
   });
 
   it('ignores orders of other spaces, unknown orders and ignored events', async () => {
     const { cap } = await paidOrder();
-    expect(await applyProviderEvent(repo, provider, 's2', { kind: 'capture.changed', captureId: cap.captureId }, NOW)).toBe('unknown_order');
-    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: 'nope' }, NOW)).toBe('unknown_order');
-    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'ignored' }, NOW)).toBe('ignored');
+    expect(await applyProviderEvent(repo, provider, 's2', { kind: 'capture.changed', captureId: cap.captureId }, NOW, onNewBuyer)).toBe('unknown_order');
+    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'capture.changed', captureId: 'nope' }, NOW, onNewBuyer)).toBe('unknown_order');
+    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'ignored' }, NOW, onNewBuyer)).toBe('ignored');
   });
 
   it('hands subscription events to the subscription flow', async () => {
     const failed = { kind: 'subscription.payment_failed' as const, subscriptionId: 'I-NOPE' };
-    expect(await applyProviderEvent(repo, provider, 's1', failed, NOW)).toBe('unknown_subscription');
-    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'sale.refunded', saleId: 'S-NOPE' }, NOW)).toBe(
+    expect(await applyProviderEvent(repo, provider, 's1', failed, NOW, onNewBuyer)).toBe('unknown_subscription');
+    expect(await applyProviderEvent(repo, provider, 's1', { kind: 'sale.refunded', saleId: 'S-NOPE' }, NOW, onNewBuyer)).toBe(
       'unknown_sale',
     );
   });

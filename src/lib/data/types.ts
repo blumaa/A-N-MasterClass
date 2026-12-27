@@ -392,7 +392,15 @@ export type ClaimToken = {
   profileId: string;
   expiresAt: Date;
   usedAt: Date | null;
+  /** When the link went out by email; unset for links handed over another way. */
+  emailedAt?: Date | null;
 };
+
+export const MAIL_PORTS = [465, 587] as const;
+export type MailPort = (typeof MAIL_PORTS)[number];
+
+/** Mailbox an organization sends from (G49). Its password is never part of it. */
+export type OrganizationMail = { organizationId: string; host: string; port: MailPort; address: string; updatedAt: Date };
 
 // Community (G12, G13, G15). Launch 1 = feed channels. A community is a product (kind 'community'):
 // members are grant holders; owner/admin reach every community, other staff only ticked ones.

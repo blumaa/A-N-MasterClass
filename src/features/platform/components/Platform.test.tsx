@@ -154,9 +154,10 @@ describe('organizations', () => {
   it('page: its spaces, shared Studio, a new space there, a domain form', () => {
     render(
       <OrganizationDetail
-        detail={{ space: HUB, address: 'https://folk.example.com', domains: [], spaces: [{ space: SPACE, organization: 'Folk', address: null, owners: [] }] }}
+        detail={{ space: HUB, address: 'https://folk.example.com', domains: [], spaces: [{ space: SPACE, organization: 'Folk', address: null, owners: [] }], mailbox: null }}
       />,
     );
+    expect(screen.getByText(/No mailbox yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Old-Time Fiddle' })).toHaveAttribute('href', '/admin/spaces/fiddle');
     expect(screen.getByRole('link', { name: /^Open Studio/ })).toHaveAttribute('href', '/open-studio/folk');
     expect(screen.getByRole('link', { name: 'New space' })).toHaveAttribute('href', '/admin/new-space?organization=folk');

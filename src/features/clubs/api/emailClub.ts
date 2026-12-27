@@ -15,7 +15,7 @@ export type EmailClubResult = { ok: true; message: string } | CommandFailure;
 export type SentClubEmail = ClubEmail & { by: string };
 export type ClubEmailing = { /** Members who want club messages. */ recipients: number; sent: SentClubEmail[] };
 
-export const NOT_SET_UP = 'Email is not set up on this site yet.';
+export const NOT_SET_UP = "No mailbox is connected yet. An admin connects one in the community's Studio, under Email.";
 
 const people = (n: number): string => (n === 1 ? '1 member' : `${n} members`);
 

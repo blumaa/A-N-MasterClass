@@ -35,3 +35,12 @@ export async function saveMyProfile(repo: Repo, viewer: Viewer, input: ProfileIn
   if (belongsHere(viewer)) await repo.ensureSpaceProfile({ spaceId: viewer.space.id, profileId, displayName });
   return { ok: true };
 }
+
+/** First visit: a profile with this name, and a contact of the organization. Keeps a profile already there. */
+export async function chooseName(repo: Repo, service: Repo, viewer: Viewer, displayName: string): Promise<CommandResult> {
+  const mine = await myProfile(repo, viewer);
+  if (!viewer.profile || !mine) return { ok: false, error: 'forbidden' };
+  const saved = await saveMyProfile(repo, viewer, { displayName, bio: mine.bio, avatarPath: mine.avatarPath });
+  if (saved.ok) await service.upsertContact({ spaceId: viewer.space.id, email: viewer.profile.email, profileId: viewer.profile.id, consent: null });
+  return saved;
+}
