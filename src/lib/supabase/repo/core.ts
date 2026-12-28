@@ -4,7 +4,7 @@ import { ConstraintError } from '@/lib/data/errors';
 import { grantIsActive } from '@/lib/data/grants';
 import type { Repo } from '@/lib/data/repo';
 import type { Profile } from '@/lib/data/types';
-import { check, chunked, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, chunked, defined, everyRow, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import {
   toBranding,
   toGrant,
@@ -121,12 +121,11 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return unwrap(await (await db()).from('space_members').select('*').eq('space_id', spaceId)).map(toMember);
     },
     async spaceProfiles(spaceId) {
-      return unwrap(
-        await (await db())
-          .from('space_profiles')
-          .select('space_id, person_profiles(*)')
-          .eq('space_id', spaceId),
-      ).map(toSpaceProfile);
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase.from('space_profiles').select('space_id, person_profiles(*)').eq('space_id', spaceId).order('profile_id').range(from, to),
+      );
+      return rows.map(toSpaceProfile);
     },
     async personProfile(organizationId, profileId) {
       const row = unwrapMaybe(
@@ -354,7 +353,8 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
       return rows.filter((g) => grantIsActive(g, now));
     },
     async grantsForProduct(productId) {
-      return unwrap(await (await db()).from('grants').select('*').eq('product_id', productId)).map(toGrant);
+      const supabase = await db();
+      return (await everyRow((from, to) => supabase.from('grants').select('*').eq('product_id', productId).order('id').range(from, to))).map(toGrant);
     },
     async grantsForOrder(orderId) {
       return unwrap(await (await db()).from('grants').select('*').eq('order_id', orderId)).map(toGrant);

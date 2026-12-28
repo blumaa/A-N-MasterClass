@@ -4,6 +4,7 @@
 export const platformAdminHref = '/admin';
 export const platformOrganizationsHref = '/admin/organizations';
 export const platformOrganizationHref = (slug: string): string => `${platformOrganizationsHref}/${encodeURIComponent(slug)}`;
+export const platformOrganizationCopyHref = (slug: string): string => `${platformOrganizationHref(slug)}/copy.zip`;
 /** Outside /admin/organizations so no short name can shadow it. */
 export const platformNewOrganizationHref = '/admin/new-organization';
 export const platformSpacesHref = '/admin/spaces';

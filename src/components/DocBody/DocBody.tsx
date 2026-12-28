@@ -2,18 +2,8 @@
 // drawn. Ported from KSG DocBody (no media, no mentions here).
 import { Fragment, type ReactNode } from 'react';
 import { Heading, Link, Text } from '@/components/ui/mds';
-import type { Doc, DocMark, DocNode } from '@/lib/doc/doc';
+import { headingLevel, markHref, type Doc, type DocMark, type DocNode } from '@/lib/doc/doc';
 import styles from './DocBody.module.css';
-
-// Only http(s) leaves the document as a link; anything else stays words.
-const SAFE_HREF = /^https?:\/\/[^\s]+$/i;
-
-const hrefOf = (mark: DocMark): string | null => {
-  const href = mark.attrs?.href;
-  return typeof href === 'string' && SAFE_HREF.test(href) ? href : null;
-};
-
-const levelOf = (node: DocNode): 2 | 3 => (node.attrs?.level === 3 ? 3 : 2);
 
 function marked(text: string, marks: readonly DocMark[]): ReactNode {
   let out: ReactNode = text;
@@ -21,7 +11,7 @@ function marked(text: string, marks: readonly DocMark[]): ReactNode {
     if (mark.type === 'bold') out = <strong>{out}</strong>;
     else if (mark.type === 'italic') out = <em>{out}</em>;
     else if (mark.type === 'link') {
-      const href = hrefOf(mark);
+      const href = markHref(mark);
       if (href !== null)
         out = (
           <Link href={href} external>
@@ -52,7 +42,7 @@ function Block({ node }: { node: DocNode }) {
       );
     case 'heading':
       return (
-        <Heading level={levelOf(node)}>
+        <Heading level={headingLevel(node)}>
           <Inlines nodes={children} />
         </Heading>
       );

@@ -4,6 +4,7 @@
 import { redirect } from 'next/navigation';
 import { paymentsEnv } from '@/config/payments';
 import { actionViewer } from '@/lib/auth/actionViewer';
+import type { Viewer } from '@/lib/auth/viewer';
 import { sessionsEnabled, startSession } from '@/lib/auth/session';
 import { getServiceRepo } from '@/lib/data/getRepo';
 import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/routes';
@@ -25,6 +26,12 @@ export type CompleteCheckoutState = { ok: true; next: string } | { ok: false; me
 
 const GONE = 'This offer is no longer available.';
 
+/** Buyer's viewer; null where nothing is sold (a closed organization, G50). */
+async function buyingViewer(): Promise<Viewer | null> {
+  const viewer = await actionViewer();
+  return viewer?.closing ? null : viewer;
+}
+
 /** New buyer: signed in right away, then asked to set a password (G4). */
 async function afterFulfil(spaceId: string, offerSlug: string, result: FulfilResult | ActivateResult): Promise<string> {
   if (result.status === 'pending') return thanksPath(offerSlug, 'pending');
@@ -42,7 +49,7 @@ export async function startCheckoutAction(input: {
   couponCode: string;
   withBump: boolean;
 }): Promise<StartCheckoutState> {
-  const viewer = await actionViewer();
+  const viewer = await buyingViewer();
   if (!viewer) return { ok: false, message: GONE };
   const offerSlug = String(input.offerSlug);
   const result = await startCheckout(
@@ -66,13 +73,13 @@ export async function startCheckoutAction(input: {
 }
 
 export async function applyCouponAction(offerSlug: string, code: string): Promise<CouponPreview> {
-  const viewer = await actionViewer();
+  const viewer = await buyingViewer();
   if (!viewer) return { ok: false, message: GONE };
   return previewCoupon(getServiceRepo(), viewer.space.id, String(offerSlug), String(code), new Date());
 }
 
 export async function completeCheckoutAction(offerSlug: string, providerOrderId: string): Promise<CompleteCheckoutState> {
-  const viewer = await actionViewer();
+  const viewer = await buyingViewer();
   const choice = viewer ? await spaceProvider(viewer.space.id) : null;
   if (!viewer || choice?.kind !== 'ready') return { ok: false, message: GONE, retry: false };
   try {

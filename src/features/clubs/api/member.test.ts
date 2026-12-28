@@ -68,6 +68,12 @@ describe('clubMembership', () => {
     expect(await run('join')).toEqual({ ok: false, error: 'invalid', message: 'This club is paid. Buy it to join.' });
   });
 
+  it('nothing new is joined in a closed organization (G50)', async () => {
+    await repo.closeOrganization(SEED_IDS.hub);
+    expect(await run('join')).toMatchObject({ ok: false, error: 'invalid' });
+    expect(await repo.clubMembers(clubId)).toEqual([]);
+  });
+
   it('refuses visitors, other spaces and drafts', async () => {
     expect(await run('join', null)).toEqual({ ok: false, error: 'forbidden' });
     expect(await run('join', SEED_IDS.student, 'alexander')).toEqual({ ok: false, error: 'not_found' });

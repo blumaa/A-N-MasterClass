@@ -34,6 +34,7 @@ import type {
   DmThread,
   Message,
   ClaimToken,
+  OrganizationClosing,
   OrganizationMail,
   Comment,
   CommunityStaff,
@@ -105,6 +106,9 @@ export type Db = {
   paymentCredentials: PaymentCredentials[];
   /** Stands in for Supabase Vault. */
   paymentSecrets: { spaceId: string; env: PaymentEnv; secret: string }[];
+  organizationClosings: OrganizationClosing[];
+  /** SQL: person_profiles.closing_told_at. */
+  closingTold: { organizationId: string; profileId: string }[];
   organizationMail: OrganizationMail[];
   /** Stands in for Supabase Vault. */
   mailSecrets: { organizationId: string; password: string }[];
@@ -185,6 +189,8 @@ export const emptyDb = (): Db => ({
   providerPlans: [],
   paymentCredentials: [],
   paymentSecrets: [],
+  organizationClosings: [],
+  closingTold: [],
   organizationMail: [],
   mailSecrets: [],
   contacts: [],

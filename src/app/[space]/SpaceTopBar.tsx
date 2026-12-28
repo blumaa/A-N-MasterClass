@@ -2,6 +2,7 @@
 // side (Home + site links) and Studio (View site only, G0 Kajabi admin), so both share one
 // account menu and bell. Signed in: the envelope with the global inbox count (G30). Hub community
 // members also get the sections and Moderation (G30); spaces have no community of their own (G31).
+// A closed organization (G50) shows its end date above the header.
 // Staff get the preview switches (G38); during a preview, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
@@ -9,7 +10,7 @@ import { openClubs } from '@/features/clubs/api/member';
 import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
-import { belongsToSpace } from '@/lib/auth/belongs';
+import { belongsToSpace, shutOut } from '@/lib/auth/belongs';
 import { sessionsEnabled } from '@/lib/auth/session';
 import type { Viewer } from '@/lib/auth/viewer';
 import { getRepo } from '@/lib/data/getRepo';
@@ -19,6 +20,7 @@ import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { sectionShell } from './sectionShell';
 import { SignOutForm } from './SignOutForm';
 import { SpaceHeader } from './SpaceHeader';
+import { ClosingNotice } from './ClosingNotice';
 import { ViewAsBanner } from './ViewAsBanner';
 import { ViewAsSwitch } from './ViewAsSwitch';
 import { accountLinks, headerLinks, previewChoices } from './topBarLinks';
@@ -68,12 +70,15 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
       viewAs={previews.length > 0 ? previews.map((to) => <ViewAsSwitch key={to ?? 'back'} to={to} />) : null}
     />
   );
-  if (!viewAs) return header;
+  const { closing } = viewer;
   return (
     <>
-      <ViewAsBanner mode={viewAs}>
-        <ViewAsSwitch to={null} />
-      </ViewAsBanner>
+      {viewAs ? (
+        <ViewAsBanner mode={viewAs}>
+          <ViewAsSwitch to={null} />
+        </ViewAsBanner>
+      ) : null}
+      {closing && !shutOut(viewer, new Date()) ? <ClosingNotice name={viewer.space.name} accessUntil={closing.accessUntil} /> : null}
       {header}
     </>
   );

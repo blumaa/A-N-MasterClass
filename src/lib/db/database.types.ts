@@ -1992,6 +1992,32 @@ export type Database = {
           },
         ]
       }
+      organization_closing: {
+        Row: {
+          access_until: string
+          closed_at: string
+          organization_id: string
+        }
+        Insert: {
+          access_until?: string
+          closed_at?: string
+          organization_id: string
+        }
+        Update: {
+          access_until?: string
+          closed_at?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_closing_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_versions: {
         Row: {
           id: string
@@ -2201,6 +2227,7 @@ export type Database = {
         Row: {
           avatar_path: string | null
           bio: string | null
+          closing_told_at: string | null
           created_at: string
           display_name: string
           organization_id: string
@@ -2209,6 +2236,7 @@ export type Database = {
         Insert: {
           avatar_path?: string | null
           bio?: string | null
+          closing_told_at?: string | null
           created_at?: string
           display_name: string
           organization_id: string
@@ -2217,6 +2245,7 @@ export type Database = {
         Update: {
           avatar_path?: string | null
           bio?: string | null
+          closing_told_at?: string | null
           created_at?: string
           display_name?: string
           organization_id?: string
@@ -3991,6 +4020,12 @@ export type Database = {
         Args: { target_id: string; target_table: string }
         Returns: string
       }
+      claim_closing_notices: {
+        Args: { max_people: number; target_organization: string }
+        Returns: { email: string; profile_id: string }[]
+      }
+      close_organization: { Args: { target_organization: string }; Returns: undefined }
+      delete_organization: { Args: { target_organization: string }; Returns: undefined }
       create_organization: {
         Args: {
           first_space?: string

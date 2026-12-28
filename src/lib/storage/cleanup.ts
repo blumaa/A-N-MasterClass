@@ -5,7 +5,7 @@ import { dataSource } from '@/config/dataSource';
 import { adminClient } from '@/lib/supabase/admin';
 import { createSupabaseStorageTrash } from '@/lib/supabase/storageTrash';
 import { getFileStore } from './getFileStore';
-import { createFakeStorageTrash, drainStorageTrash, ORPHAN_GRACE_HOURS, type StorageTrash } from './trash';
+import { createFakeStorageTrash, DRAIN_LIMIT, drainStorageTrash, ORPHAN_GRACE_HOURS, type StorageTrash } from './trash';
 
 export type CleanupResult = { queued: number; removed: number };
 
@@ -26,11 +26,12 @@ export async function cleanupStorage(): Promise<CleanupResult> {
 }
 
 /**
- * After a mutation that may have queued paths: drain once the response is sent. A failure leaves
- * the paths queued for the cron run.
+ * After a mutation that may have queued paths: drain once the response is sent, run by run until the
+ * queue is empty. A failure leaves the paths queued for the cron run.
  */
 export function drainSoon(): void {
   after(async () => {
-    await drainStorageTrash(getStorageTrash(), getFileStore);
+    const trash = getStorageTrash();
+    while ((await drainStorageTrash(trash, getFileStore)) === DRAIN_LIMIT);
   });
 }

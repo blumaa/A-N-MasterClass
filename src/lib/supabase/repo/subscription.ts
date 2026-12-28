@@ -3,7 +3,7 @@
 // Reads run as the caller (RLS: buyer reads own, staff read the space). Writes use admin():
 // there is no browser write policy, and webhooks and guest checkouts have no session.
 import type { Repo } from '@/lib/data/repo';
-import { check, defined, isoOrNull, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, defined, everyRow, isoOrNull, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import { toSubscription, toSubscriptionPayment } from './mapCommerce';
 
 export type SubscriptionRepo = Pick<
@@ -24,14 +24,9 @@ export type SubscriptionRepo = Pick<
 export function createSubscriptionRepo({ db, admin }: RepoCtx): SubscriptionRepo {
   return {
     async subscriptions(spaceId) {
-      const rows = unwrap(
-        await (
-          await db()
-        )
-          .from('subscriptions')
-          .select('*')
-          .eq('space_id', spaceId)
-          .order('created_at', { ascending: false }),
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase.from('subscriptions').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }).order('id').range(from, to),
       );
       return rows.map(toSubscription);
     },

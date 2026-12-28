@@ -5,6 +5,7 @@ import { ConstraintError, SLUG_RESERVED, SPACE_NEEDS_ORGANIZATION } from '../err
 import type { NewSpace } from '../repo';
 import type { Space } from '../types';
 import type { Db } from './db';
+import { refuseClosed } from './fakeClosingRepo';
 
 export function checkSlug(slug: string): void {
   if (!SLUG_PATTERN.test(slug)) throw new ConstraintError(`invalid slug: ${JSON.stringify(slug)}`);
@@ -19,6 +20,7 @@ export function checkNewSlug(db: Db, slug: string): void {
 export function insertSpace(db: Db, id: (prefix: string) => string, input: NewSpace): Space {
   checkNewSlug(db, input.slug);
   // SQL: trigger spaces_organization.
+  refuseClosed(db, input.organizationId);
   if (!db.spaces.some((s) => s.id === input.organizationId && isHubSpace(s))) throw new ConstraintError(SPACE_NEEDS_ORGANIZATION);
   const row: Space = { id: id('space'), ...input, status: 'draft', locale: 'en', libraryOn: false, frontPageText: null };
   db.spaces.push(row);

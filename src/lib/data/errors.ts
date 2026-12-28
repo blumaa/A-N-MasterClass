@@ -21,6 +21,10 @@ export const SPACE_NOT_DRAFT_AGAIN = 'an opened space is hidden, not a draft';
 export const SPACE_NEEDS_ADDRESS = 'the space has no web address yet';
 export const SPACE_NEEDS_MAILBOX = 'the organization has no mailbox yet';
 export const MAILBOX_NEEDS_PASSWORD = 'a mailbox needs its password';
+// Closing (G50): *_closing.sql.
+export const ORGANIZATION_CLOSED = 'the organization is closed';
+export const MEMBERS_HAVE_ACCESS = 'members still have access';
+export const SUBSCRIPTIONS_RUNNING = 'subscriptions still running';
 export const NOT_AN_ORGANIZATION = 'not an organization';
 export const ORGANIZATION_STAYS = 'an organization stays an organization';
 

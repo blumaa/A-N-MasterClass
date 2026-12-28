@@ -67,3 +67,11 @@ export function parseDoc(raw: string): Doc | null {
   if (!isDoc(value)) throw new FormError('The text could not be read. Reload and try again.');
   return isBlank(value) ? null : value;
 }
+
+// What a reader draws. Only http(s) leaves the document as a link; anything else stays words.
+const SAFE_HREF = /^https?:\/\/[^\s]+$/i;
+export const markHref = (mark: DocMark): string | null => {
+  const href = mark.attrs?.href;
+  return typeof href === 'string' && SAFE_HREF.test(href) ? href : null;
+};
+export const headingLevel = (node: DocNode): 2 | 3 => (node.attrs?.level === 3 ? 3 : 2);

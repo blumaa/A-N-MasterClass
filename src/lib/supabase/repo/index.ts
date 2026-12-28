@@ -13,6 +13,7 @@ import { createContentRepo } from './content';
 import type { RepoCtx } from './context';
 import { createCoreRepo } from './core';
 import { createEventsRepo } from './events';
+import { createClosingRepo } from './closing';
 import { createMailRepo } from './mail';
 import { createMemberDataRepo } from './memberData';
 import { createModerationRepo } from './moderation';
@@ -45,6 +46,7 @@ export function createSupabaseRepo(ctx: RepoCtx): Repo {
     ...createQuizRepo(ctx),
     ...createCertificateRepo(ctx),
     ...createMemberDataRepo(ctx),
+    ...createClosingRepo(ctx),
     ...createMailRepo(ctx),
     ...createTeamRepo(ctx),
     ...createPlatformPeopleRepo(ctx),

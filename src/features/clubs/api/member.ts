@@ -49,6 +49,7 @@ export async function clubMembership(repo: Repo, service: Repo, viewer: Viewer, 
     await repo.setClubEmails(club.id, id, { emailReminders: c.emailReminders, emailMessages: c.emailMessages });
     return { ok: true };
   }
+  if (viewer.closing) return { ok: false, error: 'invalid', message: 'This site has closed. Nothing new can be joined.' };
   await joinOrganization(service, viewer.space.organizationId, { id, displayName: viewer.displayName });
   try {
     await repo.joinClub(club.id, id);

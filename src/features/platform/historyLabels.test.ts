@@ -30,6 +30,7 @@ describe('history in words (G47)', () => {
     [{ what: 'spaces', action: 'removed', label: 'Banjo' }, 'Ann removed space “Banjo”'],
     [{ what: 'site_nav', label: null }, 'Ann changed menu'],
     [{ actorName: null, action: 'added' }, 'Someone who left added group “General”'],
+    [{ what: 'organization_closing', action: 'added', label: null }, 'Ann closed the organization'],
     [{ what: 'brand_new' }, 'Ann changed brand new “General”'],
     [{ what: 'posts', label: 'Rude', changes: [{ field: 'hide' }] }, 'Ann hid post “Rude”'],
   ] as const)('%o', (over, title) => {

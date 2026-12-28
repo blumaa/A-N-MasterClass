@@ -30,6 +30,27 @@ export function unwrap<R extends Result>({ data, error }: R): Data<R> {
   return data as Data<R>;
 }
 
+/** Supabase answers with at most this many rows. */
+export const ROWS_PER_ANSWER = 1000;
+
+/**
+ * Every row of a list, answer by answer: one answer is silently cut at ROWS_PER_ANSWER. The query needs
+ * an order that ends in a unique column, or rows repeat and go missing between answers.
+ */
+export async function everyRow<R extends { data: unknown[] | null; error: PgError | null }>(
+  page: (from: number, to: number) => PromiseLike<R>,
+  most = Infinity,
+): Promise<NonNullable<R['data']>> {
+  const all: unknown[] = [];
+  while (all.length < most) {
+    const want = Math.min(ROWS_PER_ANSWER, most - all.length);
+    const rows = unwrap(await page(all.length, all.length + want - 1)) as unknown[];
+    all.push(...rows);
+    if (rows.length < want) break;
+  }
+  return all as NonNullable<R['data']>;
+}
+
 /** maybeSingle(): row, null when absent, or throw the mapped error. */
 export function unwrapMaybe<R extends Result>({ data, error }: R): Data<R> | null {
   if (error) throw toDataError(error);

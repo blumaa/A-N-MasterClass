@@ -3,7 +3,7 @@
 import type { ContentRepo, ResourcePatch, StepPatch } from '@/lib/data/contentRepo';
 import type { ContentUse, LessonStep, ProgramLesson } from '@/lib/data/contentTypes';
 import type { Json } from '@/lib/db/database.types';
-import { check, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type Row, type RepoCtx } from './context';
+import { check, defined, everyRow, isoOrNull, nextPosition, unwrap, unwrapMaybe, type Row, type RepoCtx } from './context';
 import { toLessonStep, toPart, toProgramLesson, toResource, toStep } from './mapContent';
 
 const PROGRAM_LESSON = '*, lessons(*)';
@@ -33,9 +33,11 @@ const stepColumns = (p: StepPatch) => defined({ title: p.title, description: p.d
 export function createContentRepo({ db }: RepoCtx): ContentRepo {
   return {
     async resources(spaceId) {
-      return unwrap(
-        await (await db()).from('resources').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }),
-      ).map(toResource);
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase.from('resources').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }).order('id').range(from, to),
+      );
+      return rows.map(toResource);
     },
     async resource(id) {
       const row = unwrapMaybe(await (await db()).from('resources').select('*').eq('id', id).maybeSingle());

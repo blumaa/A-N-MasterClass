@@ -1,4 +1,6 @@
 // The one email layout: plain text in, HTML + text out. Styles are inline: mail programs drop stylesheets.
+import { escapeHtml } from '@/lib/text/html';
+
 export type EmailLink = { href: string; label: string };
 export type EmailContent = {
   heading: string;
@@ -13,15 +15,12 @@ const QUIET = '#6f665e';
 const ACCENT = '#7a4b32';
 const FONT = "Georgia, 'Times New Roman', serif";
 
-const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]!);
-
 // Split on addresses first, escape each piece after: escaping first would cut addresses at `&`.
 const ADDRESS = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/g;
 const inline = (text: string) =>
   text
     .split(ADDRESS)
-    .map((piece, i) => (i % 2 === 1 ? `<a href="${escape(piece)}" style="color:${ACCENT}">${escape(piece)}</a>` : escape(piece)))
+    .map((piece, i) => (i % 2 === 1 ? `<a href="${escapeHtml(piece)}" style="color:${ACCENT}">${escapeHtml(piece)}</a>` : escapeHtml(piece)))
     .join('')
     .replace(/\n/g, '<br>');
 
@@ -32,10 +31,10 @@ function html({ heading, body, button, footer }: EmailContent): string {
     .map((p) => `<p class="body" style="margin:0 0 16px;font-size:17px;line-height:1.6;color:${INK}">${inline(p)}</p>`)
     .join('');
   const action = button
-    ? `<p style="margin:24px 0 8px"><a href="${escape(button.href)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:${ACCENT};color:#ffffff;text-decoration:none;font-size:16px">${escape(button.label)}</a></p>`
+    ? `<p style="margin:24px 0 8px"><a href="${escapeHtml(button.href)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:${ACCENT};color:#ffffff;text-decoration:none;font-size:16px">${escapeHtml(button.label)}</a></p>`
     : '';
-  const link = footer.link ? `<br><a href="${escape(footer.link.href)}" style="color:${QUIET}">${escape(footer.link.label)}</a>` : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(heading)}</title></head><body style="margin:0;padding:24px 12px;background:#f5f0ea;font-family:${FONT}"><div style="max-width:600px;margin:0 auto"><div style="padding:32px 28px;border-radius:12px;background:#ffffff"><h1 style="margin:0 0 20px;font-size:26px;line-height:1.25;font-weight:normal;color:${INK}">${escape(heading)}</h1>${text}${action}</div><p style="margin:20px 28px;font-size:13px;line-height:1.6;color:${QUIET}">${escape(footer.note)}${link}</p></div></body></html>`;
+  const link = footer.link ? `<br><a href="${escapeHtml(footer.link.href)}" style="color:${QUIET}">${escapeHtml(footer.link.label)}</a>` : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(heading)}</title></head><body style="margin:0;padding:24px 12px;background:#f5f0ea;font-family:${FONT}"><div style="max-width:600px;margin:0 auto"><div style="padding:32px 28px;border-radius:12px;background:#ffffff"><h1 style="margin:0 0 20px;font-size:26px;line-height:1.25;font-weight:normal;color:${INK}">${escapeHtml(heading)}</h1>${text}${action}</div><p style="margin:20px 28px;font-size:13px;line-height:1.6;color:${QUIET}">${escapeHtml(footer.note)}${link}</p></div></body></html>`;
 }
 
 function plain({ heading, body, button, footer }: EmailContent): string {

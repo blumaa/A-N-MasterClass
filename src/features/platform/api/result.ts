@@ -1,6 +1,6 @@
 // Platform command result (G1): constraint errors become a user-facing invalid result.
 import type { CommandFailure } from '@/lib/data/commandResult';
-import { ConstraintError, HOST_TAKEN, ONE_PRIMARY_DOMAIN, SELF_ROLE, SLUG_RESERVED, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN } from '@/lib/data/errors';
+import { ConstraintError, HOST_TAKEN, MEMBERS_HAVE_ACCESS, ONE_PRIMARY_DOMAIN, ORGANIZATION_CLOSED, SELF_ROLE, SLUG_RESERVED, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN, SUBSCRIPTIONS_RUNNING } from '@/lib/data/errors';
 
 /** slug: the space the command touched. claimToken: a fresh one-time sign-in link token (new space, owner or person link). */
 export type PlatformResult = { ok: true; slug?: string; claimToken?: string } | CommandFailure;
@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
   [SPACE_NEEDS_ADDRESS]: NO_ADDRESS,
   [SPACE_NEEDS_MAILBOX]: NO_MAILBOX,
   [SPACE_NOT_DRAFT_AGAIN]: 'An opened space cannot go back to a draft. Hide it instead.',
+  [ORGANIZATION_CLOSED]: 'This organization is closed.',
+  [MEMBERS_HAVE_ACCESS]: 'Members still have access. Delete it after the end date.',
+  [SUBSCRIPTIONS_RUNNING]: 'Some subscriptions still charge members. Try again to stop them first.',
 };
 
 /** Constraint errors become a user-facing invalid result; anything else propagates. */

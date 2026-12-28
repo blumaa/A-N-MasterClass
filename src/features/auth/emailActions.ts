@@ -41,8 +41,9 @@ const FORGOT = {
 
 /** Join an organization free (G29, G45), on its own address. */
 export async function joinAction(_prev: EmailFormState, form: FormData): Promise<EmailFormState> {
-  const hub = (await actionViewer())?.space;
-  if (!hub || !isHubSpace(hub)) return { message: 'Joining is closed right now.' };
+  const viewer = await actionViewer();
+  const hub = viewer?.space;
+  if (!hub || viewer.closing || !isHubSpace(hub)) return { message: 'Joining is closed right now.' };
   return answer(form, await mailerFor(hub.id), { spaceId: hub.id, name: hub.name, origin: await requestOrigin() }, joinMail, {
     closed: 'Joining opens soon. Please come back later.',
     sent: (email) => `We sent a link to ${email}. Open it to finish joining. It works for ${LINK_HOURS} hours.`,

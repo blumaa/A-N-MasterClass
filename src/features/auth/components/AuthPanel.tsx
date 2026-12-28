@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Card, CardBody, Heading, Stack, Text } from '@/components/ui/mds';
 import styles from './AuthPanel.module.css';
 
-type Props = { title: string; intro?: ReactNode; children: ReactNode };
+type Props = { title: string; intro?: ReactNode; children?: ReactNode };
 
 export function AuthPanel({ title, intro, children }: Props) {
   return (

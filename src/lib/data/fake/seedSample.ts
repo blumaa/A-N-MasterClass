@@ -19,6 +19,8 @@ export const SAMPLE_IDS = {
   post: 'post-hub-hello',
   thread: 'dm-robin-alexander',
   offer: 'offer-shibari-101',
+  /** Closed ten days ago; Kim is a member. */
+  closed: 'space-banjo-circle',
 } as const;
 
 export function seedSample(db: Db, now: Date = new Date()): Db {
@@ -28,6 +30,7 @@ export function seedSample(db: Db, now: Date = new Date()): Db {
   seedClub(db, at);
   seedTalk(db, at);
   seedHistory(db, at);
+  seedClosed(db, at);
   return db;
 }
 
@@ -43,6 +46,30 @@ function seedHistory(db: Db, at: At): void {
 }
 
 type At = (ms: number) => Date;
+
+/** A client who left (G50): members still have 80 days. */
+function seedClosed(db: Db, at: At): void {
+  const { closed: organizationId, newcomer: profileId } = SAMPLE_IDS;
+  const space = { organizationId, status: 'live' as const, locale: 'en', isTest: false, libraryOn: false, frontPageText: null };
+  db.spaces.push({ ...space, id: organizationId, slug: 'banjo-circle', name: 'Banjo Circle' }, { ...space, id: 'space-banjo', slug: 'banjo', name: 'Banjo School' });
+  db.products.push({
+    id: 'prod-banjo-community',
+    spaceId: organizationId,
+    kind: 'community',
+    slug: 'community',
+    title: 'Banjo Circle',
+    subtitle: null,
+    status: 'published',
+    position: 0,
+    themeOverride: null,
+    certificates: false,
+    coverPath: null,
+    onFrontPage: true,
+  });
+  db.personProfiles.push({ organizationId, profileId, displayName: 'Kim', avatarPath: null, bio: null });
+  db.spaceProfiles.push({ spaceId: organizationId, profileId });
+  db.organizationClosings.push({ organizationId, closedAt: at(-10 * DAY), accessUntil: at(80 * DAY) });
+}
 
 function seedNewcomer(db: Db): void {
   const { hub } = SEED_IDS;

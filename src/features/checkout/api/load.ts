@@ -23,7 +23,7 @@ export type LoadedCheckout = {
 
 export const loadCheckout = cache(async (spaceSlug: string, offerSlug: string): Promise<LoadedCheckout | null> => {
   const viewer = await currentViewer(spaceSlug);
-  if (!viewer) return null;
+  if (!viewer || viewer.closing) return null; // Closed (G50): nothing is sold.
   const repo = getRepo();
   const offer = await checkoutOffer(repo, viewer.space.id, offerSlug);
   if (!offer) return null;

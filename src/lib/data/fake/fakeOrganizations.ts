@@ -4,6 +4,7 @@ import { ConstraintError, ORGANIZATION_STAYS, SPACE_NEEDS_ORGANIZATION } from '.
 import type { Repo } from '../repo';
 import type { Product, Space } from '../types';
 import type { Db } from './db';
+import { refuseClosed } from './fakeClosingRepo';
 import { DEFAULT_GROUP_TITLE } from './fakeChatRepo';
 import { joinOrganization } from './fakePeopleRepo';
 import { checkNewSlug } from './fakeSpaces';
@@ -18,6 +19,8 @@ export function createFakeOrganizationsRepo(db: Db, id: (prefix: string) => stri
     const space = must(db.spaces.find((s) => s.id === spaceId), 'space');
     const from = space.organizationId;
     if (from === organizationId) return;
+    refuseClosed(db, from);
+    refuseClosed(db, organizationId);
     if (isHubSpace(space)) throw new ConstraintError(ORGANIZATION_STAYS);
     if (!db.spaces.some((s) => s.id === organizationId && isHubSpace(s))) throw new ConstraintError(SPACE_NEEDS_ORGANIZATION);
     const people = new Set(db.spaceProfiles.filter((p) => p.spaceId === spaceId).map((p) => p.profileId));

@@ -24,7 +24,12 @@ export default async function SignInPage({ params, searchParams }: PageProps<'/[
       title={`Sign in to ${viewer.space.name}`}
       intro={
         <>
-          Use the email you joined or bought with. New here? <AppLink href={joinHref(hub)}>Join free</AppLink>.
+          Use the email you joined or bought with.{' '}
+          {viewer.closing ? null : (
+            <>
+              New here? <AppLink href={joinHref(hub)}>Join free</AppLink>.
+            </>
+          )}
         </>
       }
     >

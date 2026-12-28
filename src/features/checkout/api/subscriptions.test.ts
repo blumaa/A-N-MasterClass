@@ -8,6 +8,7 @@ import {
   applySubscriptionEvent,
   cancelOwnSubscription,
   startSubscription,
+  stopSubscription,
   type RecurringOffer,
 } from './subscriptions';
 
@@ -234,5 +235,46 @@ describe('cancelOwnSubscription', () => {
     expect(await cancelOwnSubscription(repo, provider, 's2', sub.profileId!, sub.id, NOW)).toBe('not_found');
     expect(await cancelOwnSubscription(repo, provider, 's1', own.profileId!, own.id, NOW)).toBe('not_cancellable');
     expect(await provider.subscriptionStatus(own.providerSubscriptionId)).toBe('APPROVED');
+  });
+});
+
+describe('in a closed organization (G50)', () => {
+  const END = new Date('2027-02-08T12:00:00Z');
+  const close = () => repo.db.organizationClosings.push({ organizationId: 'org', closedAt: NOW, accessUntil: END });
+
+  it('a purchase approved too late is cancelled at the provider and gives nothing', async () => {
+    const id = await start();
+    close();
+    expect(await activateSubscription(repo, provider, 's1', id, NOW)).toBeNull();
+    expect(await provider.subscriptionStatus(id)).toBe('CANCELLED');
+    expect(repo.db.grants).toEqual([]);
+    expect((await repo.subscriptionByProviderId('fake', id))?.status).toBe('pending');
+  });
+
+  it.each(['subscription', 'payment_plan'])('stops the charges of a %s; access stays until the organization ends', async (kind) => {
+    const sub = await startActive(kind === 'subscription' ? monthly : plan);
+    close();
+    await stopSubscription(repo, provider, sub, NOW);
+    expect(await provider.subscriptionStatus(sub.providerSubscriptionId)).toBe('CANCELLED');
+    expect((await repo.subscription(sub.id))?.status).toBe('cancelled');
+    expect((await repo.grantsForSubscription(sub.id))[0]).toMatchObject({ status: 'active', expiresAt: END });
+  });
+
+  it('a plan paid off meanwhile is completed, not cancelled', async () => {
+    const sub = await startActive(plan);
+    close();
+    provider.setSubscriptionStatus(sub.providerSubscriptionId, 'EXPIRED');
+    await stopSubscription(repo, provider, sub, NOW);
+    expect((await repo.subscription(sub.id))?.status).toBe('completed');
+  });
+
+  it('already cancelled there: only ended here', async () => {
+    const sub = await startActive();
+    close();
+    provider.setSubscriptionStatus(sub.providerSubscriptionId, 'CANCELLED');
+    const cancel = vi.spyOn(provider, 'cancelSubscription');
+    await stopSubscription(repo, provider, sub, NOW);
+    expect(cancel).not.toHaveBeenCalled();
+    expect((await repo.subscription(sub.id))?.status).toBe('cancelled');
   });
 });

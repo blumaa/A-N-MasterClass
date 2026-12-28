@@ -26,6 +26,7 @@ import { createFakeQuizRepo } from './fakeQuizRepo';
 import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
 import { createFakePeopleRepo, ensureNamed, joinOrganization, personIn, personOf } from './fakePeopleRepo';
+import { capExpiry, createFakeClosingRepo, refuseNewcomer } from './fakeClosingRepo';
 import { createFakeMailRepo } from './fakeMailRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
@@ -84,6 +85,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     ...createFakeMemberData(db),
     ...createFakeTeamRepo(db),
     ...createFakeMailRepo(db),
+    ...createFakeClosingRepo(db),
     ...createFakePlatformPeopleRepo(db, id),
     ...createFakePeopleRepo(db),
     ...createFakeOrganizationsRepo(db, id, { ...chat, ...community, addClubGroup: clubs.created }),
@@ -118,6 +120,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     },
     async savePersonProfile(row) {
       if (row.avatarPath && !isAvatarPath(row.avatarPath, row.profileId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
+      refuseNewcomer(db, row.organizationId, row.profileId);
       joinOrganization(db, row);
       Object.assign(personOf(db, row.organizationId, row.profileId)!, row);
       return { ...row };
@@ -249,7 +252,7 @@ export function createFakeRepo(db: Db): FakeRepo {
         id: id('grant'),
         status: 'active',
         grantedAt: new Date(),
-        expiresAt: null,
+        expiresAt: capExpiry(db, input.productId, null),
       };
       db.grants.push(row);
       grantJoinsClub(db, row, false);
@@ -259,7 +262,7 @@ export function createFakeRepo(db: Db): FakeRepo {
     async setGrantExpiry(gid, expiresAt) {
       const grant = must(db.grants.find((g) => g.id === gid), 'grant');
       const wasActive = grantIsActive(grant, new Date());
-      grant.expiresAt = expiresAt;
+      grant.expiresAt = capExpiry(db, grant.productId, expiresAt);
       grantJoinsClub(db, grant, wasActive);
     },
     async revokeGrant(gid) {

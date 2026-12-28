@@ -3,6 +3,7 @@
 import type { StaffRole } from '@/lib/auth/capabilities';
 import type { ContentRepo } from './contentRepo';
 import type {
+  OrganizationPerson,
   RosterEntry,
   AccountState,
   SpaceOwner,
@@ -29,6 +30,7 @@ import type {
   Message,
   OfferItem,
   ClaimToken,
+  OrganizationClosing,
   OrganizationMail,
   ClubEmail,
   ClubEmailChoices,
@@ -439,6 +441,24 @@ export interface Repo extends ContentRepo {
   // commerce: contacts (G16, ordered by email) + claim links (G4)
   contacts(spaceId: string): Promise<Contact[]>;
   upsertContact(input: ContactUpsert): Promise<Contact>;
+  // closing an organization (G50)
+  /** Null = open. Everyone may read it. */
+  organizationClosing(organizationId: string): Promise<OrganizationClosing | null>;
+  closings(): Promise<OrganizationClosing[]>;
+  /** As the platform owner. All access ends CLOSING_DAYS from now. */
+  closeOrganization(organizationId: string): Promise<void>;
+  /** Up to `limit` people not told yet, now marked as told. Service only. */
+  claimClosingNotices(organizationId: string, limit: number): Promise<{ profileId: string; email: string }[]>;
+  /** The mail did not go out: tell them next time. */
+  releaseClosingNotice(organizationId: string, profileId: string): Promise<void>;
+  untoldPeople(organizationId: string): Promise<number>;
+  /** Subscriptions and payment plans that still charge someone, in every space of the organization. */
+  runningSubscriptions(organizationId: string): Promise<Subscription[]>;
+  /** Everyone who belongs to it, by name, for its copy. Service only. */
+  organizationPeople(organizationId: string): Promise<OrganizationPerson[]>;
+  /** As the platform owner, after the end date. Every row of the organization goes; logins stay. */
+  deleteOrganization(organizationId: string): Promise<void>;
+
   // mailbox of an organization (G49)
   /** RLS: its admins. */
   organizationMail(organizationId: string): Promise<OrganizationMail | null>;

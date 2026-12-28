@@ -86,6 +86,7 @@ export function changeText(entry: ChangeLogEntry): ChangeText {
   const { action, what, label, changes } = entry;
   const who = entry.actorName ?? 'Someone who left';
   const thing = what === 'spaces' && action !== 'removed' && entry.spaceId === entry.organizationId ? 'organization' : (lookup(WHAT, what) ?? words(what).toLowerCase());
+  if (what === 'organization_closing') return { title: `${who} closed the organization`, details: [] };
   const moderated = what === 'posts' || what === 'comments' ? lookup(MODERATED, changes[0]?.field ?? '') : undefined;
   return {
     title: `${who} ${moderated ?? action} ${thing}${label ? ` “${label}”` : ''}`,

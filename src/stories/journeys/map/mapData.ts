@@ -51,13 +51,16 @@ const MEMBER_STAGES: MapStage[] = [
     { id: 'account', story: 'account', title: 'Account', who: M },
     { id: 'billing', story: 'billing', title: 'Billing', who: M },
   ]),
+  stage('9-closing', 'When an organization closes', [
+    { id: 'closed', story: 'closed', title: 'Closed', who: V, states: [{ id: 'closed-in', story: 'closed-signed-in', title: 'Member, for 90 days', who: M }] },
+  ]),
 ];
 
 const ADMIN_STAGES: MapStage[] = [
   stage('7-platform-admin', 'Platform admin', [
     { id: 'organizations', story: 'organizations', title: 'Organizations', who: O },
     { id: 'new-organization', story: 'new-organization', title: 'New organization', who: O },
-    { id: 'one-organization', story: 'one-organization', title: 'One organization', who: O },
+    { id: 'one-organization', story: 'one-organization', title: 'One organization', who: O, states: [{ id: 'closed-organization', story: 'closed-organization', title: 'After closing', who: O }] },
     { id: 'spaces', story: 'all-spaces', title: 'All spaces', who: O },
     { id: 'one-space', story: 'one-space', title: 'One space', who: O },
     { id: 'new-space', story: 'new-space', title: 'New space', who: O },
@@ -135,6 +138,9 @@ const LINKS: MapLink[] = [
   { from: 'new-organization', to: 'one-organization', tap: 'Create organization' },
   { from: 'organizations', to: 'one-organization', tap: 'An organization', listOnly: true },
   { from: 'one-organization', to: 'new-space', tap: 'New space', listOnly: true },
+  { from: 'one-organization', to: 'closed-organization', tap: 'Close organization', listOnly: true },
+  { from: 'closed', to: 'login', tap: 'Sign in', listOnly: true },
+  { from: 'closed-in', to: 'account', tap: 'Get a copy of your data', listOnly: true },
   { from: 'one-organization', to: 'shared', tap: 'Open Studio', listOnly: true },
   { from: 'organizations', to: 'spaces', tap: 'Spaces', listOnly: true },
   { from: 'one-space', to: 'one-organization', tap: 'Its organization', listOnly: true },
@@ -162,7 +168,6 @@ const LINKS: MapLink[] = [
 
 /** Not built yet. Delete a row when its screen gets a story above. */
 const PLANS: MapPlan[] = [
-  { title: 'Close an organization', text: 'Members keep access for 90 days. The client gets a copy.' },
 ];
 
 export const JOURNEY_MAP: MapData = { bands: BANDS, links: LINKS, plans: PLANS };

@@ -13,7 +13,7 @@ beforeEach(() => {
 });
 
 const names = (rows: { space: { name: string } }[]) => rows.map((r) => r.space.name);
-const spacesOf = async (slug: string) => names((await platformOrganization(repo, ORIGIN, slug))?.spaces ?? []);
+const spacesOf = async (slug: string) => names((await platformOrganization(repo, repo, ORIGIN, slug, NOW))?.spaces ?? []);
 
 it('lists organizations only, never their spaces', async () => {
   expect(await organizationOptions(repo)).toEqual([
@@ -33,15 +33,22 @@ it('each organization comes with its own spaces only', async () => {
 describe('one organization', () => {
   it('shows its address, domains and spaces with their admins', async () => {
     await repo.addSpaceDomain({ host: 'fiddle.example.com', spaceId: FIDDLE_IDS.organization, isPrimary: true });
-    const detail = (await platformOrganization(repo, ORIGIN, 'old-time-fiddle'))!;
+    const detail = (await platformOrganization(repo, repo, ORIGIN, 'old-time-fiddle', NOW))!;
     expect(detail.address).toBe('https://fiddle.example.com');
     expect(detail.domains.map((d) => d.host)).toEqual(['fiddle.example.com']);
     expect(detail.spaces.map((s) => [s.space.slug, s.owners])).toEqual([['fiddle', ['fiddle@example.test']]]);
   });
 
   it('a space is not an organization', async () => {
-    expect(await platformOrganization(repo, ORIGIN, 'fiddle')).toBeNull();
-    expect(await platformOrganization(repo, ORIGIN, 'nope')).toBeNull();
+    expect(await platformOrganization(repo, repo, ORIGIN, 'fiddle', NOW)).toBeNull();
+    expect(await platformOrganization(repo, repo, ORIGIN, 'nope', NOW)).toBeNull();
+  });
+
+  it('closed: says so in the list and on its page', async () => {
+    await repo.closeOrganization(FIDDLE_IDS.organization);
+    expect((await platformOrganizations(repo, ORIGIN)).map((r) => r.closed)).toEqual([false, true]);
+    expect((await platformOrganization(repo, repo, ORIGIN, 'old-time-fiddle', NOW))!.closing).toMatchObject({ ended: false });
+    expect((await platformOrganization(repo, repo, ORIGIN, 'discover', NOW))!.closing).toBeNull();
   });
 });
 

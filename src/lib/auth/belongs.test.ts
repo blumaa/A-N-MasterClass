@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
+import { FIDDLE_IDS, seedFiddle } from '@/lib/data/fake/seedFiddle';
 import type { Role } from '@/lib/data/types';
 import { canSeeSpace } from './belongs';
 import { resolveViewer, type Viewer } from './viewer';
@@ -38,5 +39,36 @@ describe('canSeeSpace', () => {
     expect(await see(SEED_IDS.student)).toBe(true);
     expect(await see(null)).toBe(false);
     expect(await see(SEED_IDS.natashaOwner)).toBe(false);
+  });
+});
+
+describe('canSeeSpace of a closed organization (G50)', () => {
+  const END = new Date('2027-02-08T12:00:00Z');
+  afterEach(() => void vi.useRealTimers());
+
+  it('members until the end date, the team always, visitors and other people not', async () => {
+    vi.useFakeTimers({ now: NOW });
+    const repo = createFakeRepo(seedFiddle(seedDb(NOW)));
+    await repo.closeOrganization(SEED_IDS.hub);
+    const see = async (who: string | null, now: Date, slug = 'alexander') => canSeeSpace(repo, (await resolveViewer(repo, slug, who))!, now);
+    for (const slug of ['alexander', 'discover']) {
+      expect(await see(SEED_IDS.student, NOW, slug)).toBe(true);
+      expect(await see(SEED_IDS.student, END, slug)).toBe(false);
+      expect(await see(null, NOW, slug)).toBe(false);
+      expect(await see(FIDDLE_IDS.owner, NOW, slug)).toBe(false);
+      expect(await see(SEED_IDS.alexanderOwner, END, slug)).toBe(true);
+      expect(await see(SEED_IDS.platformAdmin, END, slug)).toBe(true);
+    }
+    expect(await see(null, NOW, 'fiddle')).toBe(true);
+  });
+
+  it('the viewer carries the end date and whether the person is a member', async () => {
+    vi.useFakeTimers({ now: NOW });
+    const repo = createFakeRepo(seedFiddle(seedDb(NOW)));
+    expect((await resolveViewer(repo, 'alexander', null))?.closing).toBeUndefined();
+    await repo.closeOrganization(SEED_IDS.hub);
+    expect((await resolveViewer(repo, 'alexander', null))?.closing).toEqual({ accessUntil: END, member: false });
+    expect((await resolveViewer(repo, 'alexander', SEED_IDS.student))?.closing).toEqual({ accessUntil: END, member: true });
+    expect((await resolveViewer(repo, 'alexander', SEED_IDS.platformAdmin, { viewAs: 'member' }))?.closing?.member).toBe(true);
   });
 });

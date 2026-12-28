@@ -7,6 +7,7 @@ import type { Repo } from "@/lib/data/repo";
 import {
   check,
   defined,
+  everyRow,
   isoOrNull,
   unwrap,
   unwrapMaybe,
@@ -208,14 +209,15 @@ export function createCommerceRepo({ db, admin }: RepoCtx): CommerceRepo {
 
     // orders (newest first)
     async orders(spaceId) {
-      const rows = unwrap(
-        await (
-          await db()
-        )
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase
           .from("orders")
           .select("*")
           .eq("space_id", spaceId)
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
       );
       return rows.map(toOrder);
     },
@@ -352,14 +354,9 @@ export function createCommerceRepo({ db, admin }: RepoCtx): CommerceRepo {
 
     // contacts (by email)
     async contacts(spaceId) {
-      const rows = unwrap(
-        await (
-          await db()
-        )
-          .from("contacts")
-          .select("*")
-          .eq("space_id", spaceId)
-          .order("email"),
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase.from("contacts").select("*").eq("space_id", spaceId).order("email").range(from, to),
       );
       return rows.map(toContact);
     },

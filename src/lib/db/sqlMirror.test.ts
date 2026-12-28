@@ -32,7 +32,8 @@ import {
   REPEAT_FREQS,
   REPORT_STATUSES,
 } from '@/lib/data/types';
-import { MAILBOX_NEEDS_PASSWORD, NOT_AN_ORGANIZATION, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN } from '@/lib/data/errors';
+import { CLOSING_DAYS } from '@/lib/data/limits';
+import { MAILBOX_NEEDS_PASSWORD, MEMBERS_HAVE_ACCESS, ORGANIZATION_CLOSED, SUBSCRIPTIONS_RUNNING, NOT_AN_ORGANIZATION, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN } from '@/lib/data/errors';
 import { MAIL_PORTS } from '@/lib/data/types';
 import { ALT_TEXT_MAX, RESOURCE_KINDS, RESOURCE_TAGS_MAX, RESOURCE_TITLE_MAX, RESOURCE_URL_MAX } from '@/lib/data/contentTypes';
 import { FONT_IDS } from '@/lib/fonts/catalog';
@@ -286,6 +287,18 @@ describe('SQL mirrors: Vimeo refs and lesson images', () => {
 
   it('resources_kind check equals RESOURCE_KINDS', () => {
     expect(list(/resources_kind check \(kind in \(([^)]+)\)\)/)?.toSorted()).toEqual([...RESOURCE_KINDS].toSorted());
+  });
+});
+
+describe('SQL mirrors: closing an organization', () => {
+  it('raises the texts the app explains', () => {
+    for (const text of [ORGANIZATION_CLOSED, MEMBERS_HAVE_ACCESS, SUBSCRIPTIONS_RUNNING]) {
+      expect(sql).toContain(`raise exception '${text}' using errcode = '23514'`);
+    }
+  });
+
+  it('access lasts CLOSING_DAYS', () => {
+    expect(sql).toContain(`access_until timestamptz not null default now() + interval '${CLOSING_DAYS} days'`);
   });
 });
 

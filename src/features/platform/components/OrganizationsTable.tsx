@@ -16,7 +16,11 @@ export function OrganizationsTable({ organizations }: { organizations: Organizat
         {
           key: 'name',
           header: 'Name',
-          cell: ({ space }) => <AppLink href={platformOrganizationHref(space.slug)}>{space.name}</AppLink>,
+          cell: ({ space, closed }) => (
+            <>
+              <AppLink href={platformOrganizationHref(space.slug)}>{space.name}</AppLink> {closed ? <Badge tone="neutral">Closed</Badge> : null}
+            </>
+          ),
           sortValue: ({ space }) => space.name,
         },
         { key: 'spaces', header: 'Spaces', cell: ({ spaces }) => spaces.map((s) => s.name).join(', ') || '—', sortValue: ({ spaces }) => spaces.length },

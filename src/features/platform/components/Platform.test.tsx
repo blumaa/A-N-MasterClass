@@ -4,6 +4,7 @@ import type { Profile } from '@/lib/data/types';
 import type { PlatformPerson } from '../api/people';
 import type { PlatformSpaceDetail } from '../api/spaces';
 import { AddPersonDialog } from './AddPersonDialog';
+import { ClosingSection } from './ClosingSection';
 import { NewSpaceForm } from './NewSpaceForm';
 import { NewOrganizationForm } from './NewOrganizationForm';
 import { OrganizationDetail } from './OrganizationDetail';
@@ -144,7 +145,7 @@ describe('organizations', () => {
   const HUB = { ...SPACE, id: 'org', slug: 'folk', name: 'Folk', status: 'live', isTest: false } as const;
 
   it('list: name, spaces, address', () => {
-    render(<OrganizationsTable organizations={[{ space: HUB, address: null, spaces: [SPACE] }]} />);
+    render(<OrganizationsTable organizations={[{ space: HUB, address: null, spaces: [SPACE], closed: false }]} />);
     const row = screen.getByRole('row', { name: /Folk/ });
     expect(within(row).getByRole('link', { name: 'Folk' })).toHaveAttribute('href', '/admin/organizations/folk');
     expect(within(row).getByText('Old-Time Fiddle')).toBeInTheDocument();
@@ -154,7 +155,8 @@ describe('organizations', () => {
   it('page: its spaces, shared Studio, a new space there, a domain form', () => {
     render(
       <OrganizationDetail
-        detail={{ space: HUB, address: 'https://folk.example.com', domains: [], spaces: [{ space: SPACE, organization: 'Folk', address: null, owners: [] }], mailbox: null }}
+        detail={{ space: HUB, address: 'https://folk.example.com', domains: [], spaces: [{ space: SPACE, organization: 'Folk', address: null, owners: [] }], mailbox: null, closing: null }}
+        closingAction={vi.fn()}
       />,
     );
     expect(screen.getByText(/No mailbox yet/)).toBeInTheDocument();
@@ -259,5 +261,34 @@ describe('person page', () => {
     render(<PersonDetail person={{ ...person, profile: { ...person.profile, isPlatformAdmin: false } }} isYou={false} />);
     expect(screen.getByText('Has an account but is not a platform admin.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+  });
+});
+
+describe('closing an organization', () => {
+  const until = { closedAt: new Date('2026-12-01T12:00:00Z'), accessUntil: new Date('2027-03-01T12:00:00Z') };
+  const section = (over: Partial<Parameters<typeof ClosingSection>[0]>) =>
+    render(<ClosingSection slug="folk" closing={null} mailbox action={vi.fn(async () => null)} {...over} />);
+
+  it('open: the copy, what will happen, the short name typed first', () => {
+    section({});
+    expect(screen.getByRole('link', { name: 'Download copy' })).toHaveAttribute('href', '/admin/organizations/folk/copy.zip');
+    expect(screen.getByLabelText('Type folk to confirm')).toBeRequired();
+    expect(screen.getByRole('button', { name: 'Close organization' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete for good' })).toBeNull();
+  });
+
+  it('closed: what is left, no delete before the end date', () => {
+    section({ closing: { ...until, ended: false, left: { running: 1, untold: 2 } }, mailbox: false });
+    expect(screen.getByText('1 subscription still charges a member.')).toBeInTheDocument();
+    expect(screen.getByText(/2 members have not got the email yet\. There is no mailbox/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again now' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete for good' })).toBeNull();
+  });
+
+  it('ended: can be deleted, short name typed first', () => {
+    section({ closing: { ...until, ended: true, left: { running: 0, untold: 0 } } });
+    expect(screen.getByText('Every subscription is stopped.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete for good' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close organization' })).toBeNull();
   });
 });

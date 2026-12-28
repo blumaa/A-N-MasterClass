@@ -43,6 +43,9 @@ export type PersonProfile = {
   bio: string | null;
 };
 
+/** A person of an organization with their login email. */
+export type OrganizationPerson = Omit<PersonProfile, 'organizationId'> & { email: string };
+
 /** A person who belongs to a space. */
 export type SpaceProfile = Omit<PersonProfile, 'organizationId'> & { spaceId: string };
 
@@ -398,6 +401,9 @@ export type ClaimToken = {
 
 export const MAIL_PORTS = [465, 587] as const;
 export type MailPort = (typeof MAIL_PORTS)[number];
+
+/** An organization that was closed (G50). Members have access until the end date. */
+export type OrganizationClosing = { organizationId: string; closedAt: Date; accessUntil: Date };
 
 /** Mailbox an organization sends from (G49). Its password is never part of it. */
 export type OrganizationMail = { organizationId: string; host: string; port: MailPort; address: string; updatedAt: Date };

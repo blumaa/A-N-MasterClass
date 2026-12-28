@@ -1,3 +1,6 @@
+/** Members keep access this long after their organization closes (G50). SQL: organization_closing. */
+export const CLOSING_DAYS = 90;
+
 // Body length limits shared by both repos and the UI. SQL checks hold the same numbers
 // (supabase/migrations: posts_body_check, comments_body_check, messages, challenge_entries_body).
 export const POST_MAX = 10_000;
