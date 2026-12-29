@@ -38,6 +38,18 @@ describe('ActionMenu', () => {
     expect(await screen.findByText('Inside')).toBeInTheDocument();
   });
 
+  it('an open dialog follows new data', async () => {
+    const menu = (text: string) => (
+      <Toasts>
+        <ActionMenu label="More for Knots" action={vi.fn()} items={[{ label: 'Members', dialog: <p>{text}</p> }]} />
+      </Toasts>
+    );
+    const { rerender } = render(menu('Nobody'));
+    await open('Members');
+    rerender(menu('Kim'));
+    expect(await screen.findByText('Kim')).toBeInTheDocument();
+  });
+
   it('shows nothing without items', () => {
     render(<ActionMenu label="More" action={vi.fn()} items={[]} />);
     expect(screen.queryByRole('button')).toBeNull();

@@ -1,10 +1,13 @@
 // Studio > one community: settings, channels, access groups + messaging, staff ticks (G15).
 import { ROLE_LABELS } from '@/lib/labels';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
+import { DialogButton } from '@/components/Dialog/DialogButton';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { ButtonLink } from '@/components/ui/links';
 import { Badge, Heading, Stack, Text } from '@/components/ui/mds';
 import type { StaffTick, StudioCommunity } from '../api/studio';
-import { studioEventsHref, studioReportsHref } from '../paths';
+import { studioCommunitiesHref, studioEventsHref, studioReportsHref } from '../paths';
 import { ChannelEditor } from './ChannelEditor';
 import { CommunityForm } from './CommunityForm';
 import { GroupEditor } from './GroupEditor';
@@ -34,9 +37,28 @@ export function CommunityEditor({ view, imageSrc }: { view: StudioCommunity; ima
   const communityId = community.id;
   return (
     <Stack gap="loose">
-      <CommunityForm fields={{ op: 'updateCommunity', communityId }} submit="Save community">
-        <ProductFields product={community} imageSrc={imageSrc} withStatus={view.canPublish} />
-      </CommunityForm>
+      <PageHeader
+        title={community.title}
+        crumbs={[{ label: 'Community groups', href: studioCommunitiesHref }]}
+        badges={view.canPublish ? <PublishStatusBadge status={community.status} /> : null}
+        actions={
+          <>
+            <ButtonLink href={studioEventsHref(communityId)} variant="secondary" size="sm">
+              Challenges and meetups
+            </ButtonLink>
+            {canModerate ? (
+              <ButtonLink href={studioReportsHref(communityId)} variant="secondary" size="sm">
+                Reports
+              </ButtonLink>
+            ) : null}
+            <DialogButton label="Edit details" title={`Edit ${community.title}`} variant="secondary">
+              <CommunityForm fields={{ op: 'updateCommunity', communityId }} submit="Save community">
+                <ProductFields product={community} imageSrc={imageSrc} withStatus={view.canPublish} />
+              </CommunityForm>
+            </DialogButton>
+          </>
+        }
+      />
 
       <ChannelEditor
         communityId={communityId}
@@ -57,17 +79,6 @@ export function CommunityEditor({ view, imageSrc }: { view: StudioCommunity; ima
       ) : null}
       <GroupEditor communityId={communityId} groups={groups} settings={view.settings} />
       <PointsEditor communityId={communityId} settings={view.settings} />
-      <div className={styles.rowActions}>
-        <ButtonLink href={studioEventsHref(communityId)} variant="secondary">
-          Challenges and meetups
-        </ButtonLink>
-        {canModerate ? (
-          <ButtonLink href={studioReportsHref(communityId)} variant="secondary">
-            Reports
-          </ButtonLink>
-        ) : null}
-      </div>
-
       {canManageStaff ? (
         <Stack gap="base">
           <Heading level={2} variant="subtitle">

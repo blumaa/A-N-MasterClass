@@ -29,6 +29,20 @@ describe('ActionForm', () => {
     await vi.waitFor(() => expect(title).toHaveValue(''));
   });
 
+  it('says "Not saved yet" while a stacked form has changes, until it is saved', async () => {
+    const action = vi.fn(async () => null);
+    render(
+      <ActionForm action={action} fields={{}} submit="Save">
+        <input name="title" aria-label="Title" />
+      </ActionForm>,
+    );
+    expect(screen.queryByText('Not saved yet')).toBeNull();
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'new' } });
+    expect(screen.getByText('Not saved yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(screen.queryByText('Not saved yet')).toBeNull());
+  });
+
   it('calls onDone after a success only', async () => {
     const onDone = vi.fn();
     const action = vi.fn(async (_prev: unknown, form: FormData) => (form.get('title') === 'bad' ? { message: 'Bad title' } : null));

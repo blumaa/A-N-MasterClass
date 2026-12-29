@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Meetup } from '@/lib/data/types';
 import { zonedToUtc } from '@/lib/format/zoned';
@@ -37,37 +37,54 @@ const session = (n: number, over: Partial<StudioSession> = {}): StudioSession =>
   ...over,
 });
 
+const openMenu = (label: string | RegExp) => fireEvent.click(screen.getByRole('button', { name: label }));
+const pickItem = async (label: string | RegExp, item: string) => {
+  openMenu(label);
+  fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+  return within(await screen.findByRole('dialog'));
+};
+
 describe('MeetupSessions', () => {
-  it('lists events in the meetup zone with scoped edit and cancel; cancelled ones are read-only', () => {
-    render(<MeetupSessions meetup={meetup} past={[session(0)]} upcoming={[session(1), session(2, { cancelled: true })]} />);
+  it('lists events in the meetup zone with scoped edit and cancel; cancelled ones are read-only', async () => {
+    const page = <MeetupSessions meetup={meetup} past={[session(0)]} upcoming={[session(1), session(2, { cancelled: true })]} />;
+    render(page);
     expect(screen.getByText('Repeats: Weekly on Wed, Fri, 6 times. Times are in Europe/Berlin.')).toBeInTheDocument();
-    const [first, cancelled] = within(screen.getByRole('list', { name: 'Upcoming events' })).getAllByRole('listitem');
-    const row = within(first!);
-    expect(row.getByLabelText('Starts (Europe/Berlin)')).toHaveValue('2026-11-06T19:00');
-    expect(row.getAllByLabelText('Apply to')).toHaveLength(2);
-    expect(row.getByRole('button', { name: 'Cancel event' })).toBeInTheDocument();
-    expect(within(cancelled!).getByText('Cancelled')).toBeInTheDocument();
-    expect(within(cancelled!).queryByRole('button')).toBeNull();
+    const upcoming = within(screen.getByRole('list', { name: 'Upcoming events' }));
+    expect(upcoming.getByText('Cancelled')).toBeInTheDocument();
+    // Only the running one has a menu.
+    expect(upcoming.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('list', { name: 'Past events' })).toBeInTheDocument();
+    fireEvent.click(upcoming.getByRole('button'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const edit = within(await screen.findByRole('dialog'));
+    expect(edit.getByLabelText('Starts (Europe/Berlin)')).toHaveValue('2026-11-06T19:00');
+    expect(edit.getByLabelText('Apply to')).toBeInTheDocument();
+    cleanup();
+    render(<MeetupSessions meetup={meetup} past={[]} upcoming={[session(1)]} />);
+    const cancel = await pickItem(/^More for/, 'Cancel event');
+    expect(cancel.getByLabelText('Apply to')).toBeInTheDocument();
+    expect(cancel.getByRole('button', { name: 'Cancel event' })).toBeInTheDocument();
   });
 
-  it('a one-off has no scope choice', () => {
-    const { container } = render(<MeetupSessions meetup={{ ...meetup, repeat: null }} past={[]} upcoming={[session(0)]} />);
+  it('a one-off has no scope choice', async () => {
+    render(<MeetupSessions meetup={{ ...meetup, repeat: null }} past={[]} upcoming={[session(0)]} />);
+    await pickItem(/^More for/, 'Edit');
     expect(screen.queryByLabelText('Apply to')).toBeNull();
-    expect(container.querySelector('input[name="scope"]')).toHaveValue('all');
+    expect(document.querySelector('input[name="scope"]')).toHaveValue('all');
   });
 });
 
 describe('MeetupEditor', () => {
-  it('prefills the repeat and links to the events of a series', () => {
+  it('links to the events of a series and prefills the repeat', async () => {
     render(<MeetupEditor communityId="c1" groups={[]} channels={[]} meetups={[{ ...meetup, rsvpCount: 4 }]} sessionHref={(id) => `/studio/communities/c1/events/${id}`} />);
-    const row = within(screen.getByRole('list', { name: 'Meetups' }));
+    expect(screen.getByRole('link', { name: /Q&A/ })).toHaveAttribute('href', '/studio/communities/c1/events/m1');
+    expect(screen.getByText(/Weekly on Wed, Fri, 6 times/)).toBeInTheDocument();
+    expect(screen.queryByText(/4 going/)).toBeNull();
+    const row = await pickItem('More for Q&A', 'Edit series');
     expect(row.getByLabelText('Repeat')).toHaveValue('weekly');
     expect(row.getByLabelText('Repeat ends')).toHaveValue('count');
     expect(row.getByLabelText('Number of times')).toHaveValue(6);
     expect(row.getByRole('checkbox', { name: 'Fri' })).toBeChecked();
     expect(row.getByRole('checkbox', { name: 'Mon' })).not.toBeChecked();
-    expect(row.getByRole('link', { name: 'Events in this series' })).toHaveAttribute('href', '/studio/communities/c1/events/m1');
-    expect(row.queryByText('4 going')).toBeNull();
   });
 });

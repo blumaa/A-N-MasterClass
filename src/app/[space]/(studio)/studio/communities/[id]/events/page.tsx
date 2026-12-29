@@ -1,12 +1,12 @@
 // Studio > one community > challenges and meetups.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink } from '@/components/ui/links';
-import { Heading, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { studioEvents } from '@/features/community/api/studioEvents';
 import { ChallengeEditor } from '@/features/community/components/ChallengeEditor';
 import { MeetupEditor } from '@/features/community/components/MeetupEditor';
-import { studioCommunityHref, studioMeetupHref } from '@/features/community/paths';
+import { studioCommunitiesHref, studioCommunityHref, studioMeetupHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -19,12 +19,13 @@ export default async function StudioEventsPage({ params }: PageProps<'/[space]/s
   if (!view) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Challenges and meetups
-      </Heading>
-      <div>
-        <BackLink href={studioCommunityHref(id)}>community settings</BackLink>
-      </div>
+      <PageHeader
+        title="Challenges and meetups"
+        crumbs={[
+          { label: 'Community groups', href: studioCommunitiesHref },
+          { label: 'Community', href: studioCommunityHref(id) },
+        ]}
+      />
       <ChallengeEditor communityId={id} groups={view.groups} challenges={view.challenges} />
       <MeetupEditor
         communityId={id}
