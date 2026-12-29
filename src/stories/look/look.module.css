@@ -5,6 +5,8 @@
   --look-sand: color-mix(in oklab, var(--mds-border-subtle), var(--mds-border-strong) 18%);
   --look-clay: color-mix(in oklab, var(--mds-border-subtle), var(--mds-accent) 38%);
   --look-deep: color-mix(in oklab, var(--mds-surface-inverse), var(--mds-accent) 22%);
+  --look-rope: var(--look-clay);
+  --look-rope-light: var(--mds-accent-soft);
   --look-corner: 30px;
   --look-gap: 14px;
   --mds-font-display: var(--font-poppins), sans-serif;
@@ -25,6 +27,10 @@
 .look :is(h1, h2, h3, p, ul, dl, dd) {
   margin: 0;
   padding: 0;
+}
+
+.look :is(h1, h2, h3, .name, .number) {
+  font-family: var(--mds-font-display);
 }
 
 .look a:focus-visible,
@@ -113,6 +119,8 @@
 }
 
 .heroText {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: start;
   gap: 1.5rem;
@@ -483,5 +491,362 @@
 
   .tile:has(.tileLink):hover {
     transform: translateY(-3px);
+  }
+}
+
+/* ---- Calm: thin lines instead of tiles, light serif, centred, much air ---- */
+.look[data-look='calm'] {
+  --look-corner: 0;
+  --mds-font-display: var(--font-fraunces), serif;
+  --mds-font-body: var(--font-dm-sans), sans-serif;
+  --mds-radius-control: 0;
+}
+
+.look[data-look='calm'] :is(.header, .bar, .footer) {
+  border-bottom: 1px solid var(--mds-border-subtle);
+  background: var(--look-page);
+  color: var(--mds-text-primary);
+}
+
+.look[data-look='calm'] .footer {
+  border-top: 1px solid var(--mds-border-subtle);
+}
+
+.look[data-look='calm'] :is(h1, h2, h3, .name, .number) {
+  font-weight: 400;
+}
+
+.look[data-look='calm'] .heroRow {
+  grid-template-columns: 1fr;
+  min-height: 620px;
+}
+
+.look[data-look='calm'] .heroRow > * {
+  grid-area: 1 / 1;
+}
+
+.look[data-look='calm'] .heroText {
+  justify-items: center;
+  text-align: center;
+}
+
+.look[data-look='calm'] .heroText h1 {
+  font-size: clamp(3rem, 8vw, 6rem);
+}
+
+.look[data-look='calm'] .heroRow > .rope {
+  height: 560px;
+  opacity: 0.2;
+}
+
+.look[data-look='calm'] .section > h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  text-align: center;
+}
+
+.look[data-look='calm'] .mosaic {
+  gap: 2.5rem;
+}
+
+.look[data-look='calm'] .tile:not([data-tone='deep']) {
+  padding-inline: 0;
+  border-top: 1px solid var(--mds-border-strong);
+  background: none;
+}
+
+.look[data-look='calm'] .lessons {
+  gap: 0;
+  width: min(720px, 100%);
+  margin-inline: auto;
+}
+
+.look[data-look='calm'] :is(.lesson, .lesson[open], .row) {
+  width: 100%;
+  border-bottom: 1px solid var(--mds-border-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.look[data-look='calm'] :is(.lesson summary, .row) {
+  padding: 1.25rem 0;
+}
+
+.look[data-look='calm'] .lesson ul {
+  padding-inline: 0;
+}
+
+.look[data-look='calm'] .rows {
+  gap: 0;
+}
+
+.look[data-look='calm'] .end {
+  flex-direction: column;
+  background: var(--mds-accent-soft);
+  color: var(--mds-text-primary);
+  text-align: center;
+
+  --mds-action-bg: var(--mds-accent);
+  --mds-action-fg: var(--mds-accent-contrast);
+  --mds-action-bg-hover: var(--mds-accent-hover);
+}
+
+/* ---- Personal: framed photo beside the words, soft bands, white cards ---- */
+.look[data-look='personal'] {
+  --look-page: var(--mds-surface-page);
+  --look-corner: 18px;
+  --mds-font-display: var(--font-lora), serif;
+  --mds-font-body: var(--font-source-sans-3), sans-serif;
+  --mds-radius-control: 10px;
+
+  font-size: 1.1rem;
+}
+
+.look[data-look='personal'] :is(.header, .bar) {
+  background: var(--mds-surface-card);
+  color: var(--mds-text-primary);
+}
+
+.look[data-look='personal'] .bar {
+  border-block: 1px solid var(--mds-border-subtle);
+}
+
+.look[data-look='personal'] :is(.hero, .end, .footer, .tile[data-tone='deep']) {
+  background: var(--mds-accent-soft);
+  color: var(--mds-text-primary);
+
+  --mds-action-bg: var(--mds-accent);
+  --mds-action-fg: var(--mds-accent-contrast);
+  --mds-action-bg-hover: var(--mds-accent-hover);
+}
+
+.look[data-look='personal'] .heroRow {
+  gap: 3rem;
+  padding-block: 3.5rem;
+}
+
+.look[data-look='personal'] .heroRow > .rope {
+  overflow: hidden;
+  border: 12px solid var(--mds-surface-card);
+  border-radius: 8px;
+  background: var(--look-deep);
+  box-shadow: 0 18px 40px rgb(var(--mds-shadow-rgb) / 0.18);
+  transform: rotate(2deg);
+}
+
+.look[data-look='personal'] .section > h2::after {
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 0.75rem;
+  border-radius: 2px;
+  background: var(--mds-accent);
+  content: '';
+}
+
+.look[data-look='personal'] :is(.tile:not([data-tone='deep']), .lesson, .row) {
+  border: 1px solid var(--mds-border-subtle);
+  background: var(--mds-surface-card);
+}
+
+.look[data-look='personal'] .picture {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--look-deep);
+}
+
+.look[data-look='personal'] .number {
+  color: var(--mds-text-accent);
+}
+
+.look[data-look='personal'] :is(.lesson, .lesson[open], .row) {
+  width: 100%;
+  border-radius: 14px;
+}
+
+/* ---- Stage: dark, very large capitals, square blocks; for video ---- */
+.look[data-look='stage'] {
+  --look-page: var(--mds-surface-page);
+  --look-deep: var(--mds-surface-sunken);
+  --look-sand: var(--mds-surface-raised);
+  --look-rope: var(--mds-accent);
+  --look-rope-light: var(--mds-text-primary);
+  --look-corner: 4px;
+  --look-gap: 6px;
+  --mds-font-display: var(--font-archivo), sans-serif;
+  --mds-font-body: var(--font-archivo), sans-serif;
+  --mds-radius-control: 4px;
+}
+
+.look[data-look='stage'] :is(.header, .hero, .footer, .tile[data-tone='deep']) {
+  background: var(--look-deep);
+  color: var(--mds-text-primary);
+
+  --mds-action-bg: var(--mds-accent);
+  --mds-action-fg: var(--mds-accent-contrast);
+  --mds-action-bg-hover: var(--mds-accent-hover);
+}
+
+.look[data-look='stage'] :is(h1, h2, .name) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.look[data-look='stage'] .heroRow {
+  grid-template-columns: 1fr;
+  align-items: end;
+  min-height: 680px;
+}
+
+.look[data-look='stage'] .heroRow > * {
+  grid-area: 1 / 1;
+}
+
+.look[data-look='stage'] .heroText h1 {
+  font-size: clamp(3.2rem, 12vw, 9rem);
+  line-height: 0.9;
+}
+
+.look[data-look='stage'] .heroRow > .rope {
+  align-self: start;
+  height: 400px;
+  opacity: 0.6;
+}
+
+.look[data-look='stage'] .section > h2 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.look[data-look='stage'] .tile:not([data-tone='deep'], [data-tone='clay']) {
+  background: var(--mds-surface-raised);
+}
+
+.look[data-look='stage'] :is(.tile[data-tone='clay'], .end) {
+  background: var(--mds-accent);
+  color: var(--mds-accent-contrast);
+
+  --mds-action-bg: var(--mds-accent-contrast);
+  --mds-action-fg: var(--mds-text-primary);
+  --mds-action-bg-hover: var(--mds-surface-page);
+}
+
+.look[data-look='stage'] .number {
+  font-size: 4.5rem;
+  font-weight: 800;
+}
+
+.look[data-look='stage'] :is(.lessons, .rows) {
+  gap: 6px;
+}
+
+.look[data-look='stage'] :is(.lesson, .lesson[open], .row) {
+  width: 100%;
+  border-radius: 4px;
+  background: var(--mds-surface-raised);
+}
+
+/* ---- Poster: printed bill; thick lines, hard shadows, slab letters ---- */
+.look[data-look='poster'] {
+  --look-page: var(--mds-surface-page);
+  --look-deep: var(--mds-text-primary);
+  --look-rope: var(--mds-accent);
+  --look-line: 3px solid var(--mds-text-primary);
+  --look-corner: 0;
+  --look-gap: 22px;
+  --mds-font-display: var(--font-zilla-slab), serif;
+  --mds-font-body: var(--font-zilla-slab), serif;
+  --mds-radius-control: 0;
+
+  font-size: 1.15rem;
+}
+
+.look[data-look='poster'] :is(h1, h2, h3, .name) {
+  font-weight: 700;
+}
+
+.look[data-look='poster'] :is(.header, .bar) {
+  border-bottom: var(--look-line);
+  background: var(--look-page);
+  color: var(--mds-text-primary);
+}
+
+.look[data-look='poster'] .hero {
+  border-bottom: var(--look-line);
+  background: var(--look-clay);
+  color: var(--mds-text-primary);
+
+  --mds-action-bg: var(--mds-text-primary);
+  --mds-action-fg: var(--mds-text-inverse);
+  --mds-action-bg-hover: var(--mds-accent-hover);
+}
+
+.look[data-look='poster'] .heroText h1 {
+  font-size: clamp(3.2rem, 7vw, 5.2rem);
+  line-height: 1;
+}
+
+.look[data-look='poster'] .section > h2 {
+  padding-bottom: 0.6rem;
+  border-bottom: var(--look-line);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+}
+
+.look[data-look='poster'] :is(.tile, .lesson, .row, .end) {
+  border: var(--look-line);
+  box-shadow: 6px 6px 0 var(--mds-text-primary);
+}
+
+.look[data-look='poster'] :is(.tile[data-tone='deep'], .end) {
+  background: var(--mds-accent-soft);
+  color: var(--mds-text-primary);
+
+  --mds-action-bg: var(--mds-accent);
+  --mds-action-fg: var(--mds-accent-contrast);
+  --mds-action-bg-hover: var(--mds-accent-hover);
+}
+
+.look[data-look='poster'] :is(.lesson, .lesson[open], .row) {
+  width: 100%;
+  border-radius: 0;
+  background: var(--mds-surface-card);
+}
+
+.look[data-look='poster'] .rows {
+  gap: 1.1rem;
+}
+
+.look[data-look='poster'] .number {
+  font-size: 4rem;
+  font-weight: 700;
+}
+
+@media (width < 760px) {
+  .look[data-look='calm'] .heroRow,
+  .look[data-look='stage'] .heroRow {
+    min-height: 520px;
+  }
+
+  .look[data-look='calm'] .heroRow > .rope,
+  .look[data-look='stage'] .heroRow > .rope {
+    height: 300px;
+  }
+
+  .look[data-look='calm'] .mosaic {
+    gap: 1.25rem;
+  }
+
+  .look[data-look='personal'] .heroRow {
+    gap: 2rem;
+    padding-block: 0 2.5rem;
+  }
+
+  .look[data-look='stage'] .heroText {
+    justify-items: start;
+    padding-block: 3rem;
+    text-align: left;
+  }
+
+  .look[data-look='poster'] {
+    --look-gap: 16px;
   }
 }

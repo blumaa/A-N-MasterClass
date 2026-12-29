@@ -1,6 +1,6 @@
 // Sample of Home in the new look, for a member. Words mostly from the sample data.
 import { ButtonLink } from '@/components/ui/links';
-import { Look, Rope, Tile } from './Look';
+import { Look, type LookId, Rope, Tile } from './Look';
 import css from './look.module.css';
 
 const NAV = [{ label: 'Home', href: '#', current: true }, ...['Discover', 'Community', 'Events', 'Members', 'Account'].map((label) => ({ label, href: '#' }))];
@@ -16,9 +16,9 @@ const DATES = [
   { title: 'Chapter two', when: 'Fri 8 January, 3:00' },
 ];
 
-export function HomeLook() {
+export function HomeLook({ look }: { look: LookId }) {
   return (
-    <Look name="Discover Kinbaku" links={NAV}>
+    <Look look={look} name="Discover Kinbaku" links={NAV}>
       <div className={css.width}>
         <div className={css.pageHead}>
           <h1>Home</h1>
