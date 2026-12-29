@@ -1,6 +1,7 @@
 -- Launch 6 item 5: Realtime topics. Join rights follow read rights; writes send empty 'stale' hints.
 begin;
 select plan(28);
+select tests.one_organization();
 
 do $$
 declare

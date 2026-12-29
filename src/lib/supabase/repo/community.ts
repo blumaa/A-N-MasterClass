@@ -5,7 +5,7 @@ import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import { DEFAULT_COMMUNITY_SETTINGS, type RosterEntry } from '@/lib/data/types';
 import type { Json } from '@/lib/db/database.types';
-import { check, defined, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, chunked, defined, everyRow, isoOrNull, nextPosition, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import {
   toAccessGroup,
   toChannel,
@@ -232,14 +232,18 @@ export function createCommunityRepo({ db }: RepoCtx): CommunityRepo {
 
     // posts: pinned first, then newest first
     async posts(channelId) {
-      return unwrap(
-        await (await db())
+      const supabase = await db();
+      const rows = await everyRow((from, to) =>
+        supabase
           .from('posts')
           .select('*')
           .eq('channel_id', channelId)
           .order('pinned', { ascending: false })
-          .order('created_at', { ascending: false }),
-      ).map(toPost);
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      );
+      return rows.map(toPost);
     },
     async post(id) {
       const row = unwrapMaybe(await (await db()).from('posts').select('*').eq('id', id).maybeSingle());
@@ -283,14 +287,15 @@ export function createCommunityRepo({ db }: RepoCtx): CommunityRepo {
     // comments: oldest first
     async comments(targetType, targetIds) {
       if (targetIds.length === 0) return [];
-      return unwrap(
-        await (await db())
-          .from('comments')
-          .select('*')
-          .eq('target_type', targetType)
-          .in('target_id', [...targetIds])
-          .order('created_at'),
-      ).map(toComment);
+      const supabase = await db();
+      const answers = await Promise.all(
+        chunked([...targetIds]).map((ids) =>
+          everyRow((from, to) =>
+            supabase.from('comments').select('*').eq('target_type', targetType).in('target_id', ids).order('created_at').order('id').range(from, to),
+          ),
+        ),
+      );
+      return answers.flat().map(toComment).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     },
     async comment(id) {
       const row = unwrapMaybe(await (await db()).from('comments').select('*').eq('id', id).maybeSingle());

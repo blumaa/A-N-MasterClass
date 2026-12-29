@@ -1,6 +1,7 @@
 -- Launch 6 item 4: post photos and chat attachments stay in their folder, follow post/chat access.
 begin;
 select plan(19);
+select tests.one_organization();
 
 do $$
 declare

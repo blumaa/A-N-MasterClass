@@ -33,9 +33,11 @@ export type ActionFormProps = {
   icon?: string;
   /** Toast shown when the action succeeds without a message. Omit for self-evident actions. */
   done?: string;
+  /** Runs after a success (e.g. close the dialog the form sits in). */
+  onDone?: () => void;
 };
 
-export function ActionForm({ action, fields, submit, children, confirm, variant, inline = false, icon, done }: ActionFormProps) {
+export function ActionForm({ action, fields, submit, children, confirm, variant, inline = false, icon, done, onDone }: ActionFormProps) {
   const { toast } = useToast();
   const [asking, setAsking] = useState(false);
   // Set while a confirmed submit runs: lets that submit through and tells the dialog how it ended.
@@ -56,6 +58,7 @@ export function ActionForm({ action, fields, submit, children, confirm, variant,
     if (success) toast({ title: success, tone: 'success' });
     if (next && !next.ok) pendingSettle?.reject(new Error(next.message));
     else pendingSettle?.resolve();
+    if (succeeded(next)) onDone?.();
     return next;
   }, null, {
     resetWhen: succeeded,

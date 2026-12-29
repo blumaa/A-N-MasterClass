@@ -3,6 +3,10 @@
 import { issueClaimLink } from '@/lib/auth/claimLinks';
 import type { Repo } from '@/lib/data/repo';
 
+/** An account made by this purchase, with the one-time token that opens it. */
+export type NewBuyer = { email: string; claimToken: string };
+/** Told of an account made by a purchase, so the caller can email its link. */
+export type OnNewBuyer = (buyer: NewBuyer) => Promise<void>;
 export type BuyerInput = { spaceId: string; email: string; marketingConsent: boolean; createdAt: Date };
 
 /** The buyer's account (created when new) and their profile in the space. */
@@ -17,14 +21,14 @@ export async function buyerProfile(
   return { profileId: profile.id, isNew: !existing };
 }
 
-/** Contact row (with consent when given) and, for a new account, the claim link token. */
+/** Contact row (with consent when given) and, for a new account, the token that opens it. */
 export async function finishBuyer(
   repo: Repo,
   buyer: BuyerInput,
   profileId: string,
   isNew: boolean,
   now: Date,
-): Promise<string | null> {
+): Promise<NewBuyer | null> {
   await repo.upsertContact({
     spaceId: buyer.spaceId,
     email: buyer.email,
@@ -32,5 +36,5 @@ export async function finishBuyer(
     consent: buyer.marketingConsent ? { source: 'checkout', at: buyer.createdAt } : null,
   });
   if (!isNew) return null;
-  return issueClaimLink(repo, { spaceId: buyer.spaceId, profileId }, now);
+  return { email: buyer.email, claimToken: await issueClaimLink(repo, { spaceId: buyer.spaceId, profileId }, now) };
 }

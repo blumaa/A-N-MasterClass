@@ -35,7 +35,7 @@ describe('notificationFeed', () => {
   it('describes each notification and links to the post', async () => {
     const postId = await studentPostWithOwnerComment();
     const student = await as(SEED_IDS.student);
-    expect(await notificationFeed(repo, student)).toEqual([
+    expect(await notificationFeed(repo, student, NOW)).toEqual([
       {
         id: expect.any(String),
         text: 'Alexander replied to your post',
@@ -47,7 +47,7 @@ describe('notificationFeed', () => {
     expect(await unreadCount(repo, student)).toBe(1);
     await markAllRead(repo, student, NOW);
     expect(await unreadCount(repo, student)).toBe(0);
-    expect((await notificationFeed(repo, student))[0]?.unread).toBe(false);
+    expect((await notificationFeed(repo, student, NOW))[0]?.unread).toBe(false);
   });
 
   it('links step comments to the lesson by program slug', async () => {
@@ -56,24 +56,38 @@ describe('notificationFeed', () => {
       NOW,
       open,
     );
-    const [item] = await notificationFeed(repo, await as(SEED_IDS.alexanderOwner));
+    const [item] = await notificationFeed(repo, await as(SEED_IDS.alexanderOwner), NOW);
     expect(item).toMatchObject({
       text: 'Robin (student) commented on Introduction',
       link: { kind: 'step', program: 'shibari-101', stepId: 'step-intro' },
     });
   });
 
+  it('links a step to a program the recipient holds when several programs use it', async () => {
+    const other = await repo.createProduct({ spaceId: SEED_IDS.alexander, kind: 'program', slug: 'aaa-first', title: 'First' });
+    await repo.updateProduct(other.id, { status: 'published' });
+    await repo.addLesson(other.id, 'lesson-welcome');
+    repo.db.programLessons.reverse();
+    await communityCommand(repo, await as(SEED_IDS.student),
+      { op: 'createComment', target: { type: 'step', id: 'step-intro' }, parentId: null, body: 'q' }, NOW, open);
+    const [top] = repo.db.comments;
+    await communityCommand(repo, await as(SEED_IDS.alexanderOwner),
+      { op: 'createComment', target: { type: 'step', id: 'step-intro' }, parentId: top!.id, body: 'a' }, NOW, open);
+    const [item] = await notificationFeed(repo, await as(SEED_IDS.student), NOW);
+    expect(item?.link).toMatchObject({ kind: 'step', program: 'shibari-101' });
+  });
+
   it('takes a limit (bell popover shows the newest few)', async () => {
     await studentPostWithOwnerComment();
     await studentPostWithOwnerComment();
     const student = await as(SEED_IDS.student);
-    expect(await notificationFeed(repo, student)).toHaveLength(2);
-    expect(await notificationFeed(repo, student, 1)).toHaveLength(1);
+    expect(await notificationFeed(repo, student, NOW)).toHaveLength(2);
+    expect(await notificationFeed(repo, student, NOW, 1)).toHaveLength(1);
   });
 
   it('is empty for signed-out viewers', async () => {
     const guest = await as(null);
-    expect(await notificationFeed(repo, guest)).toEqual([]);
+    expect(await notificationFeed(repo, guest, NOW)).toEqual([]);
     expect(await unreadCount(repo, guest)).toBe(0);
   });
 });
@@ -86,7 +100,7 @@ describe('describeNotifications', () => {
       { recipientId: SEED_IDS.alexanderOwner, actorId: SEED_IDS.student, type: 'step_comment' as const, postId: null, stepId: 'step-intro', communityId: null },
       { recipientId: SEED_IDS.assistant, actorId: SEED_IDS.student, type: 'report' as const, postId: null, stepId: null, communityId: SEED_IDS.community },
     ];
-    expect(await describeNotifications(repo, SEED_IDS.alexander, rows)).toEqual([
+    expect(await describeNotifications(repo, SEED_IDS.alexander, rows, NOW)).toEqual([
       { recipientId: SEED_IDS.student, text: 'Alexander replied to your post', link: { kind: 'post', community: 'community', postId } },
       {
         recipientId: SEED_IDS.alexanderOwner,

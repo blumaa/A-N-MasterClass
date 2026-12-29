@@ -3,11 +3,10 @@
 // upload ticket, goes straight to Storage, then lands in hidden fields for the surrounding form.
 // Photos are resized in the browser first; their thumbnail (none for GIFs) takes a second ticket.
 // The picker has no name, so no bytes ride the action.
-import { useEffect, useEffectEvent, useState } from 'react';
-import { FileDrop, Text, UploadProgress, type UploadStatus } from '@/components/ui/mds';
-import { formatBytes } from '@/lib/format/bytes';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Button, Icon, Text, UploadProgress, type UploadStatus } from '@/components/ui/mds';
 import { preparePhoto } from '@/lib/photo/photo';
-import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, PHOTO_MAX_BYTES, PHOTO_TYPES } from '@/lib/storage/communityFiles';
+import { ATTACHMENT_TYPES, PHOTO_TYPES } from '@/lib/storage/communityFiles';
 import { putFile } from '@/lib/storage/putFile';
 import { communityUploadAction } from '../uploadActions';
 import styles from './community.module.css';
@@ -38,14 +37,15 @@ const LABELS = {
 };
 
 const RULES = {
-  photo: { label: 'Add photos', hint: `JPEG, PNG, WebP or GIF. Up to ${formatBytes(PHOTO_MAX_BYTES)} each.`, accept: PHOTO_TYPES.join(',') },
-  attachment: { label: 'Attach a file', hint: `Up to ${formatBytes(COMMUNITY_MAX_BYTES)}.`, accept: ATTACHMENT_TYPES.join(',') },
+  photo: { label: 'Add photos', icon: 'image', accept: PHOTO_TYPES.join(',') },
+  attachment: { label: 'Attach a file', icon: 'attach', accept: ATTACHMENT_TYPES.join(',') },
 };
 
 let nextKey = 0;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function CommunityFiles({ kind, target, id, max, onChange }: CommunityFilesProps) {
+  const picker = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const ready = uploads.filter((u) => u.stored).length;
@@ -101,7 +101,6 @@ export function CommunityFiles({ kind, target, id, max, onChange }: CommunityFil
           </span>
         ),
       )}
-      <FileDrop {...RULES[kind]} multiple={kind === 'photo'} disabled={busy} onFiles={add} />
       {notice ? <Text tone="muted" variant="note">{notice}</Text> : null}
       {uploads.map((u) => (
         <UploadProgress
@@ -115,6 +114,24 @@ export function CommunityFiles({ kind, target, id, max, onChange }: CommunityFil
           onRemove={u.status === 'done' || u.status === 'error' ? () => setUploads((all) => all.filter((x) => x.key !== u.key)) : undefined}
         />
       ))}
+      <div>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => picker.current?.click()}>
+          <Icon name={RULES[kind].icon} /> {RULES[kind].label}
+        </Button>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          aria-label={RULES[kind].label}
+          accept={RULES[kind].accept}
+          multiple={kind === 'photo'}
+          onChange={(e) => {
+            add([...(e.currentTarget.files ?? [])]);
+            // Same file again must count as a new pick.
+            e.currentTarget.value = '';
+          }}
+        />
+      </div>
     </div>
   );
 }

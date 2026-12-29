@@ -23,15 +23,17 @@ describe('colorsFromForm', () => {
 });
 
 describe('brandingFromForm', () => {
-  it('maps empty font selects to null (= default font)', () => {
-    expect(brandingFromForm(form({ ...colorEntries, fontHeading: 'lora', fontBody: '' }))).toEqual({
+  it("maps empty font selects to null (= the look's letters)", () => {
+    expect(brandingFromForm(form({ look: 'calm', ...colorEntries, fontHeading: 'lora', fontBody: '' }))).toEqual({
+      look: 'calm',
       colors: DEFAULT_BRAND,
       fontHeading: 'lora',
       fontBody: null,
     });
   });
-  it('reset to defaults clears fonts too', () => {
-    expect(brandingFromForm(form({ ...colorEntries, fontHeading: 'lora', intent: 'reset' }))).toEqual({
+  it('reset clears colours and fonts, keeps the look', () => {
+    expect(brandingFromForm(form({ look: 'calm', ...colorEntries, fontHeading: 'lora', intent: 'reset' }))).toEqual({
+      look: 'calm',
       colors: null,
       fontHeading: null,
       fontBody: null,

@@ -1,6 +1,7 @@
 -- Staff roles, capability matrix, cross-space isolation (G2, G15).
 begin;
 select plan(14);
+select tests.one_organization();
 
 do $$
 declare
@@ -38,7 +39,7 @@ select ok(public.has_capability('11111111-1111-4111-8111-111111111111', 'product
 select ok(not public.has_capability('11111111-1111-4111-8111-111111111111', 'staff.manage'), 'assistant cannot manage staff');
 select throws_ok(
   $$ insert into public.space_members (space_id, profile_id, role)
-     values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('owner_b'), 'admin') $$,
+     values ('11111111-1111-4111-8111-111111111111', tests.get_supabase_uid('owner_b'), 'support') $$,
   '42501', null, 'assistant cannot add staff');
 
 select tests.authenticate_as('owner_b');

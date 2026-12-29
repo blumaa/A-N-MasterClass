@@ -19,6 +19,7 @@ const fiddle: CatalogSpace = {
   slug: 'fiddle',
   name: 'Old-Time Fiddle',
   address: 'https://fiddle.vercel.app',
+  text: null,
   siteHref: 'https://fiddle.vercel.app',
   logoSrc: null,
   tabs: [
@@ -30,6 +31,7 @@ const banjo: CatalogSpace = {
   slug: 'banjo',
   name: 'Banjo',
   address: 'https://banjo.vercel.app',
+  text: null,
   siteHref: 'https://banjo.vercel.app',
   logoSrc: null,
   tabs: [{ kind: 'coaching', items: [item('Pickers', 'Free')] }],

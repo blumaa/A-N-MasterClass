@@ -1,5 +1,5 @@
 'use client';
-// Platform > Spaces list (G1). Client: DataTable takes cell functions. Needs domain = no address yet.
+// Platform > Spaces list (G1). Client: DataTable takes cell functions. Needs web address = nobody can open it yet.
 import { AppLink } from '@/components/ui/links';
 import { Badge, DataTable, Inline, Text } from '@/components/ui/mds';
 import { platformSpaceHref } from '@/lib/platformPaths';
@@ -25,7 +25,8 @@ export function SpacesTable({ spaces }: { spaces: PlatformSpaceRow[] }) {
           ),
           sortValue: ({ space }) => space.name,
         },
-        { key: 'owners', header: 'Owner', cell: ({ owners }) => owners.join(', ') || '—', sortValue: ({ owners }) => owners[0] },
+        { key: 'organization', header: 'Organization', cell: ({ organization }) => organization, sortValue: ({ organization }) => organization },
+        { key: 'owners', header: 'Admins', cell: ({ owners }) => owners.join(', ') || '—', sortValue: ({ owners }) => owners[0] },
         {
           key: 'address',
           header: 'Address',
@@ -33,7 +34,7 @@ export function SpacesTable({ spaces }: { spaces: PlatformSpaceRow[] }) {
             address ? (
               <Text variant="note">{address.replace(/^https?:\/\//, '')}</Text>
             ) : (
-              <Badge tone="danger">Needs domain</Badge>
+              <Badge tone="danger">Needs web address</Badge>
             ),
           sortValue: ({ address }) => address,
         },

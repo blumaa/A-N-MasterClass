@@ -6,18 +6,21 @@ import { Container } from '@/components/ui/mds';
 import { siteChrome } from '@/features/site/api/site';
 import { SiteFooter } from '@/features/site/components/SiteFooter';
 import { currentViewer } from '@/lib/auth/currentViewer';
-import { canSeeSpace } from '@/lib/auth/viewer';
+import { canSeeSpace } from '@/lib/auth/belongs';
 import { getRepo } from '@/lib/data/getRepo';
 import styles from './layout.module.css';
+import { PlaceTrail } from './PlaceTrail';
 import { SpaceTopBar } from '../SpaceTopBar';
 
 export default async function PublicLayout({ children, params }: LayoutProps<'/[space]'>) {
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
-  const chrome = canSeeSpace(viewer) ? await siteChrome(getRepo(), viewer.space.id) : null;
+  const repo = getRepo();
+  const chrome = (await canSeeSpace(repo, viewer, new Date())) ? await siteChrome(repo, viewer.space.id) : null;
   return (
     <>
       <SpaceTopBar viewer={viewer} site={chrome ? chrome.header : null} />
+      {chrome ? <PlaceTrail site={viewer.space.name} links={[...chrome.header, ...chrome.footer, ...chrome.legal]} /> : null}
       <div className={styles.page}>
         <Container width="wide">
           <main className={styles.main}>{children}</main>

@@ -7,10 +7,6 @@ import type { FontId } from '@/lib/fonts/catalog';
 export type CertificateFonts = { heading: Uint8Array; body: Uint8Array };
 type Weight = 400 | 700;
 
-// MDS defaults are a serif display face and a system sans body; these are the closest catalog fonts.
-const DEFAULT_HEADING: FontId = 'lora';
-const DEFAULT_BODY: FontId = 'inter';
-
 const FONT_DIR = path.join(process.cwd(), 'src/lib/certificates/fonts');
 const cache = new Map<string, Promise<Uint8Array>>();
 
@@ -28,7 +24,7 @@ function load(id: FontId, weight: Weight): Promise<Uint8Array> {
 }
 
 /** Heading in bold, body in regular. */
-export async function certificateFonts(brand: { heading: FontId | null; body: FontId | null }): Promise<CertificateFonts> {
-  const [heading, body] = await Promise.all([load(brand.heading ?? DEFAULT_HEADING, 700), load(brand.body ?? DEFAULT_BODY, 400)]);
+export async function certificateFonts(brand: { heading: FontId; body: FontId }): Promise<CertificateFonts> {
+  const [heading, body] = await Promise.all([load(brand.heading, 700), load(brand.body, 400)]);
   return { heading, body };
 }

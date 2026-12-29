@@ -14,11 +14,12 @@ beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push({
     id: 's1',
+    organizationId: 'org',
     slug: 'alexander',
     name: 'Alexander',
     status: 'live',
     locale: 'en',
-    isTest: false,
+    isTest: false, libraryOn: false, frontPageText: null,
   });
   const o = await repo.createOffer({
     spaceId: 's1',

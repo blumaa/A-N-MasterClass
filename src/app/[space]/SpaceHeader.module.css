@@ -8,8 +8,8 @@
   gap: var(--mds-space-4);
   min-block-size: var(--space-header-h, 4rem);
   padding: var(--mds-space-3) var(--mds-space-6);
-  background: var(--mds-surface-page);
-  border-bottom: 1px solid var(--mds-border-subtle);
+  border-block-end: 1px solid var(--mds-border-subtle);
+  font-family: var(--mds-font-body);
 }
 
 .brand {
@@ -19,20 +19,19 @@
   color: var(--mds-text-primary);
 }
 
-/* Logo and name side by side ("Both"). */
-.mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mds-space-3);
+/* Tiles: filled bar, no line. Poster: thick printed line. */
+.header[data-look='tiles'] {
+  border-block-end: 0;
 }
 
-/* Logo keeps its own proportions at header height. */
-.logo {
-  display: block;
-  block-size: 2.5rem;
-  inline-size: auto;
-  max-inline-size: 12rem;
-  object-fit: contain;
+.header[data-look='poster'] {
+  border-block-end: var(--look-line);
+}
+
+.header[data-look='stage'] .brand {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 
 .end {
@@ -53,6 +52,15 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--mds-text-primary);
+}
+
+/* Where the reader is. Same mark in the bar and in the menus, in every look. */
+.item :global([aria-current='page']),
+.row :global([aria-current='page']) {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
 }
 
 .narrow {

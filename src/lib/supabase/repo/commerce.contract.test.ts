@@ -260,14 +260,9 @@ describe.skipIf(!contractEnabled)("commerce repo (Supabase contract)", () => {
     });
 
     it("rejects a product from another space", async () => {
-      const other = await fx.admin
-        .from("spaces")
-        .insert({ slug: `${fx.slug}-x`, name: "Other", is_test: true })
-        .select("id")
-        .single();
-      expect(other.error).toBeNull();
+      const other = await fx.newSpace("x");
       const foreign = await core.createProduct({
-        spaceId: other.data!.id,
+        spaceId: other,
         kind: "program",
         slug: "f",
         title: "F",
@@ -284,7 +279,6 @@ describe.skipIf(!contractEnabled)("commerce repo (Supabase contract)", () => {
           { productId: foreign.id, accessGroupId: null },
         ]),
       ).rejects.toBeInstanceOf(ConstraintError);
-      await fx.admin.from("spaces").delete().eq("id", other.data!.id);
     });
 
     it("deletes an offer with its items, but not once it has orders", async () => {

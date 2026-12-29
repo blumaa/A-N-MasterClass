@@ -5,7 +5,7 @@
 import type { ErasedMember, MemberSpaceData, Repo } from '@/lib/data/repo';
 import { unwrap, type RepoCtx } from './context';
 
-export type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'deleteAccount'>;
+export type MemberDataRepo = Pick<Repo, 'memberSpaceData' | 'eraseMemberSpace' | 'eraseMemberOrganization' | 'deleteAccount'>;
 
 type Erased = { last_space: boolean };
 
@@ -18,6 +18,11 @@ export function createMemberDataRepo({ admin }: RepoCtx): MemberDataRepo {
     async eraseMemberSpace(spaceId, profileId): Promise<ErasedMember> {
       const args = { target_space: spaceId, target_profile: profileId };
       const r = unwrap(await admin().rpc('erase_member_space', args)) as Erased;
+      return { lastSpace: r.last_space };
+    },
+    async eraseMemberOrganization(organizationId, profileId): Promise<ErasedMember> {
+      const args = { target_organization: organizationId, target_profile: profileId };
+      const r = unwrap(await admin().rpc('erase_member_organization', args)) as Erased;
       return { lastSpace: r.last_space };
     },
     async deleteAccount(profileId) {

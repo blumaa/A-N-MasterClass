@@ -1,6 +1,7 @@
 -- Group 2 post photos: an optional thumbnail beside each photo, in the same folder, cleaned like the photo.
 begin;
 select plan(11);
+select tests.one_organization();
 
 delete from public.storage_trash;
 

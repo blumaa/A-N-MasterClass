@@ -1,6 +1,6 @@
-// File of a download or image part in a step: same access as the step page (grant + module lock +
-// drip), then a 302 to a short-lived signed URL (never cached). Downloads save under the part's
-// title; images load inline (<img src>).
+// File of a picture, document or audio part in a step: same access as the step page (grant + lesson lock +
+// drip), then a 302 to a short-lived signed URL (never cached). Documents save under their
+// title; pictures and audio load inline.
 import { partFile } from '@/features/programs/api/step';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';

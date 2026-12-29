@@ -2,6 +2,9 @@
   "name": "masterclass",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#storybook/preview": "./.storybook/preview.tsx"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -26,7 +29,10 @@
     "test:sql:linked": "bash scripts/test-sql-linked.sh",
     "db:types": "supabase gen types typescript --linked > src/lib/db/database.types.ts",
     "gen:brand": "node scripts/gen-brand-graph.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "storybook": "storybook dev --port 6006 --no-open",
+    "build-storybook": "storybook build",
+    "test:storybook": "pnpm build-storybook --quiet && playwright test --config playwright.storybook.config.ts"
   },
   "dependencies": {
     "@mond-design-system/react": "6.6.0",
@@ -39,8 +45,10 @@
     "@tiptap/pm": "3.31.3",
     "@tiptap/react": "3.31.3",
     "@tiptap/starter-kit": "3.31.3",
+    "fflate": "^0.8.4",
     "frimousse": "^0.4.0",
     "next": "16.4.6",
+    "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -49,6 +57,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/addon-docs": "11.1.0",
+    "@storybook/nextjs-vite": "11.1.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -60,8 +71,10 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.0",
+    "storybook": "11.1.0",
     "supabase": "2.116.0",
     "typescript": "^5",
+    "vite": "8.3.7",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.0"
   },

@@ -62,7 +62,7 @@ export async function siteChrome(repo: Repo, spaceId: string): Promise<SiteChrom
   return { header: nav.header, footer: nav.footer, legal };
 }
 
-export type CurriculumPreview = { title: string; modules: { title: string; steps: string[] }[] };
+export type CurriculumPreview = { title: string; lessons: { title: string; steps: string[] }[] };
 export type OfferPreview = { title: string; description: string | null; price: string; href: string };
 export type SectionRefs = {
   curricula: Record<string, CurriculumPreview>;
@@ -116,11 +116,11 @@ async function offerPreview(repo: Repo, space: Pick<Space, 'id' | 'locale'>, slu
 async function outline(repo: Repo, spaceId: string, slug: string): Promise<CurriculumPreview | null> {
   const program = slug ? await repo.productBySlug(spaceId, slug) : null;
   if (program?.kind !== 'program' || program.status !== 'published') return null;
-  const modules = (await repo.modules(program.id)).filter((m) => m.status === 'published');
-  const steps = (await repo.steps(modules.map((m) => m.id))).filter((s) => s.status === 'published');
+  const lessons = (await repo.programLessons(program.id)).map((p) => p.lesson).filter((l) => l.status === 'published');
+  const steps = (await repo.lessonSteps(lessons.map((l) => l.id))).filter((p) => p.step.status === 'published');
   return {
     title: program.title,
-    modules: modules.map((m) => ({ title: m.title, steps: steps.filter((s) => s.moduleId === m.id).map((s) => s.title) })),
+    lessons: lessons.map((l) => ({ title: l.title, steps: steps.filter((p) => p.lessonId === l.id).map((p) => p.step.title) })),
   };
 }
 
@@ -193,9 +193,13 @@ const OK: CommandResult = { ok: true };
 const NOT_FOUND: CommandResult = { ok: false, error: 'not_found' };
 const invalid = (message: string): CommandResult => ({ ok: false, error: 'invalid', message });
 
+/** The home page is served at `/`, so it may be called "home"; any other page there is hidden by the member's Home. */
+const HOME_SLUG = 'home';
+const HOME_TAKEN = '"home" is only for the home page. Tick "Use as home page" or pick another address.';
+
 function slugProblem(kind: PageKind, slug: string): string | null {
   if (!SLUG_PATTERN.test(slug)) return 'Use lowercase letters, numbers and dashes for the address.';
-  if (kind === 'page' && RESERVED_PAGE_SLUGS.includes(slug)) return `"${slug}" is used by the site itself. Pick another address.`;
+  if (kind === 'page' && slug !== HOME_SLUG && RESERVED_PAGE_SLUGS.includes(slug)) return `"${slug}" is used by the site itself. Pick another address.`;
   return null;
 }
 
@@ -257,6 +261,7 @@ async function updatePage(repo: Repo, page: Page, cmd: Extract<SiteCommand, { op
   const problem = slugProblem(page.kind, cmd.slug);
   if (problem) return invalid(problem);
   if (page.kind === 'post' && (cmd.isHome || cmd.legalKind)) return invalid('Only pages can be the home page or a legal page.');
+  if (page.kind === 'page' && cmd.slug === HOME_SLUG && !cmd.isHome) return invalid(HOME_TAKEN);
   const others = (await repo.pages(page.spaceId)).filter((p) => p.id !== page.id);
   if (cmd.legalKind && others.some((p) => p.legalKind === cmd.legalKind)) {
     return invalid(`Another page is already the ${LEGAL_LABELS[cmd.legalKind]}.`);
@@ -276,6 +281,7 @@ async function updatePage(repo: Repo, page: Page, cmd: Extract<SiteCommand, { op
 
 async function publish(repo: Repo, page: Page, now: Date): Promise<CommandResult> {
   if (!page.draft.some((s) => !s.hidden)) return invalid('Add at least one visible section before publishing.');
+  if (page.kind === 'page' && page.slug === HOME_SLUG && !page.isHome) return invalid(HOME_TAKEN);
   if (page.isHome) {
     const gaps = legalGaps(await repo.pages(page.spaceId));
     if (gaps.length) {

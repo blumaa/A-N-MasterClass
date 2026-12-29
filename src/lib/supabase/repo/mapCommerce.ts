@@ -86,6 +86,7 @@ export const toClaimToken = (r: Row<"claim_tokens">): ClaimToken => ({
   profileId: r.profile_id,
   expiresAt: toDate(r.expires_at),
   usedAt: toDateOrNull(r.used_at),
+  emailedAt: toDateOrNull(r.emailed_at),
 });
 
 /** coupon_offers rows come embedded: select("*, coupon_offers(offer_id)"). */

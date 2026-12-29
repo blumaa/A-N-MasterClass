@@ -1,9 +1,9 @@
 // Studio > Site: pages, blog posts, legal checklist (G25), create forms.
 import { Badge, EmptyState, Field, Heading, Input, ListGroup, Stack, Text } from '@/components/ui/mds';
-import { ButtonLink, LinkRow } from '@/components/ui/links';
+import { LinkRow } from '@/components/ui/links';
 import type { Page, PageKind } from '@/lib/data/types';
 import type { StudioSite } from '../api/site';
-import { pageHref, studioNavHref, studioPageHref } from '../paths';
+import { pageHref, studioPageHref } from '../paths';
 import { LEGAL_LABELS } from '../rules';
 import { SiteForm } from './SiteForm';
 
@@ -47,11 +47,6 @@ export function SiteOverview({ site }: { site: StudioSite }) {
           Page settings.
         </Text>
       ) : null}
-      <div>
-        <ButtonLink href={studioNavHref} variant="secondary">
-          Edit navigation
-        </ButtonLink>
-      </div>
       <Stack gap="base">
         <Heading level={2} variant="subtitle">
           Pages

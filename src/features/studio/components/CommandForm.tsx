@@ -1,8 +1,8 @@
 'use client';
-// ActionForm bound to the curriculum command action.
+// ActionForm bound to the content command action.
 import { ActionForm, type ActionFormProps } from '@/components/ActionForm/ActionForm';
-import { editCurriculumAction } from '../actions';
+import { editContentAction } from '../actions';
 
 export function CommandForm(props: Omit<ActionFormProps, 'action'>) {
-  return <ActionForm action={editCurriculumAction} done="Saved" {...props} />;
+  return <ActionForm action={editContentAction} done="Saved" {...props} />;
 }

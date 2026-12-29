@@ -3,6 +3,7 @@
 -- now() is fixed for the whole transaction, so windows are set relative to it.
 begin;
 select plan(32);
+select tests.one_organization();
 
 do $$
 declare

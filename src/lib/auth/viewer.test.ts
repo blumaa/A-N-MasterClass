@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import type { Role } from '@/lib/data/types';
-import { canSeeSpace, resolveViewer, viewerInSpace, type Viewer } from './viewer';
+import { resolveViewer, viewerInSpace } from './viewer';
 
 const repo = () => createFakeRepo(seedDb(new Date('2026-11-10T12:00:00Z')));
 
@@ -28,33 +27,51 @@ describe('resolveViewer', () => {
   it('same name and photo in every space (G30)', async () => {
     const r = repo();
     const path = `${SEED_IDS.alexander}/avatars/${SEED_IDS.student}/a.png`;
-    await r.savePersonProfile({ profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
+    await r.savePersonProfile({ organizationId: SEED_IDS.hub, profileId: SEED_IDS.student, displayName: 'Robin', bio: null, avatarPath: path });
     for (const slug of ['alexander', 'natasha', 'discover']) {
       expect(await resolveViewer(r, slug, SEED_IDS.student)).toMatchObject({ displayName: 'Robin', avatarPath: path });
     }
   });
 
-  it('super admin acts as owner in every space (G1: sees and runs everything)', async () => {
+  it('another organization knows nothing of a person (G45): no name, photo or role', async () => {
+    const r = repo();
+    await r.createOrganization({ slug: 'folk', name: 'Folk' });
+    const v = await resolveViewer(r, 'folk', SEED_IDS.alexanderOwner);
+    expect(v).toMatchObject({ role: null, avatarPath: null });
+    expect(v?.displayName).not.toBe('Alexander');
+  });
+
+  it('platform admin acts as owner in every space (G1: sees and runs everything)', async () => {
     for (const slug of ['alexander', 'natasha']) {
       expect((await resolveViewer(repo(), slug, SEED_IDS.platformAdmin))?.role).toBe('owner');
     }
   });
 
-  it('super admin viewing as member: no role, no admin power, like any signed-in person (G30)', async () => {
-    const v = await resolveViewer(repo(), 'alexander', SEED_IDS.platformAdmin, { asMember: true });
+  it('platform admin viewing as member: no role, no admin power, like any signed-in person (G30)', async () => {
+    const v = await resolveViewer(repo(), 'alexander', SEED_IDS.platformAdmin, { viewAs: 'member' });
     expect(v?.role).toBeNull();
     expect(v?.profile?.isPlatformAdmin).toBe(false);
-    expect(v && canSeeSpace({ ...v, space: { ...v.space, status: 'draft' } })).toBe(false);
   });
 
-  it('view as member drops the staff role of a super admin who is also staff', async () => {
+  it('view as member drops the staff role of a platform admin who is also staff', async () => {
     const r = repo();
-    await r.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.platformAdmin, role: 'admin' });
-    expect((await resolveViewer(r, 'alexander', SEED_IDS.platformAdmin, { asMember: true }))?.role).toBeNull();
+    await r.addMember({ spaceId: SEED_IDS.alexander, profileId: SEED_IDS.platformAdmin, role: 'assistant' });
+    expect((await resolveViewer(r, 'alexander', SEED_IDS.platformAdmin, { viewAs: 'member' }))?.role).toBeNull();
   });
 
-  it('view as member changes nothing for anyone but a super admin', async () => {
-    expect((await resolveViewer(repo(), 'alexander', SEED_IDS.alexanderOwner, { asMember: true }))?.role).toBe('owner');
+  it('any staff can preview: no role, preview named on the viewer (G38)', async () => {
+    for (const viewAs of ['member', 'unpaid'] as const) {
+      expect(await resolveViewer(repo(), 'alexander', SEED_IDS.alexanderOwner, { viewAs })).toMatchObject({ role: null, viewAs, displayName: 'Alexander' });
+    }
+  });
+
+  it('an admin of any space of the organization runs the shared parts on the hub (G48); helpers do not', async () => {
+    const r = repo();
+    expect((await resolveViewer(r, 'discover', SEED_IDS.alexanderOwner))?.role).toBe('shared');
+    expect((await resolveViewer(r, 'discover', SEED_IDS.assistant))?.role).toBeNull();
+    await r.createOrganization({ slug: 'folk', name: 'Folk' });
+    expect((await resolveViewer(r, 'folk', SEED_IDS.alexanderOwner))?.role).toBeNull();
+    expect((await resolveViewer(r, 'discover', SEED_IDS.alexanderOwner, { viewAs: 'member' }))?.role).toBeNull();
   });
 
   it('owner of one space is nobody special in the other', async () => {
@@ -104,34 +121,11 @@ describe('viewerInSpace (G30 global inbox)', () => {
     expect(await viewerInSpace(r, v, SEED_IDS.alexander)).toMatchObject({ space: { slug: 'alexander' }, role: 'owner', displayName: 'Alexander' });
   });
 
-  it('view as member carries over; a plain super admin stays owner', async () => {
+  it('view as member carries over; a plain platform admin stays owner', async () => {
     const r = repo();
-    const asMember = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin, { asMember: true }))!;
-    expect(await viewerInSpace(r, asMember, SEED_IDS.alexander)).toMatchObject({ role: null, profile: { isPlatformAdmin: false } });
+    const asMember = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin, { viewAs: 'member' }))!;
+    expect(await viewerInSpace(r, asMember, SEED_IDS.alexander)).toMatchObject({ role: null, viewAs: 'member', profile: { isPlatformAdmin: false } });
     const admin = (await resolveViewer(r, 'natasha', SEED_IDS.platformAdmin))!;
     expect(await viewerInSpace(r, admin, SEED_IDS.alexander)).toMatchObject({ role: 'owner', profile: { isPlatformAdmin: true } });
-  });
-});
-
-describe('canSeeSpace', () => {
-  const space = { id: 's', slug: 's', name: 'S', status: 'draft', locale: 'en', isTest: false } as const;
-  const student = { id: 'p', email: 'p@example.com', isPlatformAdmin: false, isCreator: false };
-  type Over = { space?: Viewer['space']; profile?: typeof student; role?: Role };
-  const viewer = ({ space: sp = space, profile, role }: Over = {}): Viewer =>
-    profile ? { space: sp, profile, role: role ?? null, displayName: 'P', avatarPath: null } : { space: sp, profile: null, role: null, displayName: null, avatarPath: null };
-
-  it('live space: everyone', () => {
-    expect(canSeeSpace(viewer({ space: { ...space, status: 'live' } }))).toBe(true);
-  });
-
-  it('draft or archived space: anonymous and students are kept out', () => {
-    expect(canSeeSpace(viewer())).toBe(false);
-    expect(canSeeSpace(viewer({ profile: student }))).toBe(false);
-    expect(canSeeSpace(viewer({ space: { ...space, status: 'archived' }, profile: student }))).toBe(false);
-  });
-
-  it('draft space: staff and platform admins get in', () => {
-    expect(canSeeSpace(viewer({ profile: student, role: 'support' }))).toBe(true);
-    expect(canSeeSpace(viewer({ profile: { ...student, isPlatformAdmin: true, isCreator: false } }))).toBe(true);
   });
 });

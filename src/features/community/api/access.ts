@@ -1,8 +1,9 @@
 // Who may read and moderate a community (G13, G15), and which of its channels.
 // Mirrored in SQL by can_read_community() / can_read_channel() / can_moderate_channel().
 // Members of a published community: anyone holding an active grant in its space (default group),
-// plus the groups of their community grants (null = default). Hub community: every signed-in
-// person; owners of any space moderate it (G29, SQL is_hub_moderator_of). Owner/admin reach every community; assistant/support only the
+// plus the groups of their community grants (null = default). Hub community: everyone in
+// the organization; admins of any space of the organization run it (G48, SQL is_hub_moderator_of): they hold
+// every group no space owns, private ones too. Admins reach every community; assistant/support only the
 // ones they are ticked for (space_member_communities). Staff read every channel.
 // Hub space groups (G31, SQL member_groups_of / can_moderate_channel_of): buyers and staff of a space hold
 // its group; its channels are moderated by that space's community.moderate staff, not by other hub moderators.
@@ -23,17 +24,20 @@ export type CommunityAccess = {
   groupIds: string[];
   /** Hub space and club groups held (G31, G32): group id -> moderates its channels. */
   spaceGroups: Record<string, boolean>;
+  /** Groups whose private channels open without an invitation (admins on the hub, G48). */
+  openGroups: string[];
 } & Record<GroupFeature, boolean>; // feature toggles: union over the member's groups; staff always
 
 const NO_FEATURES = Object.fromEntries(GROUP_FEATURES.map((f) => [f, false])) as Record<GroupFeature, boolean>;
 
-const NONE: CommunityAccess = {
+export const NONE: CommunityAccess = {
   read: false,
   staff: false,
   moderatePosts: false,
   moderateComments: false,
   groupIds: [],
   spaceGroups: {},
+  openGroups: [],
   ...NO_FEATURES,
 };
 
@@ -61,12 +65,15 @@ export async function communityAccess(
     };
   }
   if (community.status !== 'published') return NONE;
+  const { organizationId } = viewer.space;
   const hub = isHubSpace(viewer.space);
   const [grants, groups, owned] = await Promise.all([
     repo.grants(community.spaceId, viewer.profile.id, now),
     repo.accessGroups(community.id),
     hub ? repo.ownedSpaces(viewer.profile.id) : [],
   ]);
+  const hubModerator = owned.some((s) => s.organizationId === organizationId);
+  const openGroups = hubModerator ? groups.filter((g) => g.spaceId === null).map((g) => g.id) : [];
   const spaceGroups = hub ? await heldSpaceGroups(repo, groups, viewer.profile.id, now) : {};
   const defaultId = groups.find((g) => g.isDefault)?.id;
   const inSpace = hub || grants.length > 0;
@@ -75,11 +82,11 @@ export async function communityAccess(
       ...(inSpace ? [defaultId] : []),
       ...grants.filter((g) => g.productId === community.id && g.accessGroupId !== null).map((g) => g.accessGroupId),
       ...Object.keys(spaceGroups),
+      ...openGroups,
     ]),
   ].filter((id): id is string => id !== undefined && id !== null);
   if (groupIds.length === 0) return NONE;
   const held = groups.filter((g) => groupIds.includes(g.id));
-  const hubModerator = owned.length > 0;
   return {
     ...NONE,
     read: true,
@@ -87,6 +94,7 @@ export async function communityAccess(
     moderateComments: hubModerator,
     groupIds,
     spaceGroups,
+    openGroups,
     ...(Object.fromEntries(GROUP_FEATURES.map((f) => [f, held.some((g) => g[f])])) as Record<GroupFeature, boolean>),
   };
 }
@@ -121,7 +129,7 @@ export type ChannelAccess = {
 
 const canRead = (access: CommunityAccess, channel: Channel, invited: boolean): boolean =>
   access.read &&
-  (access.staff || (access.groupIds.includes(channel.accessGroupId) && (channel.privacy === 'public' || invited)));
+  (access.staff || (access.groupIds.includes(channel.accessGroupId) && (channel.privacy === 'public' || invited || access.openGroups.includes(channel.accessGroupId))));
 
 /** invited = member of the (private) channel; moderator = picked for it (G15). Mirrors can_moderate_channel(). */
 const channelRule = (access: CommunityAccess, channel: Channel, invited: boolean, moderator: boolean): ChannelAccess => {
@@ -141,7 +149,7 @@ const channelRule = (access: CommunityAccess, channel: Channel, invited: boolean
 };
 
 const needsInvite = (access: CommunityAccess, channel: Channel): boolean =>
-  access.read && !access.staff && channel.privacy === 'private';
+  access.read && !access.staff && channel.privacy === 'private' && !access.openGroups.includes(channel.accessGroupId);
 
 const isInvited = async (repo: Repo, access: CommunityAccess, channel: Channel, profileId: string) =>
   needsInvite(access, channel) && (await repo.channelMembers(channel.id)).includes(profileId);
@@ -204,7 +212,9 @@ export function accessInGroups(access: CommunityAccess, ids: readonly string[]):
     const held = access.staff || access.spaceGroups[id];
     if (held !== undefined) spaceGroups[id] = held;
   }
-  return { ...access, staff: false, groupIds, spaceGroups };
+  // Staff keep reading private channels without an invitation.
+  const openGroups = access.staff ? groupIds : groupIds.filter((id) => access.openGroups.includes(id));
+  return { ...access, staff: false, groupIds, spaceGroups, openGroups };
 }
 
 export const accessInGroup = (access: CommunityAccess, groupId: string): CommunityAccess | null => accessInGroups(access, [groupId]);

@@ -2,7 +2,7 @@
 import type { Viewer } from '@/lib/auth/viewer';
 import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
-import type { QuizAttempt } from '@/lib/data/types';
+import { isQuiz, type QuizAttempt } from '@/lib/data/types';
 import { stepView } from './step';
 
 export type SubmitQuizResult =
@@ -23,9 +23,9 @@ export async function submitQuiz(
   const view = await stepView(repo, viewer, programSlug, stepId, now);
   if (!view) return { ok: false, error: 'not_found' };
   if (view.access.kind !== 'open') return { ok: false, error: 'not_open' };
-  if (view.parts.find((p) => p.id === partId)?.kind !== 'quiz') return { ok: false, error: 'not_found' };
+  if (!view.parts.some((p) => p.id === partId && isQuiz(p))) return { ok: false, error: 'not_found' };
   try {
-    return { ok: true, attempt: await repo.submitQuiz(partId, viewer.profile.id, optionIds) };
+    return { ok: true, attempt: await repo.submitQuiz(view.outline.program.id, partId, viewer.profile.id, optionIds) };
   } catch (error) {
     if (error instanceof ConstraintError) return { ok: false, error: 'invalid', message: error.message };
     throw error;
@@ -35,7 +35,7 @@ export async function submitQuiz(
 const MESSAGES: Record<Exclude<SubmitQuizResult, { ok: true }>['error'], string> = {
   signed_out: 'Sign in to take the quiz.',
   not_found: 'This quiz no longer exists.',
-  not_open: 'This lesson is not open yet.',
+  not_open: 'This step is not open yet.',
   invalid: 'This quiz cannot be submitted.',
 };
 

@@ -1,6 +1,7 @@
 -- Launch 6 item 6: push subscriptions. Own rows only; saved per space through save_push_subscription.
 begin;
 select plan(14);
+select tests.one_organization();
 
 do $$
 declare

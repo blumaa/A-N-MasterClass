@@ -9,7 +9,8 @@ import { VimeoEmbed } from '@/components/VimeoEmbed/VimeoEmbed';
 import { describeRepeat } from '@/lib/calendar/describeRepeat';
 import { zonedText } from '@/lib/time/zonedText';
 import { vimeoPlayerUrl } from '@/lib/video/vimeo';
-import { JOIN_OPENS_MINUTES, type MeetupItem, type MeetupList as Lists, type MeetupState } from '../api/meetups';
+import { JOIN_OPENS_MINUTES } from '@/lib/calendar/joinWindow';
+import type { MeetupItem, MeetupList as Lists, MeetupState } from '../api/meetups';
 import { meetupHref, meetupIcsHref } from '../paths';
 
 const STATE: Record<MeetupState, { label: string; tone: 'accent' | 'success' | 'neutral' }> = {

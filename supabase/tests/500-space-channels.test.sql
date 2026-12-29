@@ -2,6 +2,7 @@
 -- Only their own group: not the hub's groups, not another space's group. Channel order is per group.
 begin;
 select plan(11);
+select tests.one_organization();
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id
@@ -16,7 +17,7 @@ begin
     ('50050050-5005-4005-8005-500500500500', 'sc-space', 'SC'),
     ('50050050-5005-4005-8005-500500500509', 'sc-other', 'SC Other');
   insert into public.space_members (space_id, profile_id, role) values
-    ('50050050-5005-4005-8005-500500500500', tests.get_supabase_uid('sc-staff'), 'admin'),
+    ('50050050-5005-4005-8005-500500500500', tests.get_supabase_uid('sc-staff'), 'assistant'),
     ('50050050-5005-4005-8005-500500500509', tests.get_supabase_uid('sc-other'), 'owner');
 end $$;
 

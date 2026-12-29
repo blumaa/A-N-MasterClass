@@ -1,24 +1,23 @@
 'use server';
-// Platform Server Actions (G1). Platform host only. Super admin: spaces, domains, people. Creator
-// (or super admin): own spaces. The role is checked here and again by RLS / the SQL functions.
+// Platform Server Actions (G1). Platform host only: spaces, domains, people. Platform
+// admin is checked here and again by RLS / the SQL functions.
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { claimAccount } from '@/lib/auth/claimAccount';
-import { currentPlatformUser } from '@/lib/auth/currentViewer';
-import { sessionsEnabled, startSession } from '@/lib/auth/session';
+import { currentPlatformAdmin } from '@/lib/auth/currentViewer';
+import { startSession } from '@/lib/auth/session';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo, getServiceRepo } from '@/lib/data/getRepo';
-import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/routes';
+import { claimPath } from '@/lib/routes';
 import { headersOrigin } from '@/lib/tenancy/origin';
 import { spaceLinkBySlug } from './api/addresses';
-import { runCreatorCommand } from './api/creator';
-import { joinHub } from './api/join';
+import { runOrganizationCommand } from './api/organizations';
 import { runPeopleCommand } from './api/people';
 import type { PlatformResult } from './api/result';
 import { runPlatformCommand } from './api/spaces';
-import { parseJoinEmail, parsePlatformCommand, type CreatorCommand, type PeopleCommand, type PlatformCommand } from './forms';
-import { platformClaimPath, platformPasswordHref, platformSpacesHref } from '@/lib/platformPaths';
+import { parsePlatformCommand, type OrganizationCommand, type PeopleCommand, type PlatformCommand } from './forms';
+import { platformClaimPath, platformOrganizationHref, platformPasswordHref } from '@/lib/platformPaths';
 
 export type PlatformFormState = { message: string } | null;
 /** A one-time sign-in link to copy (no email provider yet). slug: the space it signs into (none =
@@ -27,31 +26,39 @@ export type LinkFormState = { message: string } | { slug?: string; url: string |
 
 const FORBIDDEN = 'Only platform admins can do this.';
 
-const isCreatorCommand = (c: PlatformCommand): c is CreatorCommand => c.op === 'createOwn' || c.op === 'setOwnStatus';
 const isPeopleCommand = (c: PlatformCommand): c is PeopleCommand =>
-  c.op === 'addPerson' || c.op === 'setRole' || c.op === 'personLink';
+  c.op === 'addPerson' || c.op === 'setAdmin' || c.op === 'personLink';
+
+const isOrganizationCommand = (c: PlatformCommand): c is OrganizationCommand =>
+  c.op === 'createOrganization' || c.op === 'disconnect' || c.op === 'connect';
 
 async function run(form: FormData): Promise<PlatformResult | { ok: false; message: string }> {
   const parsed = parsePlatformCommand(form);
   if (!parsed.ok) return { ok: false, message: parsed.message };
-  const user = await currentPlatformUser();
-  if (!user) return { ok: false, message: FORBIDDEN };
+  const admin = await currentPlatformAdmin();
+  if (!admin) return { ok: false, message: FORBIDDEN };
   const command = parsed.command;
-  if (isCreatorCommand(command)) return runCreatorCommand(getRepo(), command, user.profile.id);
-  if (user.role !== 'admin') return { ok: false, message: FORBIDDEN };
-  if (isPeopleCommand(command)) return runPeopleCommand(getRepo(), command, user.profile.id, new Date());
+  if (isPeopleCommand(command)) return runPeopleCommand(getRepo(), command, admin.id, new Date());
+  if (isOrganizationCommand(command)) return runOrganizationCommand(getRepo(), command);
   return runPlatformCommand(getRepo(), command, new Date());
 }
 
 const message = (result: Exclude<Awaited<ReturnType<typeof run>>, { ok: true }>) =>
   'error' in result ? failureMessage(result, FORBIDDEN) : result.message;
 
-/** Status, domain, role and own-space changes. */
+/** Status, domain and people changes. */
 export async function platformAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
   const result = await run(form);
   if (!result.ok) return { message: message(result) };
   refresh();
   return null;
+}
+
+/** New organization: opens its page. */
+export async function newOrganizationAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
+  const result = await run(form);
+  if (!result.ok) return { message: message(result) };
+  redirect(platformOrganizationHref(result.slug ?? ''));
 }
 
 /** New space, add person, or a fresh sign-in link for an owner or a person: each answers with the
@@ -67,13 +74,6 @@ export async function platformLinkAction(_prev: LinkFormState, form: FormData): 
   return { slug: result.slug, url: address ? address + claimPath(result.claimToken) : null };
 }
 
-/** Creator's new own space: back to the spaces list, where it now shows. */
-export async function platformCreateOwnAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
-  const result = await run(form);
-  if (!result.ok) return { message: message(result) };
-  redirect(platformSpacesHref);
-}
-
 /** Form post, not a link click: link scanners that open links never use the token up. */
 export async function platformClaimAccountAction(form: FormData): Promise<void> {
   const token = String(form.get('token') ?? '');
@@ -81,18 +81,4 @@ export async function platformClaimAccountAction(form: FormData): Promise<void> 
   if (!profileId) redirect(`${platformClaimPath(token)}?error=1`);
   await startSession(profileId);
   redirect(platformPasswordHref);
-}
-
-const JOIN_REFUSED = { exists: 'That email already has an account. Sign in instead.', closed: 'Joining is closed right now.' };
-
-/** Join Discover Kinbaku free (G29): new account signed in at once, then sets a password (G4 way), then `next` or Home. */
-export async function joinAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
-  if (!sessionsEnabled()) return { message: 'Joining needs Supabase.' };
-  const email = parseJoinEmail(form);
-  if (!email) return { message: 'Enter your email.' };
-  const result = await joinHub(getServiceRepo(), email);
-  if (!result.ok) return { message: JOIN_REFUSED[result.reason] };
-  await startSession(result.profileId);
-  const next = safeNext(form.get('next'));
-  redirect(next ? setPasswordFor(next) : setPasswordHref);
 }

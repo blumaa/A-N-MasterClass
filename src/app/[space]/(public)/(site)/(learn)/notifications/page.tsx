@@ -19,7 +19,7 @@ export default async function NotificationsPage({ params }: PageProps<'/[space]/
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
   if (!viewer.profile) redirect(signInFor(notificationsHref));
-  const items = await notificationFeed(getRepo(), viewer);
+  const items = await notificationFeed(getRepo(), viewer, new Date());
   const linked = items.map((n) => ({ ...n, href: notificationHref(n.link) }));
   return (
     <Stack gap="loose">

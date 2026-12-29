@@ -23,9 +23,9 @@ describe('PhotoAdder', () => {
     });
     render(<PhotoAdder action={action} postId="p1" channelId="ch" room={7} />);
     expect(mounts).toHaveBeenLastCalledWith(7, 'ch');
-    const add = screen.getByRole('button', { name: 'Add photos' });
-    expect(add).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save photos' })).toBeNull();
     act(() => report({ ready: 1, busy: true }));
+    const add = screen.getByRole('button', { name: 'Save photos' });
     expect(add).toBeDisabled();
     act(() => report({ ready: 1, busy: false }));
     fireEvent.click(add);

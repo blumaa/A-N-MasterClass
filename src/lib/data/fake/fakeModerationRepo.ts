@@ -7,6 +7,7 @@ import { REPORT_REASON_MAX, REPORT_REASON_RANGE } from '../limits';
 import type { Repo } from '../repo';
 import type { Channel, Report, ReportTarget } from '../types';
 import type { Db } from './db';
+import { organizationAdmins } from './fakeSpaces';
 
 type ModerationRepo = Pick<
   Repo,
@@ -22,6 +23,7 @@ type ModerationRepo = Pick<
   | 'setPostApproval'
   | 'moderationLog'
   | 'logModeration'
+  | 'changeLog'
 >;
 
 /** Stored row: the reporter stays out of Report (SQL: no column grant). */
@@ -54,8 +56,10 @@ export function createFakeModerationRepo(db: Db, id: (prefix: string) => string)
         m.profileId === who &&
         (ALWAYS_REACH.includes(m.role) || db.communityStaff.some((s) => s.communityId === communityId && s.profileId === who)),
     );
+  const groupSpace = (channel: Channel) => db.accessGroups.find((g) => g.id === channel.accessGroupId)?.spaceId ?? null;
   const readsChannel = (channel: Channel, spaceId: string, who: string) => {
     if (reaches(channel.communityId, spaceId, who)) return true;
+    if (groupSpace(channel) === null && organizationAdmins(db, spaceId).includes(who)) return true;
     const defaultId = db.accessGroups.find((g) => g.communityId === channel.communityId && g.isDefault)?.id;
     const now = new Date();
     const inGroup = db.grants.some(
@@ -78,10 +82,15 @@ export function createFakeModerationRepo(db: Db, id: (prefix: string) => string)
         .filter((m) => m.spaceId === community.spaceId && can(m.role, 'community.moderate'))
         .filter((m) => reaches(community.id, community.spaceId, m.profileId))
         .map((m) => m.profileId);
+      // A group a space owns: that space's staff. Any other group of the hub: every admin of the organization.
+      const own = groupSpace(channel);
+      const shared = own === null
+        ? organizationAdmins(db, community.spaceId)
+        : db.members.filter((m) => m.spaceId === own && can(m.role, 'community.moderate')).map((m) => m.profileId);
       const picked = db.channelModerators
         .filter((m) => m.channelId === channelId && readsChannel(channel, community.spaceId, m.profileId))
         .map((m) => m.profileId);
-      return [...new Set([...staff, ...picked])];
+      return [...new Set([...staff, ...shared, ...picked])];
     },
     channelModerators: async (channelId) =>
       db.channelModerators.filter((m) => m.channelId === channelId).map((m) => m.profileId),
@@ -136,6 +145,11 @@ export function createFakeModerationRepo(db: Db, id: (prefix: string) => string)
       db.moderationLog
         .filter((r) => r.communityId === communityId)
         .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    changeLog: async ({ id: spaceId, organizationId }, limit) =>
+      db.changeLog
+        .filter((r) => r.organizationId === organizationId && (r.spaceId === spaceId || (r.spaceId === null && spaceId === organizationId)))
+        .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit),
     async logModeration(entry) {
       const channel = channelOf(entry.targetType, entry.targetId);
       db.moderationLog.push({ ...entry, id: id('modlog'), communityId: channel.communityId, channelId: channel.id });

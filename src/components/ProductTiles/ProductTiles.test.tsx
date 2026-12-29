@@ -6,7 +6,7 @@ import { ProductTiles } from './ProductTiles';
 
 const circle: Product = {
   id: 'c', spaceId: 's', kind: 'community', slug: 'circle', title: 'Circle', subtitle: null,
-  status: 'published', position: 0, themeOverride: null, certificates: false, coverPath: null,
+  status: 'published', position: 0, themeOverride: null, certificates: false, coverPath: null, onFrontPage: true,
 };
 
 describe('ProductTiles', () => {

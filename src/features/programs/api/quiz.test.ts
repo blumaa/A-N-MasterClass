@@ -13,7 +13,7 @@ const as = async (profileId: string | null): Promise<Viewer> => (await resolveVi
 
 beforeEach(async () => {
   repo = createFakeRepo(seedDb(NOW));
-  quiz = (await repo.createPart({ stepId: 'step-intro', kind: 'quiz' })).id;
+  quiz = (await repo.addQuiz('step-intro')).id;
   await repo.updatePart(quiz, { passPercent: 100 });
   await repo.saveQuizQuestion({
     partId: quiz,
@@ -54,7 +54,7 @@ describe('submitQuiz', () => {
 
   it('refuses visitors, closed steps and parts that are not quizzes of the step', async () => {
     expect(await submitQuiz(repo, await as(null), 'shibari-101', 'step-intro', quiz, [], NOW)).toEqual({ ok: false, error: 'signed_out' });
-    const locked = await repo.createPart({ stepId: 'step-single-column', kind: 'quiz' });
+    const locked = await repo.addQuiz('step-single-column');
     expect(await submitQuiz(repo, await as(SEED_IDS.student), 'shibari-101', 'step-single-column', locked.id, [], NOW)).toEqual({
       ok: false,
       error: 'not_open',
@@ -70,7 +70,7 @@ describe('submitQuiz', () => {
   });
 
   it('refuses an empty quiz with the data message', async () => {
-    const empty = await repo.createPart({ stepId: 'step-intro', kind: 'quiz' });
+    const empty = await repo.addQuiz('step-intro');
     expect(await submitQuiz(repo, await as(SEED_IDS.student), 'shibari-101', 'step-intro', empty.id, [], NOW)).toEqual({
       ok: false,
       error: 'invalid',

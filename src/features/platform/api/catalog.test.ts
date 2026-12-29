@@ -10,6 +10,7 @@ const memberPath = (kind: string, slug: string) => `/${kind}/${slug}`;
 
 let repo: FakeRepo;
 let spaceId: string;
+let organizationId: string;
 
 const product = (id: string, kind: ProductKind, extra: Partial<Product> = {}): Product => ({
   id,
@@ -22,7 +23,7 @@ const product = (id: string, kind: ProductKind, extra: Partial<Product> = {}): P
   position: 0,
   themeOverride: null,
   certificates: false,
-  coverPath: null,
+  coverPath: null, onFrontPage: true,
   ...extra,
 });
 
@@ -62,11 +63,12 @@ const grant = (productId: string, profileId: string) =>
     accessGroupId: null,
   });
 
-const catalog = (profileId: string | null = null) => discoverCatalog(repo, { platformOrigin: ORIGIN, profileId, now: NOW, memberPath, imageSrc: (p) => `img/${p}` });
+const catalog = (profileId: string | null = null) => discoverCatalog(repo, { organizationId, platformOrigin: ORIGIN, profileId, now: NOW, memberPath, imageSrc: (p) => `img/${p}` });
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  const space = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: false });
+  organizationId = await repo.createOrganization({ slug: 'folk', name: 'Folk' });
+  const space = await repo.createSpace({ organizationId, slug: 'fiddle', name: 'Fiddle', isTest: false });
   spaceId = space.id;
   await repo.updateSpace(spaceId, { status: 'live' });
   await repo.addSpaceDomain({ host: 'fiddle.vercel.app', spaceId, isPrimary: true });
@@ -74,9 +76,9 @@ beforeEach(async () => {
 
 describe('discover catalog', () => {
   it('lists live spaces with an address only', async () => {
-    const draft = await repo.createSpace({ slug: 'draft', name: 'Draft', isTest: false });
+    const draft = await repo.createSpace({ organizationId, slug: 'draft', name: 'Draft', isTest: false });
     await repo.addSpaceDomain({ host: 'draft.vercel.app', spaceId: draft.id, isPrimary: true });
-    const noAddress = await repo.createSpace({ slug: 'banjo', name: 'Banjo', isTest: false });
+    const noAddress = await repo.createSpace({ organizationId, slug: 'banjo', name: 'Banjo', isTest: false });
     await repo.updateSpace(noAddress.id, { status: 'live' });
 
     expect((await catalog()).map((s) => [s.slug, s.name, s.address, s.siteHref, s.logoSrc])).toEqual([
@@ -84,8 +86,16 @@ describe('discover catalog', () => {
     ]);
   });
 
+  it('never lists a space of another organization', async () => {
+    const other = await repo.createOrganization({ slug: 'yoga', name: 'Yoga' });
+    const space = await repo.createSpace({ organizationId: other, slug: 'flow', name: 'Flow', isTest: false });
+    await repo.updateSpace(space.id, { status: 'live' });
+    await repo.addSpaceDomain({ host: 'flow.vercel.app', spaceId: space.id, isPrimary: true });
+    expect((await catalog()).map((s) => s.slug)).toEqual(['fiddle']);
+  });
+
   it('each product buys through its cheapest published offer on the space checkout', async () => {
-    repo.db.products.push(product('jam', 'program', { subtitle: 'Tunes', coverPath: 'jam.png' }));
+    repo.db.products.push(product('jam', 'program', { subtitle: 'Tunes', coverPath: 'jam.png', onFrontPage: true }));
     offer('jam-full', 9900, ['jam']);
     offer('jam-basic', 4900, ['jam']);
     offer('jam-draft', 100, ['jam'], { status: 'draft' });
@@ -107,15 +117,14 @@ describe('discover catalog', () => {
     ]);
   });
 
-  it('tabs in order Programs, Coaching; empty tabs, community (free, G29) and other kinds left out', async () => {
+  it('tabs in order Programs, Coaching; empty tabs, community left out (free, G29)', async () => {
     repo.db.products.push(
       product('chat', 'community'),
       product('lessons', 'coaching'),
-      product('tabs', 'download'),
       product('nooffer', 'program'),
       product('hidden', 'program', { status: 'draft' }),
     );
-    offer('all', 1000, ['chat', 'lessons', 'tabs', 'hidden']);
+    offer('all', 1000, ['chat', 'lessons', 'hidden']);
 
     expect((await catalog())[0]?.tabs.map((t) => [t.kind, t.items.map((i) => i.id)])).toEqual([
       ['coaching', ['lessons']],
@@ -145,11 +154,23 @@ describe('discover catalog', () => {
 
   it('Clubs tab (G32): published clubs, free without an offer', async () => {
     repo.db.products.push(product('book', 'club'), product('soon', 'club', { status: 'draft' }));
-    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW });
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW, emailReminders: true, emailMessages: true, byGrant: false });
 
     const [tab] = (await catalog('p1'))[0]?.tabs ?? [];
     expect(tab?.kind).toBe('club');
     expect(tab?.items.map((i) => [i.id, i.price, i.owned, i.buyHref])).toEqual([['book', 'Free', true, '/open/fiddle?next=%2Fclub%2Fbook']]);
+  });
+
+  it('a club in a published offer has its price; who left while still paying joins again (G44)', async () => {
+    repo.db.products.push(product('book', 'club'));
+    offer('book', 1000, ['book']);
+    const club = async (who: string | null) => (await catalog(who))[0]?.tabs[0]?.items.map((i) => [i.price, i.owned, i.buyHref]);
+
+    expect(await club('p1')).toEqual([['€10.00', false, '/open/fiddle?next=%2Fcheckout%2Fbook']]);
+    grant('book', 'p1');
+    expect(await club('p1')).toEqual([['Free', false, '/open/fiddle?next=%2Fclub%2Fbook']]);
+    repo.db.clubMembers.push({ clubId: 'book', profileId: 'p1', joinedAt: NOW, emailReminders: true, emailMessages: true, byGrant: true });
+    expect((await club('p1'))?.[0]?.[1]).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ProgramList } from './ProgramList';
 
-vi.mock('../actions', () => ({ editCurriculumAction: vi.fn() }));
+vi.mock('../actions', () => ({ editContentAction: vi.fn() }));
 
 it('puts the create form under a "New program" heading, like New offer', () => {
   render(<ProgramList programs={[]} />);

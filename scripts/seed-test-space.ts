@@ -5,6 +5,7 @@
 //   node --env-file=.env.local scripts/seed-test-space.ts <owner-email>
 //
 // Plain Node (type stripping), so only relative imports without the @/ alias.
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { newClaimToken } from '../src/lib/auth/claimToken.ts';
 
@@ -13,7 +14,7 @@ const OWNER_NAME = 'Teacher';
 const DEV_PORT = 3000;
 
 type Step = { title: string; text: string };
-type Module = { title: string; description: string; steps: Step[] };
+type Lesson = { title: string; description: string; steps: Step[] };
 
 const PROGRAM = {
   slug: 'old-time-fiddle',
@@ -21,7 +22,7 @@ const PROGRAM = {
   subtitle: 'From holding the bow to playing Soldier’s Joy at a jam.',
 };
 
-const MODULES: Module[] = [
+const LESSONS: Lesson[] = [
   {
     title: 'Getting started',
     description: 'Set up the fiddle and get a clean sound before any tunes.',
@@ -68,6 +69,13 @@ async function one<T>(query: PromiseLike<{ data: T; error: { message: string } |
   return data as NonNullable<T>;
 }
 
+// One-paragraph Doc (src/lib/doc/doc.ts uses the @/ alias, so not importable here).
+const paragraph = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+
+async function insert(db: Db, table: string, row: Record<string, unknown>): Promise<string> {
+  return (await one(db.from(table).insert(row).select('id').single())).id as string;
+}
+
 async function ownerProfileId(db: Db, email: string): Promise<string> {
   const existing = await db.from('profiles').select('id').eq('email', email).maybeSingle();
   if (existing.error) throw new Error(existing.error.message);
@@ -87,19 +95,15 @@ async function seedProgram(db: Db, spaceId: string, communityId: string): Promis
   );
   await one(db.from('programs').update({ community_product_id: communityId }).eq('product_id', program.id).select('product_id').single());
 
-  for (const [m, mod] of MODULES.entries()) {
-    const moduleRow = await one(
-      db
-        .from('modules')
-        .insert({ program_id: program.id, title: mod.title, description: mod.description, position: m, status: 'published' })
-        .select('id')
-        .single(),
-    );
-    for (const [s, step] of mod.steps.entries()) {
-      const stepRow = await one(
-        db.from('steps').insert({ module_id: moduleRow.id, title: step.title, position: s, status: 'published' }).select('id').single(),
-      );
-      await one(db.from('parts').insert({ step_id: stepRow.id, kind: 'text', position: 0, body: step.text }).select('id').single());
+  for (const [l, lesson] of LESSONS.entries()) {
+    const { title, description } = lesson;
+    const lessonId = await insert(db, 'lessons', { space_id: spaceId, title, description, status: 'published' });
+    await insert(db, 'program_lessons', { program_id: program.id, lesson_id: lessonId, position: l });
+    for (const [s, step] of lesson.steps.entries()) {
+      const stepId = await insert(db, 'steps', { space_id: spaceId, title: step.title, status: 'published' });
+      await insert(db, 'lesson_steps', { lesson_id: lessonId, step_id: stepId, position: s });
+      const resourceId = await insert(db, 'resources', { space_id: spaceId, kind: 'text', title: step.title, body: paragraph(step.text) });
+      await insert(db, 'parts', { step_id: stepId, resource_id: resourceId, position: 0 });
     }
   }
 }
@@ -127,11 +131,13 @@ async function main(): Promise<void> {
   if (taken.error) throw new Error(taken.error.message);
   if (taken.data) throw new Error(`space "${SPACE.slug}" already exists; delete it first to reseed`);
 
-  const space = await one(db.from('spaces').insert({ ...SPACE, is_test: true }).select('id').single());
+  // Its own organization (G45).
+  const id = randomUUID();
+  const space = await one(db.from('spaces').insert({ ...SPACE, id, organization_id: id, is_test: true }).select('id').single());
   const profileId = await ownerProfileId(db, email);
   await one(db.from('space_members').insert({ space_id: space.id, profile_id: profileId, role: 'owner' }).select('role').single());
   // Keeps the name of someone who already has one.
-  const person = await db.from('person_profiles').upsert({ profile_id: profileId, display_name: OWNER_NAME }, { ignoreDuplicates: true });
+  const person = await db.from('person_profiles').upsert({ organization_id: id, profile_id: profileId, display_name: OWNER_NAME }, { ignoreDuplicates: true });
   if (person.error) throw new Error(person.error.message);
   await one(db.from('space_profiles').insert({ space_id: space.id, profile_id: profileId }).select('profile_id').single());
 

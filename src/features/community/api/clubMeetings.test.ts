@@ -3,7 +3,7 @@ import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import type { NewMeetup } from '@/lib/data/repo';
-import { clubChannelPath, clubDates, clubScope, clubsMeetings } from './clubMeetings';
+import { clubChannelPath, clubDates, clubMeetingDates, clubScope, clubsMeetings } from './clubMeetings';
 import { meetupCommand, meetupItem, meetupsBetween, meetupSeries, nearMeetups } from './meetups';
 
 // Real clock: leaving a club compares with now.
@@ -124,5 +124,28 @@ describe('clubsMeetings', () => {
     expect(both.clubOf.get(upcoming[0]!.accessGroupId)).toBe(book);
     expect(await found([film])).toBeNull();
     expect(await found([])).toBeNull();
+  });
+});
+
+describe('clubMeetingDates', () => {
+  const dates = () => clubMeetingDates(repo, NOW, at(26 * HOUR));
+
+  it('dates of all clubs in the window, soonest first; other groups left out', async () => {
+    const chapter = await meeting(book);
+    const reel = await meeting(film, { title: 'Reel', startsAt: at(HOUR), endsAt: at(2 * HOUR) });
+    await meeting(book, { startsAt: at(3 * DAY), endsAt: at(3 * DAY + HOUR) });
+    await meeting(book, { accessGroupId: SEED_IDS.hubMembers });
+    expect(await dates()).toEqual([
+      { clubId: film, meetupId: reel.id, occurrence: 0, key: reel.id, title: 'Reel', startsAt: at(HOUR), timeZone: 'UTC' },
+      { clubId: book, meetupId: chapter.id, occurrence: 0, key: chapter.id, title: 'Chapter 1', startsAt: at(DAY), timeZone: 'UTC' },
+    ]);
+  });
+
+  it('a date moved in counts, a cancelled one does not', async () => {
+    const { id } = await meeting(book, { startsAt: at(-6 * DAY), endsAt: at(-6 * DAY + HOUR), repeat: { freq: 'weekly', every: 1, days: [], count: null, until: null } });
+    const same = { title: null, description: null, startsAt: null, endsAt: null, replayVimeoId: null, cancelled: false };
+    await repo.setMeetupOccurrence({ ...same, meetupId: id, occurrence: 1, cancelled: true });
+    await repo.setMeetupOccurrence({ ...same, meetupId: id, occurrence: 3, startsAt: at(2 * HOUR), endsAt: at(3 * HOUR) });
+    expect((await dates()).map((d) => d.occurrence)).toEqual([3]);
   });
 });

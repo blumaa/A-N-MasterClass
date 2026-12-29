@@ -2,7 +2,6 @@
 // signs a person in on a space with a one-time token for that space, living 60 seconds, carried in
 // the redirect. Only its hash is stored. The token signs in only its owner: no one gains access.
 import { issueClaimLink } from '@/lib/auth/claimLinks';
-import { ensureHubName } from '@/lib/data/names';
 import type { Repo } from '@/lib/data/repo';
 import { handoffPath, studioHref } from '@/lib/routes';
 import { spaceLinkBySlug } from './addresses';
@@ -20,8 +19,22 @@ export async function spaceHandoffUrl(
 ): Promise<string | null> {
   const link = await spaceLinkBySlug(repo, platformOrigin, slug);
   if (!link?.address) return null;
-  const token = await issueClaimLink(repo, { spaceId: link.space.id, profileId }, now, HANDOFF_TTL_MS);
+  const token = await issueClaimLink(repo, { spaceId: link.space.id, profileId }, now, { ttlMs: HANDOFF_TTL_MS });
   return link.address + handoffPath(token, next);
+}
+
+/** Same for a member of an organization: only to its own spaces, never to those of another one (G45). */
+export async function memberHandoffUrl(
+  repo: Repo,
+  platformOrigin: string,
+  organizationId: string,
+  slug: string,
+  profileId: string,
+  now: Date,
+  next: string,
+): Promise<string | null> {
+  const space = await repo.spaceBySlug(slug);
+  return space?.organizationId === organizationId ? spaceHandoffUrl(repo, platformOrigin, slug, profileId, now, next) : null;
 }
 
 /** Studio on the space's address, signed in as profileId; null when the space has no address. */
@@ -29,19 +42,17 @@ export const studioHandoffUrl = (repo: Repo, platformOrigin: string, slug: strin
   spaceHandoffUrl(repo, platformOrigin, slug, profileId, now, studioHref);
 
 /**
- * Community hand-off (G31): the other way round, a space to Discover Kinbaku. `next` on the platform
- * host, signed in as the person; first visit makes their hub profile with the name they use on the
- * space. Null when there is no hub.
+ * Community hand-off (G31): the other way round, a space to its organization. `next` on the
+ * organization's address, signed in as the person.
  */
 export async function hubHandoffUrl(
   repo: Repo,
-  platformOrigin: string,
-  person: { id: string; displayName: string },
+  hubOrigin: string,
+  organizationId: string,
+  profileId: string,
   now: Date,
   next: string,
-): Promise<string | null> {
-  const hub = await ensureHubName(repo, person);
-  if (!hub) return null;
-  const token = await issueClaimLink(repo, { spaceId: hub.id, profileId: person.id }, now, HANDOFF_TTL_MS);
-  return platformOrigin + handoffPath(token, next);
+): Promise<string> {
+  const token = await issueClaimLink(repo, { spaceId: organizationId, profileId }, now, { ttlMs: HANDOFF_TTL_MS });
+  return hubOrigin + handoffPath(token, next);
 }

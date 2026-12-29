@@ -1,6 +1,7 @@
 -- Site: drafts stay with editors, visitors read published_pages, shape + uniqueness guards.
 begin;
 select plan(14);
+select tests.one_organization();
 
 do $$
 declare

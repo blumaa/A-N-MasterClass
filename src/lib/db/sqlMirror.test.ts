@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_REACH, MATRIX, ROLES } from '@/lib/auth/capabilities';
+import { ALWAYS_REACH, MATRIX, ROLES, STAFF_ROLES } from '@/lib/auth/capabilities';
 import { CURRENCIES, MAX_PRICE_CENTS } from '@/lib/commerce/money';
 import { INSTALLMENT_LIMITS, TRIAL_DAYS_MAX } from '@/lib/commerce/recurring';
 import {
@@ -11,8 +11,7 @@ import {
   CHANNEL_PRIVACIES,
   COMMENT_TARGETS,
   DEFAULT_POINT_VALUES,
-  EPISODE_MAX_BYTES,
-  EPISODE_TYPES,
+  AUDIO_MAX_BYTES,
   LEADERBOARD_VISIBILITIES,
   NOTIFICATION_TYPES,
   BILLING_INTERVALS,
@@ -25,7 +24,6 @@ import {
   ORDER_STATUSES,
   PAGE_KINDS,
   PAYMENT_ENVS,
-  PODCAST_ORDERS,
   POST_STATUSES,
   POINT_REASONS,
   POINT_VALUE_MAX,
@@ -33,14 +31,18 @@ import {
   REPEAT_EVERY_MAX,
   REPEAT_FREQS,
   REPORT_STATUSES,
-  PART_ALT_MAX,
 } from '@/lib/data/types';
+import { CLOSING_DAYS } from '@/lib/data/limits';
+import { MAILBOX_NEEDS_PASSWORD, MEMBERS_HAVE_ACCESS, ORGANIZATION_CLOSED, SUBSCRIPTIONS_RUNNING, NOT_AN_ORGANIZATION, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN } from '@/lib/data/errors';
+import { MAIL_PORTS } from '@/lib/data/types';
+import { ALT_TEXT_MAX, RESOURCE_KINDS, RESOURCE_TAGS_MAX, RESOURCE_TITLE_MAX, RESOURCE_URL_MAX } from '@/lib/data/contentTypes';
 import { FONT_IDS } from '@/lib/fonts/catalog';
 import { SECTION_KINDS } from '@/lib/site/sections';
 import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, POST_PHOTOS_MAX } from '@/lib/storage/communityFiles';
 import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/tenancy/slug';
 import { EMOJI_MAX_LENGTH } from '@/lib/text/emoji';
 import { BRAND_INPUTS } from '@/tokens/brandInputs';
+import { LOOK_IDS } from '@/tokens/looks';
 import { VIMEO_REF } from '@/lib/video/vimeo';
 
 const MIGRATIONS = join(process.cwd(), 'supabase/migrations');
@@ -69,17 +71,18 @@ describe('SQL mirrors', () => {
     expect(list?.toSorted()).toEqual([...RESERVED_SLUGS].toSorted());
   });
 
-  it('role_capabilities seed equals MATRIX', () => {
-    const seed = sql.match(/insert into public\.role_capabilities \(role, capability\) values([\s\S]+?);/)?.[1] ?? '';
-    const rows = [...seed.matchAll(/\('(\w+)', '([\w.]+)'\)/g)].map(([, role, cap]) => `${role}:${cap}`);
+  it('role_capabilities seeds equal MATRIX', () => {
+    const seed = [...sql.matchAll(/insert into public\.role_capabilities \(role, capability\) values([\s\S]+?);/g)].map((m) => m[1]).join();
+    const rows = [...seed.matchAll(/\('(\w+)', '([\w.]+)'\)/g)]
+      .filter(([, role]) => role !== 'admin') // dropped by 20261227010000_shared_powers.sql
+      .map(([, role, cap]) => `${role}:${cap}`);
     const expected = ROLES.flatMap((role) => MATRIX[role].map((cap) => `${role}:${cap}`));
     expect(rows.toSorted()).toEqual(expected.toSorted());
   });
 
-  it('role check lists equal ROLES', () => {
-    const lists = [...sql.matchAll(/role in \(([^)]+)\)/g)].map((m) => m[1].replace(/['\s]/g, '').split(','));
-    expect(lists.length).toBeGreaterThan(0);
-    for (const list of lists) expect(list).toEqual([...ROLES]);
+  it('role check lists equal ROLES and STAFF_ROLES', () => {
+    expect(list(/role_capabilities_role_check check \(role in \(([^)]+)\)\)/)).toEqual([...ROLES]);
+    expect(list(/space_members_role_check check \(role in \(([^)]+)\)\)/)).toEqual([...STAFF_ROLES]);
   });
 });
 
@@ -89,12 +92,13 @@ describe('SQL mirrors: branding', () => {
     expect(list?.split(',').map((s) => s.trim().replace(/'/g, ''))).toEqual([...BRAND_INPUTS]);
   });
 
+  it('look check equals LOOK_IDS', () => {
+    expect(list(/space_branding_look check \(look in \(([^)]+)\)\)/)).toEqual([...LOOK_IDS]);
+  });
+
   it('font checks equal FONT_IDS', () => {
-    const lists = [...sql.matchAll(/font_(?:heading|body) text check \(font_\w+ in \(([^)]+)\)\)/g)].map((m) =>
-      m[1].split(',').map((s) => s.trim().replace(/'/g, '')),
-    );
-    expect(lists).toHaveLength(2);
-    for (const list of lists) expect(list).toEqual([...FONT_IDS]);
+    expect(list(/space_branding_font_heading_check check \(font_heading in \(([^)]+)\)\)/)).toEqual([...FONT_IDS]);
+    expect(list(/space_branding_font_body_check check \(font_body in \(([^)]+)\)\)/)).toEqual([...FONT_IDS]);
   });
 });
 
@@ -212,7 +216,8 @@ describe('SQL mirrors: community', () => {
   });
 
   it('reaches_community role list equals ALWAYS_REACH', () => {
-    expect(list(/m\.role = any \(array\[([^\]]+)\]\)/)).toEqual([...ALWAYS_REACH]);
+    const body = sql.split('function public.reaches_community_of(').at(-1)!.split('$$;')[0]!;
+    expect([...body.matchAll(/m\.role = '(\w+)'/g)].map((m) => m[1])).toEqual([...ALWAYS_REACH]);
   });
 
   it('points ledger reason check and point_values keys equal POINT_REASONS', () => {
@@ -241,18 +246,9 @@ describe('SQL mirrors: community', () => {
   });
 });
 
-describe('SQL mirrors: podcasts', () => {
-  it('podcast_settings order check equals PODCAST_ORDERS', () => {
-    expect(list(/podcast_settings_order check \(episode_order in \(([^)]+)\)\)/)).toEqual([...PODCAST_ORDERS]);
-  });
-
-  it('episodes type check equals EPISODE_TYPES', () => {
-    expect(list(/episodes_type check \(type in \(([^)]+)\)\)/)).toEqual([...EPISODE_TYPES]);
-  });
-
-  it('episode size limit and bucket limit equal EPISODE_MAX_BYTES', () => {
-    expect(sql).toContain(`check (audio_bytes between 1 and ${EPISODE_MAX_BYTES})`);
-    expect(sql).toContain(`('resources', 'resources', false, ${EPISODE_MAX_BYTES})`);
+describe('SQL mirrors: content library files', () => {
+  it('bucket limit equals AUDIO_MAX_BYTES', () => {
+    expect(sql).toContain(`('resources', 'resources', false, ${AUDIO_MAX_BYTES})`);
   });
 
   it('community bucket limit and types equal COMMUNITY_MAX_BYTES and ATTACHMENT_TYPES', () => {
@@ -279,12 +275,43 @@ describe('SQL mirrors: meetups', () => {
 
 describe('SQL mirrors: Vimeo refs and lesson images', () => {
   const pattern = VIMEO_REF.source.replaceAll('\\/', '/');
-  it.each(['parts_vimeo_ref', 'meetups_replay', 'meetup_occurrences_replay'])('%s check equals VIMEO_REF', (name) => {
+  it.each(['resources_vimeo_ref', 'meetups_replay', 'meetup_occurrences_replay'])('%s check equals VIMEO_REF', (name) => {
     const checks = [...sql.matchAll(new RegExp(`${name} check \\(\\w+ ~ '([^']+)'\\)`, 'g'))];
     expect(checks.at(-1)?.[1]).toBe(pattern);
   });
 
-  it('parts alt_text length equals PART_ALT_MAX', () => {
-    expect(sql).toContain(`char_length(alt_text) <= ${PART_ALT_MAX}`);
+  it('resources limits equal contentTypes', () => {
+    expect(sql).toContain(`resources_alt_text check (char_length(alt_text) <= ${ALT_TEXT_MAX})`);
+    expect(sql).toContain(`char_length(title) <= ${RESOURCE_TITLE_MAX}`);
+    expect(sql).toContain(`char_length(url) <= ${RESOURCE_URL_MAX}`);
+    expect(sql).toContain(`cardinality(tags) <= ${RESOURCE_TAGS_MAX}`);
+  });
+
+  it('resources_kind check equals RESOURCE_KINDS', () => {
+    expect(list(/resources_kind check \(kind in \(([^)]+)\)\)/)?.toSorted()).toEqual([...RESOURCE_KINDS].toSorted());
+  });
+});
+
+describe('SQL mirrors: closing an organization', () => {
+  it('raises the texts the app explains', () => {
+    for (const text of [ORGANIZATION_CLOSED, MEMBERS_HAVE_ACCESS, SUBSCRIPTIONS_RUNNING]) {
+      expect(sql).toContain(`raise exception '${text}' using errcode = '23514'`);
+    }
+  });
+
+  it('access lasts CLOSING_DAYS', () => {
+    expect(sql).toContain(`access_until timestamptz not null default now() + interval '${CLOSING_DAYS} days'`);
+  });
+});
+
+describe('SQL mirrors: mailbox and opening a space', () => {
+  it('raises the texts the app explains', () => {
+    for (const text of [MAILBOX_NEEDS_PASSWORD, NOT_AN_ORGANIZATION, SPACE_NEEDS_ADDRESS, SPACE_NEEDS_MAILBOX, SPACE_NOT_DRAFT_AGAIN]) {
+      expect(sql).toContain(`raise exception '${text}' using errcode = '23514'`);
+    }
+  });
+
+  it('mail ports equal MAIL_PORTS', () => {
+    expect(sql.match(/check \(port in \(([^)]+)\)\)/)?.[1].split(', ').map(Number)).toEqual([...MAIL_PORTS]);
   });
 });

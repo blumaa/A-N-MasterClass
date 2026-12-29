@@ -1,0 +1,76 @@
+/* An area painted by the space's look (src/tokens/looks.ts). Everything inside takes the area's own
+   text and button colours, so MDS parts stay readable on it. */
+.surface {
+  background: var(--surface-bg);
+  color: var(--surface-fg);
+
+  --mds-text-primary: var(--surface-fg);
+  --mds-text-secondary: var(--surface-fg);
+  --mds-text-muted: var(--surface-fg);
+  --mds-button-secondary-fg: var(--surface-fg);
+  --mds-button-border: color-mix(in oklab, var(--surface-fg) 55%, transparent);
+  --mds-border-subtle: color-mix(in oklab, var(--surface-fg) 25%, transparent);
+  --mds-surface-sunken: color-mix(in oklab, var(--surface-fg) 14%, transparent);
+  /* Badges put the area's text on these. */
+  --mds-accent-soft: var(--mds-surface-sunken);
+  --mds-status-danger-soft: var(--mds-surface-sunken);
+  --mds-status-warning-soft: var(--mds-surface-sunken);
+  --mds-status-success-soft: var(--mds-surface-sunken);
+  --mds-focus-ring-color: var(--surface-fg);
+}
+
+.head {
+  --surface-bg: var(--look-head-bg);
+  --surface-fg: var(--look-head-fg);
+  --mds-action-bg: var(--look-head-action-bg);
+  --mds-action-fg: var(--look-head-action-fg);
+  --mds-action-bg-hover: var(--look-head-action-hover);
+}
+
+.foot {
+  --surface-bg: var(--look-foot-bg);
+  --surface-fg: var(--look-foot-fg);
+  --mds-action-bg: var(--look-foot-action-bg);
+  --mds-action-fg: var(--look-foot-action-fg);
+  --mds-action-bg-hover: var(--look-foot-action-hover);
+}
+
+.bar {
+  --surface-bg: var(--look-bar-bg);
+  --surface-fg: var(--look-bar-fg);
+  --mds-action-bg: var(--look-bar-action-bg);
+  --mds-action-fg: var(--look-bar-action-fg);
+  --mds-action-bg-hover: var(--look-bar-action-hover);
+}
+
+.hero {
+  --surface-bg: var(--look-hero-bg);
+  --surface-fg: var(--look-hero-fg);
+  --mds-action-bg: var(--look-hero-action-bg);
+  --mds-action-fg: var(--look-hero-action-fg);
+  --mds-action-bg-hover: var(--look-hero-action-hover);
+}
+
+.strong {
+  --surface-bg: var(--look-strong-bg);
+  --surface-fg: var(--look-strong-fg);
+  --mds-action-bg: var(--look-strong-action-bg);
+  --mds-action-fg: var(--look-strong-action-fg);
+  --mds-action-bg-hover: var(--look-strong-action-hover);
+}
+
+.feature {
+  --surface-bg: var(--look-feature-bg);
+  --surface-fg: var(--look-feature-fg);
+  --mds-action-bg: var(--look-feature-action-bg);
+  --mds-action-fg: var(--look-feature-action-fg);
+  --mds-action-bg-hover: var(--look-feature-action-hover);
+}
+
+.end {
+  --surface-bg: var(--look-end-bg);
+  --surface-fg: var(--look-end-fg);
+  --mds-action-bg: var(--look-end-action-bg);
+  --mds-action-fg: var(--look-end-action-fg);
+  --mds-action-bg-hover: var(--look-end-action-hover);
+}

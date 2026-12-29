@@ -8,6 +8,7 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'storybook/**', // own config: playwright.storybook.config.ts
   timeout: 60_000,
   expect: { timeout: 15_000 },
   workers: 1,

@@ -17,7 +17,7 @@ describe('stepView', () => {
   it('returns parts, prev and next for an open step', async () => {
     const v = (await stepView(repo, await as(SEED_IDS.student), 'shibari-101', 'step-intro', NOW))!;
     expect(v.access.kind).toBe('open');
-    expect(v.parts.map((p) => p.kind)).toEqual(['video', 'text']);
+    expect(v.parts.map((p) => p.resource?.kind)).toEqual(['video', 'text']);
     expect(v.prevStepId).toBeNull();
     expect(v.nextStepId).toBe('step-safety');
   });
@@ -49,14 +49,14 @@ describe('completeStep', () => {
   it('ticks an open step and returns the next one', async () => {
     const r = await completeStep(repo, await as(SEED_IDS.student), 'shibari-101', 'step-intro', true, NOW);
     expect(r).toEqual({ ok: true, nextStepId: 'step-safety' });
-    expect(await repo.completedStepIds(SEED_IDS.student, ['step-intro'])).toEqual(new Set(['step-intro']));
+    expect(await repo.completedStepIds(SEED_IDS.student, SEED_IDS.program)).toEqual(new Set(['step-intro']));
   });
 
   it('un-ticks', async () => {
     const viewer = await as(SEED_IDS.student);
     await completeStep(repo, viewer, 'shibari-101', 'step-intro', true, NOW);
     await completeStep(repo, viewer, 'shibari-101', 'step-intro', false, NOW);
-    expect(await repo.completedStepIds(SEED_IDS.student, ['step-intro'])).toEqual(new Set());
+    expect(await repo.completedStepIds(SEED_IDS.student, SEED_IDS.program)).toEqual(new Set());
   });
 
   it('refuses a locked step', async () => {
@@ -92,22 +92,22 @@ describe('partFile', () => {
 
   it('refuses a visitor without a grant, and a locked step', async () => {
     expect(await get(null)).toBeNull();
-    const locked = await repo.createPart({ stepId: 'step-single-column', kind: 'download' });
-    await repo.updatePart(locked.id, { filePath: 'a/b/c.pdf' });
+    const pdf = await repo.createResource({ spaceId: SEED_IDS.alexander, kind: 'document', title: 'C', filePath: 'a/b/c.pdf' });
+    const locked = await repo.addResource('step-single-column', pdf.id);
     expect(await get(SEED_IDS.student, 'step-single-column', locked.id)).toBeNull();
   });
 
-  it('gives an image part without a save-as name (shown inline)', async () => {
-    const image = await repo.createPart({ stepId: 'step-safety', kind: 'image' });
-    await repo.updatePart(image.id, { filePath: 'shibari-101/tie.jpg' });
+  it('gives a picture without a save-as name (shown inline)', async () => {
+    const picture = await repo.createResource({ spaceId: SEED_IDS.alexander, kind: 'picture', title: 'Tie', filePath: 'shibari-101/tie.jpg' });
+    const image = await repo.addResource('step-safety', picture.id);
     expect(await get(SEED_IDS.student, 'step-safety', image.id)).toEqual({ path: 'shibari-101/tie.jpg' });
     expect(await get(null, 'step-safety', image.id)).toBeNull();
   });
 
-  it('refuses a part of another step, a part without a file and an empty download part', async () => {
+  it('refuses a part of another step, a part without a file and an empty document', async () => {
     expect(await get(SEED_IDS.student, 'step-intro', 'part-safety-pdf')).toBeNull();
     expect(await get(SEED_IDS.student, 'step-safety', 'part-safety-text')).toBeNull();
-    await repo.updatePart('part-safety-pdf', { filePath: null });
+    await repo.updateResource('res-safety-pdf', { filePath: null });
     expect(await get(SEED_IDS.student)).toBeNull();
   });
 });

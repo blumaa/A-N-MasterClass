@@ -220,6 +220,14 @@ describe('publish / versions', () => {
     expect((await publicPage(repo, SEED_IDS.alexander, 'about'))!.sections.map((x) => x.fields.body)).toEqual(['shown']);
   });
 
+  it('address "home": only the home page, the member Home hides any other page there', async () => {
+    const id = await create('Home', 'home');
+    await withText(id);
+    expect(await run({ op: 'publish', pageId: id })).toMatchObject({ error: 'invalid' });
+    await settings(id, { isHome: true });
+    expect((await repo.page(id))?.isHome).toBe(true);
+  });
+
   it('refuses to publish the home page while legal pages are missing (G25)', async () => {
     const id = await create('Home', 'home');
     await settings(id, { isHome: true });
@@ -265,14 +273,14 @@ describe('public reads', () => {
     expect(site.legalGaps).toEqual(['imprint', 'privacy', 'terms']);
   });
 
-  it('resolves published curriculum for curriculum sections, published modules + steps only', async () => {
+  it('resolves published curriculum for curriculum sections, published lessons + steps only', async () => {
     const sections: SiteSection[] = [
       { id: 's', kind: 'curriculum', hidden: false, fields: { heading: '', programSlug: 'shibari-101' }, items: [] },
     ];
     const refs = await sectionRefs(repo, { id: SEED_IDS.alexander, locale: 'en' }, sections, imageUrl);
     const program = refs.curricula['shibari-101']!;
     expect(program.title).toBeTruthy();
-    expect(program.modules.length).toBeGreaterThan(0);
+    expect(program.lessons.length).toBeGreaterThan(0);
     expect(await sectionRefs(repo, { id: SEED_IDS.natasha, locale: 'en' }, sections, imageUrl)).toEqual({ curricula: {}, offers: {}, images: {} });
   });
 

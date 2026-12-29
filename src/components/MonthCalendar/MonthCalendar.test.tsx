@@ -23,4 +23,15 @@ describe('MonthCalendar', () => {
     expect(screen.getByRole('link', { name: 'Next month' })).toHaveAttribute('href', expect.stringContaining('month=2030-02'));
     expect(screen.getByText('No dates this month')).toBeInTheDocument();
   });
+
+  it('days link only when asked, named by their date', () => {
+    const { unmount } = show([item]);
+    expect(screen.queryByRole('link', { name: /January 9/ })).toBeNull();
+    unmount();
+    render(
+      <MonthCalendar month={monthGrid('2030-01')} items={[item]} today="2030-01-08" prevHref="?p" nextHref="?n" day={{ label: 'Add meeting', href: (d) => `?add=${d}` }} />,
+    );
+    expect(screen.getByRole('link', { name: 'Add meeting, January 9, 2030' })).toHaveAttribute('href', expect.stringContaining('?add=2030-01-09'));
+    expect(screen.getByRole('link', { name: '18:00 Chapter 1' })).toBeInTheDocument();
+  });
 });

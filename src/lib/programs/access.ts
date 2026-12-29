@@ -1,10 +1,10 @@
-// Step access: publish state, grant, module lock (G7), quiz lock (G26), drip (G8). SQL mirror: can_read_step().
+// Step access: publish state, grant, lesson lock (G7), quiz lock (G26), drip (G8). SQL mirror: step_open_in().
 export const PUBLISH_STATUSES = ['draft', 'published'] as const;
 export type PublishStatus = (typeof PUBLISH_STATUSES)[number];
 
 export type AccessInput = {
   productStatus: PublishStatus;
-  moduleStatus: PublishStatus;
+  lessonStatus: PublishStatus;
   stepStatus: PublishStatus;
   unlockAfterStepId: string | null;
   unlockQuizPartId: string | null;
@@ -40,7 +40,7 @@ export function opensAt(input: Pick<AccessInput, 'releaseAfterDays' | 'releaseAt
 
 export function stepAccess(input: AccessInput): StepAccess {
   if (input.isEditor) return { kind: 'open' };
-  const published = [input.productStatus, input.moduleStatus, input.stepStatus].every((s) => s === 'published');
+  const published = [input.productStatus, input.lessonStatus, input.stepStatus].every((s) => s === 'published');
   if (!published) return { kind: 'hidden' };
   if (!input.grantedAt) return { kind: 'no_grant' };
   if (input.unlockAfterStepId && !input.completedStepIds.has(input.unlockAfterStepId)) {

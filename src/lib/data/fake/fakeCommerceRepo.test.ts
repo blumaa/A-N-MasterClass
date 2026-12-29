@@ -12,8 +12,8 @@ let repo: FakeRepo;
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
+    { id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: 's2', organizationId: 'org', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
   );
 });
 

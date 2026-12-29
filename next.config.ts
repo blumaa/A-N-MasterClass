@@ -10,12 +10,11 @@ const nextConfig: NextConfig = {
     '/\\[space\\]/programs/\\[program\\]/certificate': ['./src/lib/certificates/fonts/*.ttf'],
   },
   images: { remotePatterns: siteImagePatterns(process.env.NEXT_PUBLIC_SUPABASE_URL || undefined) },
-  // Old addresses (G35). Not permanent: /library may come back as a space's member library.
+  // Old addresses (G35).
   async redirects() {
     return [
       { source: '/activity', destination: '/home', permanent: false },
       { source: '/activity/calendar', destination: '/home/calendar', permanent: false },
-      { source: '/library', destination: '/#offers', permanent: false },
     ];
   },
   async headers() {

@@ -1,18 +1,14 @@
-// Forgot password (platform). No email provider yet: a super admin makes a new sign-in link
-// (People > person > Copy sign-in link). Becomes an email form once sending works.
+// Forgot password: a link by email (the platform's mailbox).
 import type { Metadata } from 'next';
-import { AppLink } from '@/components/ui/links';
-import { Text } from '@/components/ui/mds';
-import { AuthPanel } from '@/features/auth/components/AuthPanel';
-import { platformSignInHref } from '@/lib/platformPaths';
+import { connection } from 'next/server';
+import { readsSampleMail } from '@/config/dataSource';
+import { ForgotPage } from '@/features/auth/components/ForgotPage';
+import { platformForgotAction } from '@/features/auth/emailActions';
+import { devMailHref } from '@/lib/routes';
 
 export const metadata: Metadata = { title: 'Forgot password' };
 
-export default function PlatformForgotPage() {
-  return (
-    <AuthPanel title="Forgot your password?">
-      <Text>Ask the team that runs your space for a new sign-in link. It lets you in once and you can then set a new password.</Text>
-      <AppLink href={platformSignInHref}>Back to sign in</AppLink>
-    </AuthPanel>
-  );
+export default async function ForgotPasswordPage() {
+  await connection();
+  return <ForgotPage action={platformForgotAction} mailHref={readsSampleMail(process.env) ? devMailHref : undefined} />;
 }

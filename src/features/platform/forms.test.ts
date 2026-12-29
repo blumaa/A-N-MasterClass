@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseJoinEmail, parsePlatformCommand } from './forms';
+import { parsePlatformCommand } from './forms';
 
 const form = (entries: Record<string, string>) => {
   const f = new FormData();
@@ -7,13 +7,13 @@ const form = (entries: Record<string, string>) => {
   return f;
 };
 
-const NEW_SPACE = { op: 'create', name: 'Old-Time Fiddle', ownerEmail: ' Ana@Example.com ', ownerName: 'Ana', isTest: 'true' };
+const NEW_SPACE = { op: 'create', organizationId: 'org', name: 'Old-Time Fiddle', ownerEmail: ' Ana@Example.com ', ownerName: 'Ana', isTest: 'true' };
 
 describe('parsePlatformCommand', () => {
   it('reads a new space, deriving the slug from the name and normalizing the email', () => {
     expect(parsePlatformCommand(form(NEW_SPACE))).toEqual({
       ok: true,
-      command: { op: 'create', name: 'Old-Time Fiddle', slug: 'old-time-fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true },
+      command: { op: 'create', organizationId: 'org', name: 'Old-Time Fiddle', slug: 'old-time-fiddle', ownerEmail: 'ana@example.com', ownerName: 'Ana', isTest: true },
     });
   });
 
@@ -31,7 +31,7 @@ describe('parsePlatformCommand', () => {
     expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'alexander-master-class.vercel.app' }))).toEqual({
       ok: false,
       message:
-        'Short name “alexander-master-class.vercel.app” is a web address. Use a short name like “alexander-master-class”; connect the domain on the space page after creating it.',
+        'Short name “alexander-master-class.vercel.app” is a web address. Use a short name like “alexander-master-class”; its own domain is connected later.',
     });
     expect(parsePlatformCommand(form({ ...NEW_SPACE, slug: 'https://alexander.com/' })).ok).toBe(false);
   });
@@ -54,8 +54,15 @@ describe('parsePlatformCommand', () => {
     });
   });
 
-  it('refuses a bad email or a missing owner name', () => {
-    expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerEmail: 'nope' }))).toEqual({ ok: false, message: 'Enter the owner’s email.' });
+  it('reads a new organization, a move and a space of its own', () => {
+    expect(parsePlatformCommand(form({ op: 'createOrganization', name: 'Old Banjo' }))).toEqual({ ok: true, command: { op: 'createOrganization', name: 'Old Banjo', slug: 'old-banjo' } });
+    expect(parsePlatformCommand(form({ op: 'connect', space: 'fiddle', organizationId: 'org' }))).toEqual({ ok: true, command: { op: 'connect', space: 'fiddle', organizationId: 'org' } });
+    expect(parsePlatformCommand(form({ op: 'disconnect', space: 'fiddle', name: 'Folk', slug: 'Folk Home' }))).toEqual({ ok: true, command: { op: 'disconnect', space: 'fiddle', name: 'Folk', slug: 'folk-home' } });
+    expect(parsePlatformCommand(form({ op: 'connect', space: 'fiddle' }))).toMatchObject({ ok: false });
+  });
+
+  it('refuses a bad email or a missing admin name', () => {
+    expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerEmail: 'nope' }))).toEqual({ ok: false, message: 'Enter the admin’s email.' });
     expect(parsePlatformCommand(form({ ...NEW_SPACE, ownerName: '' })).ok).toBe(false);
   });
 
@@ -99,41 +106,17 @@ describe('parsePlatformCommand', () => {
     });
   });
 
-  it('reads adding a person with a role, changing and removing a role, by normalized email', () => {
-    expect(parsePlatformCommand(form({ op: 'addPerson', email: ' Bo@Example.COM ', role: 'creator' }))).toEqual({
+  it('reads adding and removing a platform admin, by normalized email', () => {
+    expect(parsePlatformCommand(form({ op: 'addPerson', email: ' Bo@Example.COM ' }))).toEqual({
       ok: true,
-      command: { op: 'addPerson', email: 'bo@example.com', role: 'creator' },
+      command: { op: 'addPerson', email: 'bo@example.com' },
     });
-    expect(parsePlatformCommand(form({ op: 'setRole', email: 'bo@example.com', role: 'admin' }))).toEqual({
-      ok: true,
-      command: { op: 'setRole', email: 'bo@example.com', role: 'admin' },
-    });
-    expect(parsePlatformCommand(form({ op: 'setRole', email: 'bo@example.com', role: '' }))).toEqual({
-      ok: true,
-      command: { op: 'setRole', email: 'bo@example.com', role: null },
-    });
-    expect(parsePlatformCommand(form({ op: 'addPerson', email: 'nope', role: 'admin' }))).toEqual({ ok: false, message: 'Enter their email.' });
-    expect(parsePlatformCommand(form({ op: 'addPerson', email: 'bo@example.com', role: '' })).ok).toBe(false);
-  });
-
-  it('reads a creator space and its status', () => {
-    expect(parsePlatformCommand(form({ op: 'createOwn', name: 'Banjo Club', slug: '', ownerName: 'Bo' }))).toEqual({
-      ok: true,
-      command: { op: 'createOwn', name: 'Banjo Club', slug: 'banjo-club', ownerName: 'Bo' },
-    });
-    expect(parsePlatformCommand(form({ op: 'setOwnStatus', slug: 'banjo-club', status: 'live' }))).toEqual({
-      ok: true,
-      command: { op: 'setOwnStatus', slug: 'banjo-club', status: 'live' },
-    });
-  });
-});
-
-describe('parseJoinEmail (G29)', () => {
-  it('normalizes a good email', () => {
-    expect(parseJoinEmail(form({ email: ' Ana@Example.com ' }))).toBe('ana@example.com');
-  });
-  it('refuses a bad or missing email', () => {
-    expect(parseJoinEmail(form({ email: 'nope' }))).toBeNull();
-    expect(parseJoinEmail(new FormData())).toBeNull();
+    for (const on of [true, false]) {
+      expect(parsePlatformCommand(form({ op: 'setAdmin', email: 'bo@example.com', on: String(on) }))).toEqual({
+        ok: true,
+        command: { op: 'setAdmin', email: 'bo@example.com', on },
+      });
+    }
+    expect(parsePlatformCommand(form({ op: 'addPerson', email: 'nope' }))).toEqual({ ok: false, message: 'Enter their email.' });
   });
 });

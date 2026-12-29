@@ -1,21 +1,18 @@
 // Host header + path -> route, looking up custom hosts in space_domains. The only async step
 // of tenancy; resolveHost and routeFor stay pure.
-import { HUB_SLUG } from '@/config/platform';
-import type { FindSlug } from './hostLookup';
+import type { FindHost } from './hostLookup';
 import { resolveHost } from './resolveHost';
 import { routeFor, type Route } from './routeFor';
 
-export async function routeHost(rawHost: string | null, pathname: string, platformHost: string, findSlug: FindSlug): Promise<Route> {
+export async function routeHost(rawHost: string | null, pathname: string, platformHost: string, findHost: FindHost): Promise<Route> {
   const resolution = resolveHost(rawHost, platformHost);
-  const customSlug = resolution.kind === 'custom' ? await findSlug(resolution.host) : null;
-  return routeFor(resolution, pathname, customSlug);
+  return routeFor(resolution, pathname, resolution.kind === 'custom' ? await findHost(resolution.host) : null);
 }
 
-/** Space slug a request belongs to (Server Actions): the hub on the platform host, null for unknown hosts. */
-export async function spaceSlugForHost(rawHost: string | null, platformHost: string, findSlug: FindSlug): Promise<string | null> {
+/** Space slug a request belongs to (Server Actions). Null on the platform host: it is no space (G45). */
+export async function spaceSlugForHost(rawHost: string | null, platformHost: string, findHost: FindHost): Promise<string | null> {
   const resolution = resolveHost(rawHost, platformHost);
   if (resolution.kind === 'subdomain') return resolution.slug;
-  if (resolution.kind === 'custom') return findSlug(resolution.host);
-  if (resolution.kind === 'platform') return HUB_SLUG;
+  if (resolution.kind === 'custom') return (await findHost(resolution.host))?.slug ?? null;
   return null;
 }

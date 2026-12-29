@@ -1,48 +1,48 @@
-// Studio > Program: settings + module tree + add module.
-import { Field, Heading, Input, Stack } from '@/components/ui/mds';
-import { ButtonLink } from '@/components/ui/links';
+// Studio > Program: outline (lessons and their steps), add a lesson, program settings.
 import type { ImageSrc } from '@/components/ProductFields/ProductFields';
-import type { Curriculum, CurriculumModule } from '../api/curriculum';
+import { Field, Heading, Input, Stack } from '@/components/ui/mds';
+import type { Curriculum } from '../api/curriculum';
 import { CommandForm } from './CommandForm';
-import { ModuleEditor } from './ModuleEditor';
+import { LessonCard } from './LessonCard';
+import { LibraryPicker } from './LibraryPicker';
 import { ProgramSettings } from './ProgramSettings';
 
-const quizzesOf = (modules: CurriculumModule[]) =>
-  modules.flatMap((m) =>
-    m.steps.flatMap((s) => s.parts.filter((p) => p.kind === 'quiz').map((part) => ({ part, label: `${s.title}: ${part.title ?? 'Quiz'}` }))),
-  );
+type Props = { curriculum: Curriculum; imageSrc: ImageSrc };
 
-type Props = { curriculum: Curriculum; previewHref: string; imageSrc: ImageSrc };
-
-export function CurriculumEditor({ curriculum, previewHref, imageSrc }: Props) {
-  const { program, modules } = curriculum;
+export function CurriculumEditor({ curriculum, imageSrc }: Props) {
+  const { program, lessons, freeLessons, librarySteps, lessonUses } = curriculum;
   return (
     <Stack gap="loose">
-      <div>
-        <ButtonLink href={previewHref} variant="secondary">
-          Preview as student
-        </ButtonLink>
-      </div>
-      <ProgramSettings program={program} imageSrc={imageSrc} />
       <Heading level={2} variant="title">
-        Curriculum
+        Lessons
       </Heading>
-      {modules.map((mod, i) => (
-        <ModuleEditor
-          key={mod.id}
+      {lessons.map((placed, i) => (
+        <LessonCard
+          key={placed.id}
           programSlug={program.slug}
-          mod={mod}
-          earlierSteps={modules.slice(0, i).flatMap((m) => m.steps)}
-          earlierQuizzes={quizzesOf(modules.slice(0, i))}
+          placed={placed}
+          earlier={lessons.slice(0, i)}
+          librarySteps={librarySteps}
+          uses={lessonUses[placed.lesson.id] ?? 0}
           first={i === 0}
-          last={i === modules.length - 1}
+          last={i === lessons.length - 1}
         />
       ))}
-      <CommandForm inline fields={{ op: 'createModule', programId: program.id }} submit="Add module" variant="primary">
-        <Field label="New module title">
+      <CommandForm inline fields={{ op: 'createLesson', programId: program.id }} submit="Add lesson" variant="primary" done="Added">
+        <Field label="New lesson title">
           <Input name="title" required />
         </Field>
       </CommandForm>
+      <LibraryPicker
+        label="Pick a lesson from your library"
+        fields={{ op: 'addLesson', programId: program.id }}
+        idName="lessonId"
+        items={freeLessons.map((l) => ({ id: l.id, title: l.title }))}
+      />
+      <Heading level={2} variant="title">
+        Program settings
+      </Heading>
+      <ProgramSettings program={program} imageSrc={imageSrc} />
     </Stack>
   );
 }

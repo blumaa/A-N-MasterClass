@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeRepo, type FakeRepo } from './fakeRepo';
 import { emptyDb } from './db';
-import { ALT_TEXT_TOO_LONG, ConstraintError, FILE_OUTSIDE_FOLDER, ONE_COMMUNITY } from '../errors';
-import { PART_ALT_MAX } from '../types';
+import { ConstraintError, FILE_OUTSIDE_FOLDER, ONE_COMMUNITY } from '../errors';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 
@@ -11,10 +10,11 @@ let repo: FakeRepo;
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
   repo.db.spaces.push(
-    { id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false },
-    { id: 's2', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false },
+    { id: 'org', organizationId: 'org', slug: 'folk', name: 'Folk', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
+    { id: 's2', organizationId: 'org', slug: 'natasha', name: 'Natasha', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null },
   );
-  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false, isCreator: false });
+  repo.db.profiles.push({ id: 'u1', email: 'u1@test', isPlatformAdmin: false });
 });
 
 async function program(spaceId = 's1', slug = 'shibari-101') {
@@ -43,90 +43,6 @@ describe('products', () => {
 
   it('refuses an invalid slug (same check as SQL)', async () => {
     await expect(program('s1', 'Bad Slug')).rejects.toThrow(/slug/);
-  });
-});
-
-describe('tree', () => {
-  it('appends modules, steps and parts at the end', async () => {
-    const p = await program();
-    const a = await repo.createModule({ programId: p.id, title: 'A' });
-    const b = await repo.createModule({ programId: p.id, title: 'B' });
-    expect((await repo.modules(p.id)).map((m) => m.id)).toEqual([a.id, b.id]);
-  });
-
-  it('moves a step up and down among its siblings only', async () => {
-    const p = await program();
-    const m1 = await repo.createModule({ programId: p.id, title: 'M1' });
-    const m2 = await repo.createModule({ programId: p.id, title: 'M2' });
-    const s1 = await repo.createStep({ moduleId: m1.id, title: 'one' });
-    const s2 = await repo.createStep({ moduleId: m1.id, title: 'two' });
-    await repo.createStep({ moduleId: m2.id, title: 'other' });
-
-    await repo.move('steps', s2.id, 'up');
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['two', 'one']);
-
-    await repo.move('steps', s2.id, 'up'); // already first: no-op
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['two', 'one']);
-
-    await repo.move('steps', s1.id, 'up');
-    expect((await repo.steps([m1.id])).map((s) => s.title)).toEqual(['one', 'two']);
-  });
-
-  it('cascades a module delete to steps, parts and progress', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    await repo.createPart({ stepId: s.id, kind: 'text' });
-    await repo.setStepComplete('u1', s.id, true);
-
-    await repo.deleteModule(m.id);
-
-    expect(repo.db.steps).toHaveLength(0);
-    expect(repo.db.parts).toHaveLength(0);
-    expect(repo.db.stepProgress).toHaveLength(0);
-  });
-
-  it('clears unlock_after_step_id when that step goes (on delete set null)', async () => {
-    const p = await program();
-    const m1 = await repo.createModule({ programId: p.id, title: 'M1' });
-    const s = await repo.createStep({ moduleId: m1.id, title: 'gate' });
-    const m2 = await repo.createModule({ programId: p.id, title: 'M2' });
-    await repo.updateModule(m2.id, { unlockAfterStepId: s.id });
-
-    await repo.deleteStep(s.id);
-
-    expect((await repo.module(m2.id))?.unlockAfterStepId).toBeNull();
-  });
-
-  it('refuses a non-numeric vimeo id (parts check)', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'video' });
-    await expect(repo.updatePart(part.id, { vimeoId: 'abc' })).rejects.toThrow(/vimeo/);
-    expect((await repo.updatePart(part.id, { vimeoId: '123/abc0' })).vimeoId).toBe('123/abc0');
-  });
-
-  it('keeps image alt text up to PART_ALT_MAX (parts_alt_text check)', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'image' });
-    expect(part.altText).toBeNull();
-    expect((await repo.updatePart(part.id, { altText: 'A rope harness' })).altText).toBe('A rope harness');
-    await expect(repo.updatePart(part.id, { altText: 'x'.repeat(PART_ALT_MAX + 1) })).rejects.toThrow(ALT_TEXT_TOO_LONG);
-  });
-
-  it('replaces a part on update (rows read earlier keep their values) and checks file size', async () => {
-    const p = await program();
-    const m = await repo.createModule({ programId: p.id, title: 'M' });
-    const s = await repo.createStep({ moduleId: m.id, title: 'S' });
-    const part = await repo.createPart({ stepId: s.id, kind: 'download' });
-    expect(part).toMatchObject({ filePath: null, fileSize: null });
-    const updated = await repo.updatePart(part.id, { filePath: 'a.pdf', fileSize: 3 });
-    expect(updated).toMatchObject({ filePath: 'a.pdf', fileSize: 3 });
-    expect(part.filePath).toBeNull();
-    await expect(repo.updatePart(part.id, { fileSize: -1 })).rejects.toThrow(/file size/);
   });
 });
 
@@ -182,19 +98,7 @@ describe('grants', () => {
   });
 });
 
-describe('progress', () => {
-  it('ticks once and un-ticks', async () => {
-    await repo.setStepComplete('u1', 'st', true);
-    await repo.setStepComplete('u1', 'st', true);
-    expect(repo.db.stepProgress).toHaveLength(1);
-    expect(await repo.completedStepIds('u1', ['st', 'x'])).toEqual(new Set(['st']));
-
-    await repo.setStepComplete('u1', 'st', false);
-    expect(await repo.completedStepIds('u1', ['st'])).toEqual(new Set());
-  });
-});
-
-const NO_BRAND = { colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null, headerDisplay: 'logo' as const };
+const NO_BRAND = { look: 'personal' as const, colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null, headerDisplay: 'logo' as const };
 
 describe('branding', () => {
   it('has no row until saved, then upserts one row per space', async () => {
@@ -239,21 +143,22 @@ describe('branding', () => {
 });
 
 describe('profiles', () => {
-  const person = { profileId: 'u1', displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
+  const person = { organizationId: 'org', profileId: 'u1', displayName: 'Robin K', bio: 'Hi', avatarPath: 's1/avatars/u1/a-me.png' };
 
   it('a space row takes name, photo and bio from the person: same in every space', async () => {
     await repo.ensureSpaceProfile({ spaceId: 's1', profileId: 'u1', displayName: 'Robin' });
     await repo.ensureSpaceProfile({ spaceId: 's2', profileId: 'u1', displayName: 'Other' });
-    expect(await repo.personProfile('u1')).toEqual({ profileId: 'u1', displayName: 'Robin', avatarPath: null, bio: null });
+    expect(await repo.personProfile('org', 'u1')).toEqual({ organizationId: 'org', profileId: 'u1', displayName: 'Robin', avatarPath: null, bio: null });
     expect(await repo.savePersonProfile(person)).toEqual(person);
-    expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', ...person }]);
-    expect(await repo.spaceProfiles('s2')).toEqual([{ spaceId: 's2', ...person }]);
+    const { organizationId: _, ...shown } = person;
+    expect(await repo.spaceProfiles('s1')).toEqual([{ spaceId: 's1', ...shown }]);
+    expect(await repo.spaceProfiles('s2')).toEqual([{ spaceId: 's2', ...shown }]);
   });
 
   it('saves a first profile without a space', async () => {
-    expect(await repo.personProfile('u1')).toBeNull();
+    expect(await repo.personProfile('org', 'u1')).toBeNull();
     await repo.savePersonProfile(person);
-    expect(await repo.personProfile('u1')).toEqual(person);
+    expect(await repo.personProfile('org', 'u1')).toEqual(person);
     expect(await repo.spaceProfiles('s1')).toEqual([]);
   });
 
@@ -267,24 +172,24 @@ describe('profiles', () => {
 describe('custom domains', () => {
   it('maps a host to its space slug, case-insensitive; unknown host = null', async () => {
     repo.db.spaceDomains.push({ host: 'alexander.example', spaceId: 's1', isPrimary: true });
-    expect(await repo.spaceSlugByHost('alexander.example')).toBe('alexander');
-    expect(await repo.spaceSlugByHost('Alexander.Example')).toBe('alexander');
-    expect(await repo.spaceSlugByHost('nobody.example')).toBeNull();
+    expect((await repo.spaceByHost('alexander.example'))?.slug).toBe('alexander');
+    expect((await repo.spaceByHost('Alexander.Example'))?.slug).toBe('alexander');
+    expect(await repo.spaceByHost('nobody.example')).toBeNull();
   });
 });
 
 describe('platform tenancy', () => {
   it('lists all spaces by name', async () => {
-    expect((await repo.spaces()).map((s) => s.slug)).toEqual(['alexander', 'natasha']);
+    expect((await repo.spaces()).map((s) => s.slug)).toEqual(['alexander', 'folk', 'natasha']);
   });
 
   it('creates a draft space and refuses a bad, reserved or duplicate slug', async () => {
-    const s = await repo.createSpace({ slug: 'fiddle', name: 'Fiddle', isTest: true });
-    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true });
+    const s = await repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Fiddle', isTest: true });
+    expect(s).toMatchObject({ slug: 'fiddle', name: 'Fiddle', status: 'draft', locale: 'en', isTest: true, libraryOn: false, frontPageText: null });
     expect((await repo.spaceBySlug('fiddle'))?.id).toBe(s.id);
-    await expect(repo.createSpace({ slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
-    await expect(repo.createSpace({ slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);
-    await expect(repo.createSpace({ slug: 'platform', name: 'X', isTest: false })).rejects.toThrow(/reserved/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'fiddle', name: 'Again', isTest: false })).rejects.toThrow(/slug/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'Bad Slug', name: 'X', isTest: false })).rejects.toThrow(/slug/);
+    await expect(repo.createSpace({ organizationId: 'org', slug: 'platform', name: 'X', isTest: false })).rejects.toThrow(/reserved/);
   });
 
   it('updates status and name', async () => {
@@ -296,13 +201,13 @@ describe('platform tenancy', () => {
   it('adds a member once', async () => {
     await repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'owner' });
     expect(await repo.member('s1', 'u1')).toEqual({ spaceId: 's1', profileId: 'u1', role: 'owner' });
-    await expect(repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'admin' })).rejects.toBeInstanceOf(ConstraintError);
+    await expect(repo.addMember({ spaceId: 's1', profileId: 'u1', role: 'support' })).rejects.toBeInstanceOf(ConstraintError);
   });
 
   it('attaches a host lowercased, refuses a taken host, removes it', async () => {
     await repo.addSpaceDomain({ host: 'Fiddle.Example', spaceId: 's1', isPrimary: true });
     expect(await repo.spaceDomains('s1')).toEqual([{ host: 'fiddle.example', spaceId: 's1', isPrimary: true }]);
-    expect(await repo.spaceSlugByHost('fiddle.example')).toBe('alexander');
+    expect((await repo.spaceByHost('fiddle.example'))?.slug).toBe('alexander');
     await expect(repo.addSpaceDomain({ host: 'fiddle.example', spaceId: 's2', isPrimary: false })).rejects.toBeInstanceOf(ConstraintError);
     await repo.removeSpaceDomain('FIDDLE.example');
     expect(await repo.spaceDomains('s1')).toEqual([]);

@@ -1,5 +1,6 @@
 // Space footer: instructor's footer links + published legal pages, always pinned (G25).
 // Top row: space name and footer links. Bottom row: legal pages and the copyright line.
+import { surface } from '@/components/Look/surface';
 import { AppLink } from '@/components/ui/links';
 import { Text } from '@/components/ui/mds';
 import type { NavItem } from '@/lib/data/types';
@@ -19,7 +20,7 @@ function Links({ label, items, className }: { label: string; items: NavItem[]; c
 
 export function SiteFooter({ spaceName, links, legal }: { spaceName: string; links: NavItem[]; legal: NavItem[] }) {
   return (
-    <footer className={styles.footer}>
+    <footer className={surface('foot', styles.footer)}>
       <div className={styles.top}>
         <Text as="span" className={styles.name}>
           {spaceName}

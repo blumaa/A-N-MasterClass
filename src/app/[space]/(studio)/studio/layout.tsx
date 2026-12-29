@@ -14,12 +14,12 @@ export default async function StudioLayout({ children, params }: LayoutProps<'/[
   if (!viewer) notFound();
   // Signed out (each domain has its own sign-in): sign in, then back to Studio.
   if (!viewer.profile) redirect(signInFor(studioHref));
-  const nav = studioNav(viewer.role);
+  const nav = studioNav(viewer);
   if (nav.length === 0) notFound();
   return (
     <>
       <SpaceTopBar viewer={viewer} site={[]} studio />
-      <SectionLayout edge label="Studio" nav={<AppNav label="Studio" items={nav.map(({ href, label }) => ({ href, label }))} />}>
+      <SectionLayout edge label="Studio" nav={<AppNav label="Studio" items={nav.map(({ href, label, tabs }) => ({ href, label, pages: tabs.map((t) => t.href) }))} />}>
         <main>{children}</main>
       </SectionLayout>
     </>

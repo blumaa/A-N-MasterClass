@@ -2,6 +2,7 @@
 -- fulfilment, refund revokes, single-use claim links, service-role-only RPCs.
 begin;
 select plan(28);
+select tests.one_organization();
 
 do $$
 declare
@@ -21,7 +22,7 @@ begin
   insert into public.spaces (id, slug, name, status) values (a, 'alexander', 'Alexander', 'live'), (n, 'natasha', 'Natasha', 'live');
   insert into public.space_members values
     (a, tests.get_supabase_uid('owner'), 'owner', now()),
-    (a, tests.get_supabase_uid('admin'), 'admin', now()),
+    (a, tests.get_supabase_uid('admin'), 'owner', now()),
     (a, tests.get_supabase_uid('support'), 'support', now()),
     (a, tests.get_supabase_uid('assistant'), 'assistant', now()),
     (n, tests.get_supabase_uid('other_owner'), 'owner', now());
@@ -74,8 +75,8 @@ select results_eq($$ select email from public.orders $$, $$ values ('buyer@test'
 select lives_ok($$ update public.orders set status = 'paid' $$, 'staff update runs (RLS filters it)');
 select results_eq($$ select status from public.orders $$, $$ values ('created') $$, 'staff cannot change orders: no write policy');
 
+select is_empty($$ select 1 from public.payment_credentials $$, 'support cannot read payment credentials');
 select tests.authenticate_as('admin');
-select is_empty($$ select 1 from public.payment_credentials $$, 'admin cannot read payment credentials');
 select lives_ok($$ insert into public.offers (space_id, slug, title, price_cents, currency)
   values ('11111111-1111-4111-8111-111111111111', 'new', 'New', 100, 'EUR') $$, 'admin (offers.manage) creates offers');
 

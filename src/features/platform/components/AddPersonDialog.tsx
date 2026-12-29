@@ -1,13 +1,10 @@
 'use client';
-// Add a platform person (G1): email + role. Always ends with a sign-in link to send (a new account
+// Add a platform person (G1): a platform admin, by email. Always ends with a sign-in link to send (a new account
 // sets its password from it; an existing account can use it or its password).
 import { useFormAction } from '@/components/forms/useFormAction';
 import { useState } from 'react';
-import { ChoiceSelect } from '@/components/fields/fields';
 import { Button, Field, Icon, Input, Modal, ModalBody, ModalFooter, ModalHeader, Stack, Text } from '@/components/ui/mds';
-import { PLATFORM_ROLES } from '@/lib/data/types';
 import { platformLinkAction, type LinkFormState } from '../actions';
-import { PLATFORM_ROLE_LABELS } from '../platformRoles';
 import { LinkResult } from './SignInLink';
 
 type AddState = { email: string; result: LinkFormState };
@@ -46,9 +43,8 @@ function AddPersonSteps({ onClose, onAnother }: { onClose: () => void; onAnother
           <Field label="Email">
             <Input name="email" type="email" placeholder="name@example.com" required autoFocus defaultValue={state?.email} />
           </Field>
-          <ChoiceSelect name="role" label="Role" value="creator" options={PLATFORM_ROLES} labels={PLATFORM_ROLE_LABELS} />
           <Text variant="note" tone="secondary">
-            Creators make and run their own spaces. Super admins see every space and can change anything.
+            They see every space and can change anything.
           </Text>
           {state ? <LinkResult state={state.result} /> : null}
         </Stack>

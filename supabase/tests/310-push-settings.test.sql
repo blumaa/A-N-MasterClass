@@ -1,6 +1,7 @@
 -- Group 2 push: per-type push mutes. Own rows only, on own space, known types; gone with the profile.
 begin;
 select plan(9);
+select tests.one_organization();
 
 do $$
 declare

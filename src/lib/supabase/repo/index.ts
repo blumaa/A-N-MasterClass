@@ -9,10 +9,12 @@ import { createCommerceRepo } from './commerce';
 import { createCommunityRepo } from './community';
 import { createCouponRepo } from './coupon';
 import { createCommunityFilesRepo } from './communityFiles';
+import { createContentRepo } from './content';
 import type { RepoCtx } from './context';
 import { createCoreRepo } from './core';
 import { createEventsRepo } from './events';
-import { createMediaRepo } from './media';
+import { createClosingRepo } from './closing';
+import { createMailRepo } from './mail';
 import { createMemberDataRepo } from './memberData';
 import { createModerationRepo } from './moderation';
 import { createPushRepo } from './push';
@@ -28,6 +30,7 @@ export type { RepoCtx };
 export function createSupabaseRepo(ctx: RepoCtx): Repo {
   return {
     ...createCoreRepo(ctx),
+    ...createContentRepo(ctx),
     ...createSiteRepo(ctx),
     ...createCommerceRepo(ctx),
     ...createCouponRepo(ctx),
@@ -38,12 +41,13 @@ export function createSupabaseRepo(ctx: RepoCtx): Repo {
     ...createClubRepo(ctx),
     ...createEventsRepo(ctx),
     ...createCoachingRepo(ctx),
-    ...createMediaRepo(ctx),
     ...createModerationRepo(ctx),
     ...createPushRepo(ctx),
     ...createQuizRepo(ctx),
     ...createCertificateRepo(ctx),
     ...createMemberDataRepo(ctx),
+    ...createClosingRepo(ctx),
+    ...createMailRepo(ctx),
     ...createTeamRepo(ctx),
     ...createPlatformPeopleRepo(ctx),
     ...createPeopleRepo(ctx),

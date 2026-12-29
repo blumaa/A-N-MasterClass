@@ -1,0 +1,15 @@
+/* Logo and name side by side ("Both"). */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mds-space-3);
+}
+
+/* Logo keeps its own proportions at the height of its row. */
+.logo {
+  display: block;
+  block-size: var(--brand-mark-h, 2.5rem);
+  inline-size: auto;
+  max-inline-size: 12rem;
+  object-fit: contain;
+}

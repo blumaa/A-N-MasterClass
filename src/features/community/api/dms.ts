@@ -1,5 +1,5 @@
 // Direct message reads: inbox with unread marks, one thread, and who the viewer may message.
-// Inbox and threads are global (G30): every site shows all of the person's threads.
+// One inbox per organization (G30, G45): every site of it shows the person's threads there, none of another organization's.
 import type { Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
 import type { DmRead, DmThread, Message, Product } from '@/lib/data/types';
@@ -19,6 +19,8 @@ export type InboxItem = {
 
 export type DmThreadPage = {
   threadId: string;
+  /** Space the thread belongs to (its people's photos). */
+  spaceId: string;
   communityId: string;
   site: string;
   other: Author;
@@ -103,6 +105,7 @@ export async function dmThreadPage(repo: Repo, viewer: Viewer, threadId: string,
   ]);
   return {
     threadId,
+    spaceId: dm.viewer.space.id,
     communityId: dm.community.id,
     site: dm.viewer.space.name,
     other: authorOf(names, other),

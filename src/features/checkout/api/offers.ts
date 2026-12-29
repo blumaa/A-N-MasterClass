@@ -1,4 +1,4 @@
-// Studio offers DAL (G13, G23): CRUD, linked products (programs, coaching; never a community, G29), publish. offers.manage only (G15).
+// Studio offers DAL (G13, G23): CRUD, linked products (programs, coaching, clubs; never a community, G29), publish. offers.manage only (G15).
 // Price arrives as cents (the form parser turns "49,95" into 4995); slug/price limits are
 // enforced by the repo constraint and reported as invalid.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
@@ -11,7 +11,7 @@ import {
   type TermsError,
 } from '@/lib/commerce/recurring';
 import type { CommandResult } from '@/lib/data/commandResult';
-import { CLUB_NOT_SOLD, COMMUNITY_NOT_SOLD, ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
+import { COMMUNITY_NOT_SOLD, ConstraintError, OFFER_LINK_SELF, OFFER_LINK_SPACE } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
 import type { Offer, OfferItem, ProductKind } from '@/lib/data/types';
 
@@ -65,7 +65,7 @@ export async function studioOffer(repo: Repo, viewer: Viewer, offerId: string): 
   return {
     offer,
     items,
-    products: products.filter((p) => p.kind !== 'community' && p.kind !== 'club').map(({ id, title, kind }) => ({ id, title, kind })),
+    products: products.filter((p) => p.kind !== 'community').map(({ id, title, kind }) => ({ id, title, kind })),
     others: offers
       .filter((o) => o.id !== offer.id)
       .map(({ id, title, currency, status, kind }) => ({ id, title, currency, status, kind })),
@@ -162,8 +162,7 @@ function constraintMessage(e: ConstraintError): string {
   if (/invalid slug/.test(e.message)) return 'Use lowercase letters, numbers and dashes for the address.';
   if (/price/.test(e.message)) return 'Enter a price between 0 and 99,999.99.';
   if (/orders/.test(e.message)) return 'This offer has orders and cannot be deleted. Unpublish it instead.';
-  if (e.message === COMMUNITY_NOT_SOLD) return 'Communities come free with any purchase in this site. Pick programs or coaching.';
-  if (e.message === CLUB_NOT_SOLD) return 'Clubs are free to join. Pick programs or coaching.';
+  if (e.message === COMMUNITY_NOT_SOLD) return 'Communities come free with any purchase in this site. Pick programs, coaching or clubs.';
   if (e.message === OFFER_LINK_SELF) return 'An offer cannot be its own bump or upsell.';
   if (e.message === OFFER_LINK_SPACE) return 'Pick offers of this site only.';
   if (/space/.test(e.message)) return 'Pick products of this site only.';

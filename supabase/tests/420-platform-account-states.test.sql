@@ -2,6 +2,7 @@
 -- expiry per scope (null = platform, else that space).
 begin;
 select plan(5);
+select tests.one_organization();
 
 do $$
 begin

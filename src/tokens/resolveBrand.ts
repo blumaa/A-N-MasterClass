@@ -6,6 +6,13 @@ import { BRAND_INPUTS, type BrandInput } from './brandInputs';
 
 export type BrandColors = Record<BrandInput, string>;
 export type Scheme = 'light' | 'dark';
+/** Token name -> CSS value, as the browser would see it on :root. */
+export type Declarations = Readonly<Record<string, string>>;
+
+export const SCHEMES: Record<Scheme, Declarations> = {
+  light: BRAND_GRAPH.light,
+  dark: { ...BRAND_GRAPH.light, ...BRAND_GRAPH.dark },
+};
 
 export const brandVar = (input: BrandInput) => `--brand-${input}`;
 
@@ -42,14 +49,13 @@ function withPercent(arg: string): { expr: string; pct: number | null } {
   return m ? { expr: m[1]!.trim(), pct: parseFloat(m[2]!) / 100 } : { expr: arg, pct: null };
 }
 
-/** Returns a resolver for one brand + scheme. Same element model: dark declarations
- *  override light ones and every var() is read in the active scheme. */
-export function resolveBrand(colors: BrandColors, scheme: Scheme): (token: string) => Rgba {
+/** Returns a resolver for one brand. Same element model: every var() is read from the same declarations. */
+export function resolveBrand(colors: BrandColors, declarations: Declarations): (token: string) => Rgba {
   const memo = new Map<string, Rgba>();
   const inputs = new Map(BRAND_INPUTS.map((i) => [brandVar(i), colors[i]]));
 
   function declared(token: string): string {
-    const value = inputs.get(token) ?? (scheme === 'dark' ? BRAND_GRAPH.dark[token] : undefined) ?? BRAND_GRAPH.light[token];
+    const value = inputs.get(token) ?? declarations[token];
     if (value === undefined) throw new Error(`brand.css declares no ${token}`);
     return value;
   }

@@ -1,55 +1,79 @@
-// Server side of the space header: viewer's account links, logo, unread count. Used by the public
-// side (Home + site links) and Studio (View site only, G0 Kajabi admin), so both share one
-// account menu and bell. Signed in: the envelope with the global inbox count (G30). Hub community
-// members also get the sections and Moderation (G30); spaces have no community of their own (G31).
-// Super admins get the view-as switch; while viewing as member, a banner with the way back.
+// Server side of the menus (G54). Top row: the organization's, same links and look on every page of its
+// site, also inside a space. Second row: the space's own, only there. Studio and a space hidden from this
+// viewer keep one row with the space's own name (Studio: View site only, G0 Kajabi admin).
+// Signed in: the envelope with the global inbox count (G30). A closed organization (G50) shows its end
+// date above. Staff get the preview switches (G38); during a preview, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
-import { spaceMarks } from '@/features/branding/api/branding';
-import { openClubs } from '@/features/clubs/api/member';
+import { SpaceMenu } from '@/components/SpaceMenu/SpaceMenu';
+import { spaceMarks, spaceTheme } from '@/features/branding/api/branding';
+import { headerVars } from '@/features/branding/preview';
 import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
+import { belongsToSpace, shutOut } from '@/lib/auth/belongs';
+import { currentOrganization } from '@/lib/auth/currentViewer';
 import { sessionsEnabled } from '@/lib/auth/session';
-import { currentViewAs } from '@/lib/auth/viewAs';
-import { viewerCan, type Viewer } from '@/lib/auth/viewer';
+import type { Viewer } from '@/lib/auth/viewer';
 import { getRepo } from '@/lib/data/getRepo';
-import type { NavItem } from '@/lib/data/types';
+import type { NavItem, Product, Space } from '@/lib/data/types';
 import { signInHref } from '@/lib/routes';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { sectionShell } from './sectionShell';
 import { SignOutForm } from './SignOutForm';
 import { SpaceHeader } from './SpaceHeader';
+import { ClosingNotice } from './ClosingNotice';
 import { ViewAsBanner } from './ViewAsBanner';
 import { ViewAsSwitch } from './ViewAsSwitch';
-import { accountLinks, headerLinks } from './topBarLinks';
+import { accountLinks, headerLinks, organizationHref, previewChoices, spaceLinks } from './topBarLinks';
 
 type Props = {
   viewer: Viewer;
-  /** Header links; null while the space is hidden from this viewer (name only). */
+  /** The site's own menu; null while the space is hidden from this viewer (name only). */
   site: NavItem[] | null;
   /** Studio shell: a way back to the site instead of site links. */
   studio?: boolean;
 };
 
+async function brandOf({ id, name }: Space) {
+  const { logoPath, headerDisplay } = await spaceMarks(getRepo(), id);
+  return { name, logoSrc: logoPath ? siteImageSrc(logoPath) : null, headerDisplay };
+}
+
+/** Second row. */
+async function OwnMenu({ viewer, site }: { viewer: Viewer; site: NavItem[] }) {
+  const repo = getRepo();
+  const [brand, products, library] = await Promise.all([
+    brandOf(viewer.space),
+    repo.products(viewer.space.id),
+    viewer.space.libraryOn ? belongsToSpace(repo, viewer, new Date()) : false,
+  ]);
+  const offers = (kind: Product['kind']) => products.some((p) => p.kind === kind && p.status === 'published');
+  return <SpaceMenu {...brand} links={spaceLinks({ site, programs: offers('program'), clubs: offers('club'), library })} />;
+}
+
 export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
   const hub = isHubSpace(viewer.space);
-  const [marks, unread, dms, section, viewAs, clubs] = await Promise.all([
-    spaceMarks(repo, viewer.space.id),
+  const organization = await currentOrganization(viewer.space);
+  /** Whose bar it is. */
+  const own = studio || !site ? viewer.space : organization;
+  const [brand, theme, unread, dms, section] = await Promise.all([
+    brandOf(own),
+    spaceTheme(repo, own.id),
     unreadCount(repo, viewer),
     viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
-    viewer.profile && hub ? sectionShell(viewer.space.slug) : null,
-    currentViewAs(),
-    site && !studio && !hub ? openClubs(repo, viewer.space.id) : [],
+    viewer.profile ? sectionShell(organization.slug) : null,
   ]);
   const nav = section?.shell.nav ?? null;
+  const { viewAs } = viewer;
+  const previews = viewAs || viewer.role !== null ? previewChoices(viewAs, hub) : [];
   const header = (
     <SpaceHeader
-      spaceName={viewer.space.name}
-      logoSrc={marks.logoPath ? siteImageSrc(marks.logoPath) : null}
-      headerDisplay={marks.headerDisplay}
-      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub, clubs: clubs.length > 0, sections: nav ? sectionLinks(nav) : [] }) : null}
+      brand={brand}
+      brandHref={studio ? '/' : organizationHref(hub)}
+      look={{ id: theme.look, vars: headerVars(theme) }}
+      site={site ? headerLinks({ signedIn: Boolean(viewer.profile), studio, hub, sections: nav ? sectionLinks(nav) : [] }) : null}
       account={
         viewer.profile
           ? {
@@ -57,22 +81,26 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
               avatarSrc: viewer.avatarPath ? siteImageSrc(viewer.avatarPath) : null,
               unread,
               messages: { unread: dms },
-              links: accountLinks({ staff: viewerCan(viewer, 'products.edit'), moderation: nav?.reports ?? false }),
+              links: accountLinks({ staff: viewer.role !== null, hub, moderation: nav?.reports ?? false }),
             }
           : null
       }
       signInHref={sessions ? signInHref : null}
       signOut={sessions ? <SignOutForm /> : null}
-      viewAs={viewAs ? <ViewAsSwitch asMember={viewAs === 'member'} /> : null}
+      viewAs={previews.length > 0 ? previews.map((to) => <ViewAsSwitch key={to ?? 'back'} to={to} />) : null}
     />
   );
-  if (viewAs !== 'member') return header;
+  const { closing } = viewer;
   return (
     <>
-      <ViewAsBanner>
-        <ViewAsSwitch asMember />
-      </ViewAsBanner>
+      {viewAs ? (
+        <ViewAsBanner mode={viewAs}>
+          <ViewAsSwitch to={null} />
+        </ViewAsBanner>
+      ) : null}
+      {closing && !shutOut(viewer, new Date()) ? <ClosingNotice name={viewer.space.name} accessUntil={closing.accessUntil} /> : null}
       {header}
+      {site && !studio && !hub ? <OwnMenu viewer={viewer} site={site} /> : null}
     </>
   );
 }

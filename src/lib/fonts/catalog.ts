@@ -7,6 +7,9 @@ const CATALOG = {
   lora: { label: 'Lora', generic: 'serif' },
   'playfair-display': { label: 'Playfair Display', generic: 'serif' },
   fraunces: { label: 'Fraunces', generic: 'serif' },
+  poppins: { label: 'Poppins', generic: 'sans-serif' },
+  archivo: { label: 'Archivo', generic: 'sans-serif' },
+  'zilla-slab': { label: 'Zilla Slab', generic: 'serif' },
 } as const;
 
 export type FontId = keyof typeof CATALOG;

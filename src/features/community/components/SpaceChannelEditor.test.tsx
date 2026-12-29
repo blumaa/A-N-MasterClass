@@ -9,14 +9,14 @@ const channel = (id: string, title: string): Channel =>
   ({ id, title, kind: 'feed', privacy: 'public', readOnly: false, communityId: 'hub', accessGroupId: 'g', position: 0 }) as Channel;
 
 it('empty: says where the channels live and offers the first one', () => {
-  render(<SpaceChannelEditor channels={[]} />);
-  expect(screen.getByText(/inside Discover Kinbaku/)).toBeInTheDocument();
+  render(<SpaceChannelEditor organization="Old-Time Fiddle" channels={[]} />);
+  expect(screen.getByText(/inside the Old-Time Fiddle community/)).toBeInTheDocument();
   expect(screen.getByText('No private groups yet.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Add group' })).toBeInTheDocument();
 });
 
 it('lists channels with rename, move and delete; no privacy or group pickers', () => {
-  render(<SpaceChannelEditor channels={[channel('a', 'Porch'), channel('b', 'Jam')]} />);
+  render(<SpaceChannelEditor organization="Old-Time Fiddle" channels={[channel('a', 'Porch'), channel('b', 'Jam')]} />);
   const rows = within(screen.getByRole('list', { name: 'Groups' })).getAllByRole('listitem');
   expect(rows).toHaveLength(2);
   expect(within(rows[0]!).getByDisplayValue('Porch')).toBeInTheDocument();

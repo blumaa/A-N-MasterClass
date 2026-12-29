@@ -56,6 +56,13 @@ describe('CheckoutForm', () => {
     expect(pay).toBeEnabled();
   });
 
+  it('a signed-in buyer finds their email filled in', () => {
+    setup({ buyerEmail: 'me@test.com' });
+    expect(screen.getByLabelText('Email')).toHaveValue('me@test.com');
+    tick(/right of withdrawal/);
+    expect(screen.getByRole('button', { name: 'Pay (test)' })).toBeEnabled();
+  });
+
   it('test payment starts, completes and goes to the thank-you page', async () => {
     const props = setup();
     fill();

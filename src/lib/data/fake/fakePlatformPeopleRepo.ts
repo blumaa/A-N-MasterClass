@@ -4,11 +4,11 @@ import { ConstraintError, SELF_ROLE } from '../errors';
 import type { Repo } from '../repo';
 import type { Db } from './db';
 import { ensureNamed } from './fakePeopleRepo';
-import { insertSpace } from './fakeSpaces';
+import { insertSpace, organizationAdmins } from './fakeSpaces';
 
 type PlatformPeopleRepo = Pick<
   Repo,
-  'platformPeople' | 'setPlatformRole' | 'createOwnSpace' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
+  'platformPeople' | 'setPlatformAdmin' | 'createOwnSpace' | 'ownedSpaces' | 'accountStates' | 'spaceOwners'
 >;
 
 export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => string): PlatformPeopleRepo {
@@ -16,21 +16,21 @@ export function createFakePlatformPeopleRepo(db: Db, id: (prefix: string) => str
   return {
     platformPeople: async () =>
       db.profiles
-        .filter((p) => p.isPlatformAdmin || p.isCreator)
+        .filter((p) => p.isPlatformAdmin)
         .map((p) => ({ ...p }))
         .sort((a, b) => a.email.localeCompare(b.email)),
-    async setPlatformRole({ email, role, actorId }) {
+    async setPlatformAdmin({ email, isAdmin, actorId }) {
       const row = db.profiles.find((p) => p.email === email.toLowerCase());
       if (!row) return null;
       if (row.id === actorId) throw new ConstraintError(SELF_ROLE);
-      row.isPlatformAdmin = role === 'admin';
-      row.isCreator = role === 'creator';
+      row.isPlatformAdmin = isAdmin;
       return row.id;
     },
-    async createOwnSpace({ slug, name, ownerName, actorId }) {
-      const me = profile(actorId);
-      if (!me?.isCreator && !me?.isPlatformAdmin) throw new Error('creator required');
-      const space = insertSpace(db, id, { slug, name, isTest: false });
+    async createOwnSpace({ organizationId, slug, name, ownerName, actorId }) {
+      if (!profile(actorId)?.isPlatformAdmin && !organizationAdmins(db, organizationId).includes(actorId)) {
+        throw new Error('admin of the organization required');
+      }
+      const space = insertSpace(db, id, { organizationId, slug, name, isTest: false });
       db.members.push({ spaceId: space.id, profileId: actorId, role: 'owner' });
       ensureNamed(db, space.id, actorId, ownerName);
       return space.id;

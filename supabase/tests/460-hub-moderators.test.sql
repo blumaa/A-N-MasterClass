@@ -2,16 +2,18 @@
 -- and owners in other spaces' communities do not. Super admins act as owner everywhere already.
 begin;
 select plan(10);
+select tests.one_organization();
 
 do $$
 begin
   perform tests.create_supabase_user('hm-owner', 'hm-owner@sqltest.dev');
   perform tests.create_supabase_user('hm-admin', 'hm-admin@sqltest.dev');
   perform tests.create_supabase_user('hm-member', 'hm-member@sqltest.dev');
+  insert into public.person_profiles (profile_id, display_name) select tests.get_supabase_uid(n), n from unnest(array['hm-owner', 'hm-admin', 'hm-member']) n;
   insert into public.spaces (id, slug, name) values ('46046046-4604-4604-8604-460460460460', 'hm-space', 'HM');
   insert into public.space_members (space_id, profile_id, role) values
     ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-owner'), 'owner'),
-    ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-admin'), 'admin');
+    ('46046046-4604-4604-8604-460460460460', tests.get_supabase_uid('hm-admin'), 'assistant');
   insert into public.products (id, space_id, kind, slug, title, status) values
     ('46046046-4604-4604-8604-460460460461', '46046046-4604-4604-8604-460460460460', 'community', 'hm-c', 'HM C', 'published');
 end $$;
@@ -34,7 +36,7 @@ reset role;
 select ok((select pinned from public.posts where id = '46046046-4604-4604-8604-460460460462'), 'space owner pins a hub post');
 
 select tests.authenticate_as('hm-admin');
-select ok(not public.can_moderate_posts((select community from hub)), 'space admin (not owner) does not moderate the hub');
+select ok(not public.can_moderate_posts((select community from hub)), 'space assistant does not moderate the hub');
 
 select tests.authenticate_as('hm-member');
 select ok(not public.can_moderate_posts((select community from hub)), 'plain member does not moderate the hub');

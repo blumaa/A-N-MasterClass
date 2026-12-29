@@ -37,6 +37,16 @@ describe('CommunityFrame', () => {
     expect(vi.mocked(listenStale)).not.toHaveBeenCalled();
   });
 
+  it('says Community on every page of it', () => {
+    render(
+      <CommunityFrame community={community} sections={[]} activeId="ch1" signedIn={false}>
+        <p>body</p>
+      </CommunityFrame>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Community' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Groups' })).toBeInTheDocument();
+  });
+
   it('side nav holds channels only (G30: forum only)', () => {
     render(
       <CommunityFrame community={community} sections={[{ id: 'g', label: null, channels: [channel] }]} activeId="ch1" signedIn={false}>

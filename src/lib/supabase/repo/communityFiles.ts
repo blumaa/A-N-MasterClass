@@ -1,7 +1,7 @@
 // Supabase Repo: post photo rows. Mirrors src/lib/data/fake/fakeCommunityFiles.ts.
 import type { Repo } from '@/lib/data/repo';
 import type { PostPhoto } from '@/lib/data/types';
-import { check, nextPosition, unwrap, type Row, type RepoCtx } from './context';
+import { check, chunked, everyRow, nextPosition, unwrap, type Row, type RepoCtx } from './context';
 
 type FilesRepo = Pick<Repo, 'postPhotos' | 'addPostPhotos' | 'deletePostPhoto'>;
 
@@ -11,11 +11,13 @@ const toPostPhoto = (r: Row<'post_photos'>): PostPhoto => ({ id: r.id, postId: r
 export function createCommunityFilesRepo({ db }: RepoCtx): FilesRepo {
   return {
     async postPhotos(postIds) {
-      if (postIds.length === 0) return [];
-      const rows = unwrap(
-        await (await db()).from('post_photos').select('*').in('post_id', [...postIds]).order('position').order('id'),
+      const client = await db();
+      const answers = await Promise.all(
+        chunked([...postIds]).map((ids) =>
+          everyRow((from, to) => client.from('post_photos').select('*').in('post_id', ids).order('position').order('id').range(from, to)),
+        ),
       );
-      return rows.map(toPostPhoto);
+      return answers.flat().map(toPostPhoto);
     },
     async addPostPhotos(postId, photos) {
       if (photos.length === 0) return [];

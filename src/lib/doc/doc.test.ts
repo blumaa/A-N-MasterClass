@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { docOf, emptyDoc, fromPlainText, isBlank, isDoc, parseDoc } from './doc';
+import { docOf, docText, emptyDoc, fromPlainText, isBlank, isDoc, parseDoc } from './doc';
 
 const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 
@@ -72,5 +72,12 @@ describe('parseDoc', () => {
 
   it('refuses a document past the size cap', () => {
     expect(() => parseDoc(JSON.stringify({ type: 'doc', content: [para('x'.repeat(300_000))] }))).toThrow();
+  });
+});
+
+describe('docText', () => {
+  it('is every word, one space between blocks', () => {
+    expect(docText({ type: 'doc', content: [para('Hello there'), para('Rope')] })).toBe('Hello there Rope');
+    expect(docText(emptyDoc())).toBe('');
   });
 });

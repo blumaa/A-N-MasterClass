@@ -3,7 +3,7 @@
 // and RSVPs. Repeats: `repeatFreq` ('none' or a freq), `repeatEvery`, `repeatDays` (ISO weekdays,
 // weekly only), `repeatEnd` (never / count / until) with `repeatCount` or `repeatUntil`.
 import { REPEAT_FREQS, type Repeat } from '@/lib/data/types';
-import { body, field, flag, parser, readInstant, readTimeZone, readWhole } from '@/lib/forms/commands';
+import { body, field, flag, parser, readDayTimes, readInstant, readTimeZone, readWhole } from '@/lib/forms/commands';
 import { FormError, type FormReader as Reader } from '@/lib/forms/formReader';
 import { vimeoRefOf } from '@/lib/video/vimeo';
 import type { ChallengeCommand } from './api/challenges';
@@ -14,15 +14,16 @@ import type { EventsCommand } from './api/studioEvents';
 const LABELS = { startsAt: 'start time', endsAt: 'end time' } as const;
 
 const instant = (r: Reader, name: keyof typeof LABELS): Date => readInstant(r, name, LABELS[name]);
-const times = (r: Reader) => ({
-  ...field(r, 'startsAt', () => instant(r, 'startsAt')),
-  ...field(r, 'endsAt', () => instant(r, 'endsAt')),
-});
+/** Both times: one day with a start and an end (DayTimeFields), or two datetime-local values (TimeFields). */
+const both = (r: Reader) =>
+  r.raw('date') === undefined ? { startsAt: instant(r, 'startsAt'), endsAt: instant(r, 'endsAt') } : readDayTimes(r);
+const times = (r: Reader) =>
+  r.raw('date') === undefined
+    ? { ...field(r, 'startsAt', () => instant(r, 'startsAt')), ...field(r, 'endsAt', () => instant(r, 'endsAt')) }
+    : readDayTimes(r);
 /** Both times or neither (an occurrence keeps its length only as a pair). */
 const timePair = (r: Reader) =>
-  r.raw('startsAt') === undefined && r.raw('endsAt') === undefined
-    ? {}
-    : { startsAt: instant(r, 'startsAt'), endsAt: instant(r, 'endsAt') };
+  r.raw('date') === undefined && r.raw('startsAt') === undefined && r.raw('endsAt') === undefined ? {} : both(r);
 function replay(r: Reader): string | null {
   const typed = r.raw('replayVimeoId');
   if (!typed) return null;
@@ -105,8 +106,7 @@ const STUDIO: Record<EventsCommand['op'], (r: Reader) => EventsCommand> = {
     description: r.raw('description') ?? '',
     location: r.required('location'),
     timeZone: readTimeZone(r),
-    startsAt: instant(r, 'startsAt'),
-    endsAt: instant(r, 'endsAt'),
+    ...both(r),
     repeat: readRepeat(r),
   }),
   updateMeetup: (r) => ({

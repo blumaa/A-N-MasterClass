@@ -6,16 +6,17 @@ import type { Repo } from '@/lib/data/repo';
 import { HEADER_DISPLAYS, type HeaderDisplay, type SpaceBranding } from '@/lib/data/types';
 import { isFontId } from '@/lib/fonts/catalog';
 import { isSiteImagePath } from '@/lib/storage/siteImages';
+import { DEFAULT_LOOK, isLookId, LOOKS, type LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import { contrastFailures } from '../contrast';
 import { failureColours } from '../labels';
 import { parseBrandColors, type Theme } from '../theme';
 
-const DEFAULTS: Theme = { colors: null, fontHeading: null, fontBody: null };
+const DEFAULTS: Theme = { look: DEFAULT_LOOK, colors: null, fontHeading: null, fontBody: null };
 
 export async function spaceTheme(repo: Repo, spaceId: string): Promise<Theme> {
   const row = await repo.branding(spaceId);
-  return row ? { colors: row.colors, fontHeading: row.fontHeading, fontBody: row.fontBody } : DEFAULTS;
+  return row ? { look: row.look, colors: row.colors, fontHeading: row.fontHeading, fontBody: row.fontBody } : DEFAULTS;
 }
 
 export type BrandMarks = Pick<SpaceBranding, 'logoPath' | 'faviconPath' | 'headerDisplay'>;
@@ -37,20 +38,26 @@ export async function studioBranding(repo: Repo, viewer: Viewer): Promise<Theme 
   return viewerCan(viewer, 'branding.manage') ? spaceTheme(repo, viewer.space.id) : null;
 }
 
-export type BrandingInput = { colors: unknown; fontHeading: unknown; fontBody: unknown };
+export type BrandingInput = { look: unknown; colors: unknown; fontHeading: unknown; fontBody: unknown };
 
 type Checked<T> = { ok: true; value: T } | { ok: false; error: 'invalid'; message: string };
 const invalid = (message: string) => ({ ok: false as const, error: 'invalid' as const, message });
 
-function checkColors(colors: unknown): Checked<BrandColors | null> {
+function checkColors(colors: unknown, look: LookId): Checked<BrandColors | null> {
   if (colors === null) return { ok: true, value: null };
   const parsed = parseBrandColors(colors);
   if (!parsed) return invalid('Every brand colour must be a #rrggbb value.');
-  const failures = contrastFailures(parsed);
+  const failures = contrastFailures(parsed, look);
   if (failures.length) {
     return invalid(`Some text would be hard to read. Change ${failureColours(failures)}, or use readable colours.`);
   }
   return { ok: true, value: parsed };
+}
+
+/** First program whose own colours fail in this look (they sit on top of the space's). */
+async function hardProgram(repo: Repo, spaceId: string, look: LookId): Promise<string | null> {
+  const products = await repo.products(spaceId);
+  return products.find((p) => p.themeOverride && contrastFailures(p.themeOverride, look).length)?.title ?? null;
 }
 
 const checkFont = (font: unknown) => font === null || isFontId(font);
@@ -58,11 +65,17 @@ const checkFont = (font: unknown) => font === null || isFontId(font);
 export async function saveBranding(repo: Repo, viewer: Viewer, input: BrandingInput): Promise<CommandResult> {
   if (!viewerCan(viewer, 'branding.manage')) return { ok: false, error: 'forbidden' };
   if (!checkFont(input.fontHeading) || !checkFont(input.fontBody)) return invalid('Pick a font from the list.');
-  const colors = checkColors(input.colors);
+  if (!isLookId(input.look)) return invalid('Pick a look from the list.');
+  const colors = checkColors(input.colors, input.look);
   if (!colors.ok) return colors;
+  const hard = await hardProgram(repo, viewer.space.id, input.look);
+  if (hard) {
+    return invalid(`${hard} has its own colours, and they would be hard to read in ${LOOKS[input.look].label}. Change that program's colours first.`);
+  }
   await repo.saveBranding({
     ...(await spaceMarks(repo, viewer.space.id)),
     spaceId: viewer.space.id,
+    look: input.look,
     colors: colors.value,
     fontHeading: input.fontHeading as Theme['fontHeading'],
     fontBody: input.fontBody as Theme['fontBody'],
@@ -120,7 +133,8 @@ export async function saveProgramTheme(
   if (!product || product.spaceId !== viewer.space.id || product.kind !== 'program') {
     return { ok: false, error: 'not_found' };
   }
-  const checked = checkColors(colors);
+  const { look } = await spaceTheme(repo, viewer.space.id);
+  const checked = checkColors(colors, look);
   if (!checked.ok) return checked;
   await repo.updateProduct(productId, { themeOverride: checked.value });
   return { ok: true };

@@ -5,6 +5,7 @@ import type { Viewer } from '@/lib/auth/viewer';
 import { certificateFonts } from '@/lib/certificates/certificateFonts';
 import { certificatePdf } from '@/lib/certificates/certificatePdf';
 import type { Repo } from '@/lib/data/repo';
+import { DEFAULT_LOOK, lookFonts } from '@/tokens/looks';
 import { DEFAULT_BRAND } from '@/tokens/resolveBrand';
 import { programOutline } from './outline';
 
@@ -27,7 +28,7 @@ export async function programCertificate(
     repo.branding(viewer.space.id),
   ]);
   const [fonts, logo] = await Promise.all([
-    certificateFonts({ heading: branding?.fontHeading ?? null, body: branding?.fontBody ?? null }),
+    certificateFonts(lookFonts(branding?.look ?? DEFAULT_LOOK, branding ?? { fontHeading: null, fontBody: null })),
     branding?.logoPath ? imageBytes(branding.logoPath) : null,
   ]);
   const pdf = await certificatePdf({

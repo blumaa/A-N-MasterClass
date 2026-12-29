@@ -209,3 +209,41 @@ describe('space channels in the hub (G31)', () => {
     expect(await run(OWNER, porch, 'discover')).toMatchObject({ ok: false, error: 'invalid' });
   });
 });
+
+describe('shared community on the hub (G48)', () => {
+  const NATASHA = SEED_IDS.natashaOwner;
+  const HUB = SEED_IDS.hubCommunity;
+  const NOT_FOUND = { ok: false, error: 'not_found' };
+  const shared = (cmd: StudioCommunityCommand) => run(OWNER, cmd, 'discover');
+  let natashas: string;
+
+  beforeEach(async () => {
+    natashas = createdId(await run(NATASHA, { op: 'createSpaceChannel', title: 'Porch', kind: 'feed', readOnly: false }, 'natasha'));
+  });
+
+  it('shows shared groups, not those a space owns; no published switch', async () => {
+    const viewer = await as(OWNER, 'discover');
+    expect((await studioCommunities(repo, viewer))?.map((c) => c.id)).toEqual([HUB]);
+    const view = await studioCommunity(repo, viewer, HUB);
+    expect(view?.channels.map((c) => c.id)).toContain(SEED_IDS.hubGeneral);
+    expect(view?.channels.map((c) => c.id)).not.toContain(natashas);
+    expect(view?.groups.every((g) => g.spaceId === null)).toBe(true);
+    expect(view?.canPublish).toBe(false);
+    expect(await studioCommunities(repo, await as(SEED_IDS.assistant, 'discover'))).toBeNull();
+  });
+
+  it('edits the community and shared groups, never its published state', async () => {
+    expect((await shared({ op: 'updateCommunity', communityId: HUB, patch: { title: 'Ours' } })).ok).toBe(true);
+    expect((await repo.product(HUB))?.title).toBe('Ours');
+    expect(await shared({ op: 'updateCommunity', communityId: HUB, patch: { status: 'draft' } })).toEqual({ ok: false, error: 'forbidden' });
+    expect((await shared({ op: 'updateChannel', channelId: SEED_IDS.hubGeneral, patch: { title: 'Hall' } })).ok).toBe(true);
+  });
+
+  it('does not touch groups another space owns', async () => {
+    const group = (await repo.channel(natashas))!.accessGroupId;
+    expect(await shared({ op: 'updateChannel', channelId: natashas, patch: { title: 'X' } })).toEqual(NOT_FOUND);
+    expect(await shared({ op: 'deleteChannel', channelId: natashas })).toEqual(NOT_FOUND);
+    expect(await shared({ op: 'updateGroup', groupId: group, patch: { title: 'X' } })).toEqual(NOT_FOUND);
+    expect(await shared({ op: 'createChannel', communityId: HUB, title: 'Into', accessGroupId: group, ...FEED })).toEqual(NOT_FOUND);
+  });
+});

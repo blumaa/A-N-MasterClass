@@ -79,6 +79,15 @@ describe('direct messages', () => {
     expect((await start(SEED_IDS.alexanderOwner, SEED_IDS.student)).ok).toBe(true);
   });
 
+  it('founder DMs off on the hub: no admin of its spaces can be reached', async () => {
+    await repo.saveCommunitySettings({ communityId: SEED_IDS.hubCommunity, ...DEFAULT_COMMUNITY_SETTINGS, founderDms: false });
+    const write = (recipientId: string) =>
+      run(SEED_IDS.student, { op: 'startDm', communityId: SEED_IDS.hubCommunity, recipientId }, 'discover');
+    expect(await write(SEED_IDS.alexanderOwner)).toEqual(FORBIDDEN);
+    expect(await write(SEED_IDS.natashaOwner)).toEqual(FORBIDDEN);
+    expect((await write(SEED_IDS.assistant)).ok).toBe(true);
+  });
+
   it('a group without DMs cannot start threads', async () => {
     await repo.updateAccessGroup(SEED_IDS.members, { dms: false });
     expect(await start(SEED_IDS.student, SEED_IDS.alexanderOwner)).toEqual(FORBIDDEN);

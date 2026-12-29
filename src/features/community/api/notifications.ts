@@ -41,10 +41,12 @@ async function postTarget(repo: Repo, postId: string): Promise<Target | null> {
   return community ? { link: { kind: 'post', community: community.slug, postId }, title: community.title } : null;
 }
 
-async function stepTarget(repo: Repo, stepId: string): Promise<Target | null> {
-  const step = await repo.step(stepId);
-  const mod = step ? await repo.module(step.moduleId) : null;
-  const program = mod ? await repo.product(mod.programId) : null;
+async function stepTarget(repo: Repo, stepId: string, recipientId: string, now: Date): Promise<Target | null> {
+  const [step, programIds] = await Promise.all([repo.step(stepId), repo.programsWithStep(stepId)]);
+  // A shared step has one thread; open it in a program the recipient is in.
+  const grants = await Promise.all(programIds.map((id) => repo.activeGrant(id, recipientId, now)));
+  const programId = programIds.find((_, i) => grants[i]) ?? programIds[0];
+  const program = programId ? await repo.product(programId) : null;
   return step && program ? { link: { kind: 'step', program: program.slug, stepId }, title: step.title } : null;
 }
 
@@ -55,17 +57,17 @@ async function reportsTarget(repo: Repo, communityId: string): Promise<Target | 
 
 type Describable = Pick<Notification, 'recipientId' | 'actorId' | 'type' | 'postId' | 'stepId' | 'communityId'>;
 
-const targetOf = (repo: Repo, n: Describable): Promise<Target | null> => {
+const targetOf = (repo: Repo, n: Describable, now: Date): Promise<Target | null> => {
   if (n.postId) return postTarget(repo, n.postId);
-  if (n.stepId) return stepTarget(repo, n.stepId);
+  if (n.stepId) return stepTarget(repo, n.stepId, n.recipientId, now);
   return n.communityId ? reportsTarget(repo, n.communityId) : Promise.resolve(null);
 };
 
 export type NotificationText = { recipientId: string; text: string; link: NotificationLink | null };
 
 /** Text and link of each notification. SSOT for the feed and web push. */
-export async function describeNotifications(repo: Repo, spaceId: string, rows: readonly Describable[]): Promise<NotificationText[]> {
-  const [names, targets] = await Promise.all([spaceNames(repo, spaceId), Promise.all(rows.map((n) => targetOf(repo, n)))]);
+export async function describeNotifications(repo: Repo, spaceId: string, rows: readonly Describable[], now: Date): Promise<NotificationText[]> {
+  const [names, targets] = await Promise.all([spaceNames(repo, spaceId), Promise.all(rows.map((n) => targetOf(repo, n, now)))]);
   return rows.map((n, i) => {
     const target = targets[i] ?? null;
     return {
@@ -76,10 +78,10 @@ export async function describeNotifications(repo: Repo, spaceId: string, rows: r
   });
 }
 
-export async function notificationFeed(repo: Repo, viewer: Viewer, limit = FEED_LIMIT): Promise<NotificationItem[]> {
+export async function notificationFeed(repo: Repo, viewer: Viewer, now: Date, limit = FEED_LIMIT): Promise<NotificationItem[]> {
   if (!viewer.profile) return [];
   const rows = await repo.notifications(viewer.space.id, viewer.profile.id, Math.min(limit, FEED_LIMIT));
-  const texts = await describeNotifications(repo, viewer.space.id, rows);
+  const texts = await describeNotifications(repo, viewer.space.id, rows, now);
   return rows.map((n, i) => ({
     id: n.id,
     text: texts[i]!.text,

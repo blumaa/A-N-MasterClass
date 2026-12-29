@@ -19,6 +19,7 @@ const PERSON_COLUMN = /^(profile_id|author_id|actor_id|recipient_id|reporter_id|
 /** Not exported on purpose. */
 const NOT_PERSONAL: Record<string, string> = {
   payment_credentials: 'client_id is the seller PayPal app id, not a person',
+  change_log: 'who changed the site; the organization keeps it as its own record',
 };
 
 function personTables(): Set<string> {

@@ -1,29 +1,14 @@
 // Studio > one meetup's occurrences (Launch 6 item 8): edit or cancel one, this and following, or
 // all (Kajabi scopes). Times are in the meetup's own zone (the coach zone), named in the labels.
-import { Badge, Field, Heading, Input, Select, Stack, Text, Textarea } from '@/components/ui/mds';
+import { Badge, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import { describeRepeat } from '@/lib/calendar/describeRepeat';
 import type { Meetup } from '@/lib/data/types';
 import { formatInZone } from '@/lib/format/date';
 import { utcToZonedInput } from '@/lib/format/zoned';
 import type { StudioSession } from '../api/meetupSessions';
 import { EventsForm } from './EventsForm';
+import { ScopeSelect } from './ScopeSelect';
 import styles from './community.module.css';
-
-const SCOPE_LABELS = { this: 'This event only', following: 'This and following events', all: 'All events' } as const;
-
-function ScopeSelect() {
-  return (
-    <Field label="Apply to">
-      <Select name="scope" defaultValue="this">
-        {Object.entries(SCOPE_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </Select>
-    </Field>
-  );
-}
 
 function Session({ m, s }: { m: Meetup; s: StudioSession }) {
   const ids = { meetupId: m.id, occurrence: String(s.n), ...(m.repeat ? {} : { scope: 'all' }) };

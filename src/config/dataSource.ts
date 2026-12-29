@@ -20,4 +20,10 @@ export const devLogsAllowed = (env: Env): boolean => env.NODE_ENV !== 'productio
 /** Dev login switcher: fake data only, never in production. */
 export const devAuthAllowed = (env: Env): boolean => readDataSource(env) === 'fake' && devLogsAllowed(env);
 
+/** Sample data signs in by picking a person instead of a password. Storybook turns it off (SIGN_IN_PAGE=real) to show the real page. */
+export const signsInByName = (env: Env): boolean => readDataSource(env) === 'fake' && env.SIGN_IN_PAGE !== 'real';
+
+/** Sample data: sent emails are read on a page of the app (/dev/mail). Off in Storybook, like the sign-in by name. */
+export const readsSampleMail = (env: Env): boolean => devAuthAllowed(env) && signsInByName(env);
+
 export const dataSource = (): DataSource => readDataSource(process.env);

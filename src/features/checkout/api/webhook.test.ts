@@ -11,7 +11,7 @@ let repo: FakeRepo;
 
 beforeEach(() => {
   repo = createFakeRepo(emptyDb());
-  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false });
+  repo.db.spaces.push({ id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null });
 });
 
 const ready = (provider: PaymentProvider): (() => Promise<ProviderChoice>) => async () => ({ kind: 'ready', provider, livemode: false, clientId: 'cid' });
@@ -21,7 +21,7 @@ function provider(verified: boolean): PaymentProvider {
 }
 
 const call = (slug: string, resolve: () => Promise<ProviderChoice>) =>
-  receiveWebhook(repo, (spaceId) => (spaceId === 's1' ? resolve() : Promise.reject(new Error('wrong space'))), slug, new Headers(), '{"id":"e1"}', NOW);
+  receiveWebhook(repo, (spaceId) => (spaceId === 's1' ? resolve() : Promise.reject(new Error('wrong space'))), slug, new Headers(), '{"id":"e1"}', NOW, async () => {});
 
 describe('receiveWebhook', () => {
   it('404 for an unknown space or a space without payments', async () => {

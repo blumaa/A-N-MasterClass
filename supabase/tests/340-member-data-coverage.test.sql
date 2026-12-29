@@ -3,6 +3,7 @@
 -- Only the member's own rows, only the target space.
 begin;
 select plan(24);
+select tests.one_organization();
 
 do $$
 declare

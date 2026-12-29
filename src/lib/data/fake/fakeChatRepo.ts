@@ -73,6 +73,9 @@ export function createFakeChatRepo(db: Db, id: (prefix: string) => string): Chat
         // SQL: access_groups_space_in_hub, access_groups_one_per_space, access_groups_space_not_default.
         const home = db.spaces.find((s) => s.id === community.spaceId);
         if (!home || !isHubSpace(home)) throw new ConstraintError('space group needs the hub community');
+        if (db.spaces.find((s) => s.id === spaceId)?.organizationId !== home.id) {
+          throw new ConstraintError('space group needs the community of its organization');
+        }
         if (isDefault) throw new ConstraintError('the default group has no space');
         if (db.accessGroups.some((g) => g.communityId === input.communityId && g.spaceId === spaceId && g.clubId === null)) {
           throw new ConstraintError('one group per space');

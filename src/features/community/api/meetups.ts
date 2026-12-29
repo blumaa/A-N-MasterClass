@@ -6,13 +6,13 @@
 // page, so the link never leaks early.
 import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import { icsFor } from '@/lib/calendar/ics';
+import { JOIN_OPENS_MINUTES } from '@/lib/calendar/joinWindow';
 import { nearOccurrences, occurrenceKey, occurrenceOf, occurrencesBetween, parseOccurrenceKey, type Occurrence } from '@/lib/calendar/recurrence';
 import type { CommandResult } from '@/lib/data/commandResult';
 import type { Repo } from '@/lib/data/repo';
 import type { Meetup, MeetupOccurrence, MeetupRsvp, Product } from '@/lib/data/types';
 import { communityAccess, reachesGroup, type CommunityAccess } from './access';
 
-export const JOIN_OPENS_MINUTES = 15;
 /** Listing bound per series: the last ended occurrences and the next ones. */
 export const PAST_PER_SERIES = 3;
 export const UPCOMING_PER_SERIES = 10;
@@ -72,7 +72,16 @@ const shownOccurrence = (m: Meetup, n: number, edits: readonly MeetupOccurrence[
   return o && !o.cancelled ? o : null;
 };
 
-const byStart = (a: MeetupItem, b: MeetupItem) => a.startsAt.getTime() - b.startsAt.getTime();
+/** Shown occurrences starting in [from, to), dates moved into it included. */
+export function shownBetween(m: Meetup, edits: readonly MeetupOccurrence[], from: Date, to: Date): Occurrence[] {
+  const moved = edits.filter((e) => e.startsAt !== null).map((e) => e.occurrence);
+  return [...new Set([...occurrencesBetween(m, from, to), ...moved])].flatMap((n) => {
+    const o = shownOccurrence(m, n, edits);
+    return o && o.startsAt >= from && o.startsAt < to ? [o] : [];
+  });
+}
+
+const byStart = (a: { startsAt: Date }, b: { startsAt: Date }) => a.startsAt.getTime() - b.startsAt.getTime();
 
 /** A visible meetup with everything its listings need, loaded once. */
 type Series = { m: Meetup; edits: MeetupOccurrence[]; rsvps: MeetupRsvp[] };
@@ -117,11 +126,7 @@ export function nearMeetups({ ctx, series }: MeetupSeries): MeetupList {
 /** What starts in [from, to), soonest first; dates moved into or out of the range count where they are now. */
 export function meetupsBetween({ ctx, series }: MeetupSeries, from: Date, to: Date): MeetupItem[] {
   return series
-    .flatMap((s) => {
-      const moved = s.edits.filter((e) => e.startsAt !== null).map((e) => e.occurrence);
-      return itemsOf(s, new Set([...occurrencesBetween(s.m, from, to), ...moved]), ctx);
-    })
-    .filter((m) => m.startsAt >= from && m.startsAt < to)
+    .flatMap(({ m, edits, rsvps }) => shownBetween(m, edits, from, to).map((o) => toItem(m, o, rsvps, ctx)))
     .toSorted(byStart);
 }
 

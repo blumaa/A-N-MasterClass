@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { parseNewPassword, parseSignIn } from './forms';
+import { parseEmail, parseNewPassword, parseSignIn } from './forms';
 
 const form = (entries: Record<string, string>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries(entries)) f.set(k, v);
   return f;
 };
+
+describe('parseEmail', () => {
+  it('normalizes a good email, refuses a bad or missing one', () => {
+    expect(parseEmail(form({ email: ' Ana@Example.com ' }))).toEqual({ ok: true, email: 'ana@example.com' });
+    expect(parseEmail(form({ email: 'nope' })).ok).toBe(false);
+    expect(parseEmail(new FormData()).ok).toBe(false);
+  });
+});
 
 describe('parseSignIn', () => {
   it('normalizes the email and keeps the password as typed', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubCommandFromForm, membershipFromForm } from './clubsFromForm';
+import { clubCommandFromForm, emailClubFromForm, membershipFromForm } from './clubsFromForm';
 
 const parse = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -32,5 +32,26 @@ describe('clubCommandFromForm', () => {
     expect(read({ op: 'join', clubId: 'c' })).toEqual({ ok: true, command: { op: 'join', clubId: 'c' } });
     expect(read({ op: 'leave', clubId: 'c' })).toEqual({ ok: true, command: { op: 'leave', clubId: 'c' } });
     expect(read({ op: 'join' })).toMatchObject({ ok: false });
+  });
+
+  it('reads email choices: only what is switched on', () => {
+    const form = new FormData();
+    form.set('op', 'emails');
+    form.set('clubId', 'c');
+    form.append('on', 'messages');
+    expect(membershipFromForm(form)).toEqual({ ok: true, command: { op: 'emails', clubId: 'c', emailReminders: false, emailMessages: true } });
+  });
+
+  it('reads an email; refuses empty or too long', () => {
+    const read = (subject: string, body: string) => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries({ op: 'send', clubId: 'c', subject, body })) form.set(k, v);
+      return emailClubFromForm(form);
+    };
+    expect(read(' Hi ', 'Two\n\nparts')).toEqual({ ok: true, command: { op: 'send', clubId: 'c', subject: 'Hi', body: 'Two\n\nparts' } });
+    expect(read('', 'x')).toMatchObject({ ok: false });
+    expect(read('Hi', '')).toEqual({ ok: false, message: 'Write something first.' });
+    expect(read('x'.repeat(201), 'x')).toEqual({ ok: false, message: 'Subject: 200 characters at most.' });
+    expect(read('Hi', 'x'.repeat(10_001))).toEqual({ ok: false, message: 'Message: 10,000 characters at most.' });
   });
 });

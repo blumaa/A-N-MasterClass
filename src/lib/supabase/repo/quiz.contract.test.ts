@@ -2,13 +2,18 @@
 // submit_quiz reads auth.uid(), so the member runs signed in (RLS: 190-quizzes.test.sql).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { QUIZ_EMPTY, QUIZ_PASS_PERCENT, QUIZ_QUESTION_OPTIONS } from '@/lib/data/errors';
+import type { ContentRepo } from '@/lib/data/contentRepo';
+import { createContentRepo } from './content';
 import { createCoreRepo, type CoreRepo } from './core';
+import { publishedStep } from './testing/publishedStep';
 import { createQuizRepo, type QuizRepo } from './quiz';
 import { contractEnabled, createContractSpace, type ContractSpace } from './testing/contractSpace';
 
 describe.skipIf(!contractEnabled)('quiz repo (Supabase contract)', () => {
   let fx: ContractSpace;
   let core: CoreRepo;
+  let content: ContentRepo;
+  let program: string;
   let service: QuizRepo;
   let member: QuizRepo;
   let student: string;
@@ -24,12 +29,11 @@ describe.skipIf(!contractEnabled)('quiz repo (Supabase contract)', () => {
     service = createQuizRepo(ctx);
     const prog = await core.createProduct({ spaceId: fx.spaceId, kind: 'program', slug: 'quiz', title: 'Q' });
     await core.updateProduct(prog.id, { status: 'published' });
-    const mod = await core.createModule({ programId: prog.id, title: 'M' });
-    await core.updateModule(mod.id, { status: 'published' });
-    const step = await core.createStep({ moduleId: mod.id, title: 'S' });
-    await core.updateStep(step.id, { status: 'published' });
-    quiz = (await core.createPart({ stepId: step.id, kind: 'quiz' })).id;
-    empty = (await core.createPart({ stepId: step.id, kind: 'quiz' })).id;
+    program = prog.id;
+    content = createContentRepo(ctx);
+    const step = await publishedStep(content, fx.spaceId, program);
+    quiz = (await content.addQuiz(step)).id;
+    empty = (await content.addQuiz(step)).id;
     student = await fx.newUser('student');
     await core.createGrant({ productId: prog.id, profileId: student, source: 'manual' });
     const client = await fx.signIn('student', student);
@@ -41,8 +45,8 @@ describe.skipIf(!contractEnabled)('quiz repo (Supabase contract)', () => {
   });
 
   it('saves, edits and lists questions; the key stays with editors', async () => {
-    expect((await core.updatePart(quiz, { passPercent: 60 })).passPercent).toBe(60);
-    await expect(core.updatePart(quiz, { passPercent: 101 })).rejects.toThrow(QUIZ_PASS_PERCENT);
+    expect((await content.updatePart(quiz, { passPercent: 60 })).passPercent).toBe(60);
+    await expect(content.updatePart(quiz, { passPercent: 101 })).rejects.toThrow(QUIZ_PASS_PERCENT);
     const q1 = await service.saveQuizQuestion({ partId: quiz, questionId: null, prompt: 'One?', options: opts(['A', false], ['B', true]) });
     await service.saveQuizQuestion({ partId: quiz, questionId: q1, prompt: 'One', options: opts(['A', true], ['B', false]) });
     await service.saveQuizQuestion({ partId: quiz, questionId: null, prompt: 'Two', options: opts(['C', true], ['D', true], ['E', false]) });
@@ -62,12 +66,12 @@ describe.skipIf(!contractEnabled)('quiz repo (Supabase contract)', () => {
 
   it('grades a member attempt on the server', async () => {
     const [one, two] = await member.quizQuestions([quiz]);
-    const half = await member.submitQuiz(quiz, student, [one!.options[0]!.id, two!.options[0]!.id]);
+    const half = await member.submitQuiz(program, quiz, student, [one!.options[0]!.id, two!.options[0]!.id]);
     expect(half).toMatchObject({ partId: quiz, profileId: student, score: 50, passed: false, correctQuestionIds: [one!.id] });
-    const full = await member.submitQuiz(quiz, student, [one!.options[0]!.id, two!.options[0]!.id, two!.options[1]!.id]);
+    const full = await member.submitQuiz(program, quiz, student, [one!.options[0]!.id, two!.options[0]!.id, two!.options[1]!.id]);
     expect(full).toMatchObject({ score: 100, passed: true });
-    expect((await member.quizAttempts(student, [quiz])).map((a) => a.id)).toEqual([full.id, half.id]);
-    await expect(member.submitQuiz(empty, student, [])).rejects.toThrow(QUIZ_EMPTY);
+    expect((await member.quizAttempts(student, program, [quiz])).map((a) => a.id)).toEqual([full.id, half.id]);
+    await expect(member.submitQuiz(program, empty, student, [])).rejects.toThrow(QUIZ_EMPTY);
   });
 
   it('deletes a question', async () => {

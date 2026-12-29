@@ -2,7 +2,7 @@
 // Semantics mirror src/lib/data/fake/fakeChatRepo.ts; constraints come from the SQL schema.
 import { ConstraintError } from '@/lib/data/errors';
 import type { Repo } from '@/lib/data/repo';
-import { check, unwrap, unwrapMaybe, type RepoCtx } from './context';
+import { check, everyRow, unwrap, unwrapMaybe, type RepoCtx } from './context';
 import { toBlock, toDmRead, toDmThread, toMessage } from './mapChat';
 
 export type ChatRepo = Pick<
@@ -28,10 +28,13 @@ const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x
 export function createChatRepo({ db }: RepoCtx): ChatRepo {
   return {
     async messages(where, limit) {
-      const q = (await db()).from('messages').select('*');
-      const scoped = 'channelId' in where ? q.eq('channel_id', where.channelId) : q.eq('thread_id', where.threadId);
+      const supabase = await db();
+      const [column, id] = 'channelId' in where ? (['channel_id', where.channelId] as const) : (['thread_id', where.threadId] as const);
       // Latest `limit` rows, then flipped to oldest first.
-      const rows = unwrap(await scoped.order('created_at', { ascending: false }).order('id').limit(limit));
+      const rows = await everyRow(
+        (from, to) => supabase.from('messages').select('*').eq(column, id).order('created_at', { ascending: false }).order('id').range(from, to),
+        limit,
+      );
       return rows.map(toMessage).reverse();
     },
     async message(id) {

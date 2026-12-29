@@ -1,5 +1,7 @@
 // In-memory tables for DATA_SOURCE=fake. REPLACED BY: Supabase tables (supabase/migrations).
 import type {
+  Lesson,
+  Resource,
   Coupon,
   ProviderPlan,
   Subscription,
@@ -12,10 +14,6 @@ import type {
   CoachingProgram,
   CoachingSession,
   CoachSettings,
-  Episode,
-  PodcastFeed,
-  PodcastSettings,
-  ProductFile,
   SessionNote,
   Block,
   Challenge,
@@ -26,26 +24,29 @@ import type {
   PointsEntry,
   Channel,
   ChannelMember,
+  ClubEmail,
   ClubMember,
+  ClubReminder,
   ModerationLogEntry,
+  ChangeLogEntry,
   CommunitySettings,
   DmRead,
   DmThread,
   Message,
   ClaimToken,
+  OrganizationClosing,
+  OrganizationMail,
   Comment,
   CommunityStaff,
   Contact,
   Grant,
   Member,
-  Module,
   Notification,
   Offer,
   OfferProduct,
   Order,
   Page,
   PageVersion,
-  Part,
   PaymentCredentials,
   PaymentEnv,
   Post,
@@ -64,6 +65,7 @@ import type {
   Step,
   StepProgress,
 } from '../types';
+import type { FakeLessonStep, FakePart, FakeProgramLesson } from './fakeContentRepo';
 import type { FakeReport } from './fakeModerationRepo';
 import type { FakeQuizOption, FakeQuizQuestion } from './fakeQuizRepo';
 
@@ -77,9 +79,12 @@ export type Db = {
   branding: SpaceBranding[];
   members: Member[];
   products: Product[];
-  modules: Module[];
+  resources: Resource[];
   steps: Step[];
-  parts: Part[];
+  lessons: Lesson[];
+  programLessons: FakeProgramLesson[];
+  lessonSteps: FakeLessonStep[];
+  parts: FakePart[];
   quizQuestions: FakeQuizQuestion[];
   /** Options carry the answer key here; Supabase keeps it in quiz_keys. */
   quizOptions: FakeQuizOption[];
@@ -101,9 +106,17 @@ export type Db = {
   paymentCredentials: PaymentCredentials[];
   /** Stands in for Supabase Vault. */
   paymentSecrets: { spaceId: string; env: PaymentEnv; secret: string }[];
+  organizationClosings: OrganizationClosing[];
+  /** SQL: person_profiles.closing_told_at. */
+  closingTold: { organizationId: string; profileId: string }[];
+  organizationMail: OrganizationMail[];
+  /** Stands in for Supabase Vault. */
+  mailSecrets: { organizationId: string; password: string }[];
   contacts: Contact[];
   claimTokens: ClaimToken[];
   clubMembers: ClubMember[];
+  clubEmails: ClubEmail[];
+  clubRemindersSent: (ClubReminder & { profileId: string; sentAt: Date })[];
   accessGroups: AccessGroup[];
   channels: Channel[];
   channelMembers: ChannelMember[];
@@ -111,6 +124,8 @@ export type Db = {
   reports: FakeReport[];
   postApprovalMembers: { communityId: string; profileId: string }[];
   moderationLog: ModerationLogEntry[];
+  /** Triggers write it in SQL; the fake has only seeded rows. */
+  changeLog: ChangeLogEntry[];
   messages: Message[];
   dmThreads: DmThread[];
   dmReads: DmRead[];
@@ -139,10 +154,6 @@ export type Db = {
   calendarConnections: CalendarConnection[];
   /** Stands in for Supabase Vault. */
   calendarSecrets: { spaceId: string; refreshToken: string }[];
-  podcasts: PodcastSettings[];
-  episodes: Episode[];
-  podcastFeeds: PodcastFeed[];
-  productFiles: ProductFile[];
 };
 
 export const emptyDb = (): Db => ({
@@ -154,8 +165,11 @@ export const emptyDb = (): Db => ({
   branding: [],
   members: [],
   products: [],
-  modules: [],
+  resources: [],
   steps: [],
+  lessons: [],
+  programLessons: [],
+  lessonSteps: [],
   parts: [],
   quizQuestions: [],
   quizOptions: [],
@@ -175,9 +189,15 @@ export const emptyDb = (): Db => ({
   providerPlans: [],
   paymentCredentials: [],
   paymentSecrets: [],
+  organizationClosings: [],
+  closingTold: [],
+  organizationMail: [],
+  mailSecrets: [],
   contacts: [],
   claimTokens: [],
   clubMembers: [],
+  clubEmails: [],
+  clubRemindersSent: [],
   accessGroups: [],
   channels: [],
   channelMembers: [],
@@ -185,6 +205,7 @@ export const emptyDb = (): Db => ({
   reports: [],
   postApprovalMembers: [],
   moderationLog: [],
+  changeLog: [],
   messages: [],
   dmThreads: [],
   dmReads: [],
@@ -212,8 +233,4 @@ export const emptyDb = (): Db => ({
   sessionNotes: [],
   calendarConnections: [],
   calendarSecrets: [],
-  podcasts: [],
-  episodes: [],
-  podcastFeeds: [],
-  productFiles: [],
 });

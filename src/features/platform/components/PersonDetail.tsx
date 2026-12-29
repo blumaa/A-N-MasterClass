@@ -1,19 +1,16 @@
 'use client';
-// Platform > one person (G1): sign-in status with a fresh link, role, spaces they own, remove.
-// Your own page: no role change, no remove, no link (one super admin always stays).
+// Platform > one person (G1): sign-in status with a fresh link, spaces they own, remove.
+// Your own page: no remove, no link (one platform admin always stays).
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ActionForm } from '@/components/ActionForm/ActionForm';
-import { ChoiceSelect } from '@/components/fields/fields';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { AppLink } from '@/components/ui/links';
 import { Badge, Button, ConfirmDialog, Stack, Text, useToast } from '@/components/ui/mds';
-import { PLATFORM_ROLES } from '@/lib/data/types';
 import { platformPeopleHref, platformSpaceHref } from '@/lib/platformPaths';
 import { platformAction } from '../actions';
 import { accountStatusDetail } from '../accountStatus';
 import type { PlatformPerson } from '../api/people';
-import { PLATFORM_ROLE_LABELS } from '../platformRoles';
 import { SPACE_STATUS_LABELS } from '../spaceStatus';
 import { AccountStatusBadge } from './AccountStatusBadge';
 import { removeFromPlatform } from './PeopleTable';
@@ -49,16 +46,14 @@ function RemoveButton({ email }: { email: string }) {
 }
 
 export function PersonDetail({ person, isYou }: { person: PlatformPerson; isYou: boolean }) {
-  const { profile, role, status, spaces } = person;
+  const { profile, status, spaces } = person;
   const crumbs = [{ label: 'People', href: platformPeopleHref }];
-  if (!role)
+  if (!profile.isPlatformAdmin)
     return (
       <Stack gap="loose">
-        <PageHeader title={profile.email} crumbs={crumbs} description="Has an account but no platform role." />
-        <Section title="Add to the platform" description="Give them a role. Then copy a sign-in link for them from this page.">
-          <ActionForm action={platformAction} done="Added" fields={{ op: 'setRole', email: profile.email }} submit="Add" inline>
-            <ChoiceSelect name="role" label="Role" value="creator" options={PLATFORM_ROLES} labels={PLATFORM_ROLE_LABELS} />
-          </ActionForm>
+        <PageHeader title={profile.email} crumbs={crumbs} description="Has an account but is not a platform admin." />
+        <Section title="Add to the platform" description="They will see every space and can change anything. Then copy a sign-in link for them from this page.">
+          <ActionForm action={platformAction} done="Added" fields={{ op: 'setAdmin', email: profile.email, on: 'true' }} submit="Add" inline />
         </Section>
       </Stack>
     );
@@ -67,12 +62,7 @@ export function PersonDetail({ person, isYou }: { person: PlatformPerson; isYou:
       <PageHeader
         title={profile.email}
         crumbs={crumbs}
-        badges={
-          <>
-            <Badge>{PLATFORM_ROLE_LABELS[role]}</Badge>
-            {isYou ? <Badge>You</Badge> : null}
-          </>
-        }
+        badges={isYou ? <Badge>You</Badge> : undefined}
       />
 
       <Section title="Sign-in">
@@ -84,16 +74,6 @@ export function PersonDetail({ person, isYou }: { person: PlatformPerson; isYou:
           <div>
             <SignInLinkButton who={profile.email} fields={{ op: 'personLink', profileId: profile.id }} />
           </div>
-        )}
-      </Section>
-
-      <Section title="Role" description="Creators make and run their own spaces. Super admins see every space and can change anything.">
-        {isYou ? (
-          <Text tone="secondary">You cannot change your own role.</Text>
-        ) : (
-          <ActionForm action={platformAction} done="Role saved" fields={{ op: 'setRole', email: profile.email }} submit="Save role" inline>
-            <ChoiceSelect name="role" label="Role" value={role} options={PLATFORM_ROLES} labels={PLATFORM_ROLE_LABELS} />
-          </ActionForm>
         )}
       </Section>
 

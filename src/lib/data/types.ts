@@ -1,10 +1,10 @@
 // Domain rows. Mirror supabase/migrations (snake_case there, camelCase here).
 import type { Role, StaffRole } from '@/lib/auth/capabilities';
 import type { Currency } from '@/lib/commerce/money';
-import type { Doc } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
 import type { PublishStatus } from '@/lib/programs/access';
 import type { SiteSection } from '@/lib/site/sections';
+import type { LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 
 export type { Currency, PublishStatus, Role };
@@ -15,33 +15,40 @@ export type SpaceStatus = (typeof SPACE_STATUSES)[number];
 
 export type Space = {
   id: string;
+  /** The organization it belongs to (G45). An organization is its hub space: id = organizationId. */
+  organizationId: string;
   slug: string;
   name: string;
   status: SpaceStatus;
   locale: string;
   /** Dev/demo space (G10, G21): kept out of revenue and analytics. */
   isTest: boolean;
+  /** Member library is on (G39). */
+  libraryOn: boolean;
+  /** Own words on the organization's front page (G48). null = none. */
+  frontPageText: string | null;
 };
 
 /** A host attached to a space (G17). Host stored lowercase. */
 export type SpaceDomain = { host: string; spaceId: string; isPrimary: boolean };
 
-/** isPlatformAdmin: super admin. isCreator: makes and runs own spaces. At most one is true (G1). */
-export type Profile = { id: string; email: string; isPlatformAdmin: boolean; isCreator: boolean };
-
-export const PLATFORM_ROLES = ['admin', 'creator'] as const;
-export type PlatformRole = (typeof PLATFORM_ROLES)[number];
+/** isPlatformAdmin: platform admin, runs the platform (G1). */
+export type Profile = { id: string; email: string; isPlatformAdmin: boolean };
 
 /** One per person, same on every site (G30). avatarPath: object in the public `site` bucket (<any space>/avatars/<profile>/<name>). */
 export type PersonProfile = {
+  organizationId: string;
   profileId: string;
   displayName: string;
   avatarPath: string | null;
   bio: string | null;
 };
 
+/** A person of an organization with their login email. */
+export type OrganizationPerson = Omit<PersonProfile, 'organizationId'> & { email: string };
+
 /** A person who belongs to a space. */
-export type SpaceProfile = PersonProfile & { spaceId: string };
+export type SpaceProfile = Omit<PersonProfile, 'organizationId'> & { spaceId: string };
 
 export type NewSpaceProfile = Pick<SpaceProfile, 'spaceId' | 'profileId' | 'displayName'>;
 
@@ -52,6 +59,7 @@ export type HeaderDisplay = (typeof HEADER_DISPLAYS)[number];
 
 export type SpaceBranding = {
   spaceId: string;
+  look: LookId;
   colors: BrandColors | null;
   fontHeading: FontId | null;
   fontBody: FontId | null;
@@ -61,16 +69,17 @@ export type SpaceBranding = {
   headerDisplay: HeaderDisplay;
 };
 
-export type Member = { spaceId: string; profileId: string; role: Role };
+export type Member = { spaceId: string; profileId: string; role: StaffRole };
 /** Studio Team row: staff with name and email. */
-export type StaffEntry = { profileId: string; role: Role; displayName: string; email: string };
+export type StaffEntry = { profileId: string; role: StaffRole; displayName: string; email: string };
 export type NewStaff = { spaceId: string; email: string; role: StaffRole; displayName: string };
 /** Studio People: a person added by hand (Kajabi "Grant offer"). */
 export type NewPerson = { spaceId: string; email: string; displayName: string };
 /** Someone in a community: staff who reach it carry their space role, grant holders null. */
+/** shared: admin of a space of the organization, on its hub (G48). */
 export type RosterEntry = { profileId: string; role: Role | null };
 
-export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'podcast', 'download', 'club'] as const;
+export const PRODUCT_KINDS = ['program', 'community', 'coaching', 'club'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 export type Product = {
@@ -88,57 +97,11 @@ export type Product = {
   certificates: boolean;
   /** Cover image: object path in the public `site` bucket, space folder. null = placeholder. */
   coverPath: string | null;
+  /** Listed on the organization's front page (G48); its own page and the space page are not affected. */
+  onFrontPage: boolean;
 };
 
-export type Module = {
-  id: string;
-  programId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-  unlockAfterStepId: string | null;
-  /** Locked until the member passes this quiz part (G26). */
-  unlockQuizPartId: string | null;
-  releaseAfterDays: number | null;
-  releaseAt: Date | null;
-};
-
-export type Step = {
-  id: string;
-  moduleId: string;
-  title: string;
-  description: string | null;
-  position: number;
-  status: PublishStatus;
-};
-
-export const PART_KINDS = ['video', 'text', 'download', 'image', 'embed', 'quiz'] as const;
-export type PartKind = (typeof PART_KINDS)[number];
-
-/** Image description for screen readers. SQL: parts_alt_text check. */
-export const PART_ALT_MAX = 500;
-
-export type Part = {
-  id: string;
-  stepId: string;
-  kind: PartKind;
-  title: string | null;
-  position: number;
-  /** Rich text (TipTap document); null when blank. */
-  text: Doc | null;
-  /** Vimeo video ref: "<id>" or "<id>/<hash>" (unlisted). See src/lib/video/vimeo.ts. */
-  vimeoId: string | null;
-  aspect: number | null;
-  /** Download parts: the file. Image parts: the picture. Bucket `resources`, program folder. */
-  filePath: string | null;
-  /** Image parts: description for screen readers. */
-  altText: string | null;
-  /** Bytes as the browser reported at upload (download parts). */
-  fileSize: number | null;
-  /** Quiz pass mark in percent, 1..100. Null: any attempt passes. */
-  passPercent: number | null;
-};
+export * from './contentTypes';
 
 // Quizzes (G26). Options never carry the answer key; editors read it with Repo.quizKey.
 export type QuizOption = { id: string; label: string };
@@ -169,6 +132,7 @@ export type SharedCertificate = {
 
 export type QuizAttempt = {
   id: string;
+  programId: string;
   partId: string;
   profileId: string;
   /** Percent of questions right, 0..100. */
@@ -194,7 +158,6 @@ export type Grant = {
   accessGroupId: string | null;
 };
 
-export type StepProgress = { profileId: string; stepId: string; completedAt: Date };
 
 // Site builder (G11, G25). Sections live in jsonb; see lib/site/sections.ts.
 export const PAGE_KINDS = ['page', 'post'] as const;
@@ -434,7 +397,18 @@ export type ClaimToken = {
   profileId: string;
   expiresAt: Date;
   usedAt: Date | null;
+  /** When the link went out by email; unset for links handed over another way. */
+  emailedAt?: Date | null;
 };
+
+export const MAIL_PORTS = [465, 587] as const;
+export type MailPort = (typeof MAIL_PORTS)[number];
+
+/** An organization that was closed (G50). Members have access until the end date. */
+export type OrganizationClosing = { organizationId: string; closedAt: Date; accessUntil: Date };
+
+/** Mailbox an organization sends from (G49). Its password is never part of it. */
+export type OrganizationMail = { organizationId: string; host: string; port: MailPort; address: string; updatedAt: Date };
 
 // Community (G12, G13, G15). Launch 1 = feed channels. A community is a product (kind 'community'):
 // members are grant holders; owner/admin reach every community, other staff only ticked ones.
@@ -490,8 +464,32 @@ export type Channel = {
   position: number;
 };
 
-/** Someone who joined a club (G32). */
-export type ClubMember = { clubId: string; profileId: string; joinedAt: Date };
+/** Someone who joined a club (G32), with the emails they want from it. */
+export type ClubMember = {
+  clubId: string;
+  profileId: string;
+  joinedAt: Date;
+  emailReminders: boolean;
+  emailMessages: boolean;
+  /** Joined through a grant (paid club, G44): counts only while a grant is active. */
+  byGrant: boolean;
+};
+export type ClubEmailChoices = Pick<ClubMember, 'emailReminders' | 'emailMessages'>;
+
+/** An email staff sent to the members of a club. Counts stay null until the sending has ended. */
+export type ClubEmail = {
+  id: string;
+  clubId: string;
+  /** null = the sender's data was erased. */
+  sentBy: string | null;
+  subject: string;
+  body: string;
+  createdAt: Date;
+  sent: number | null;
+  failed: number | null;
+};
+/** One date of a club meeting. */
+export type ClubReminder = { clubId: string; meetupId: string; occurrence: number };
 
 /** Invited members of a private channel. */
 export type ChannelMember = { channelId: string; profileId: string };
@@ -700,6 +698,23 @@ export type ModerationLogEntry = {
   createdAt: Date;
 };
 
+/** One changed field; from and to only for short plain fields. */
+export type FieldChange = { field: string; from?: string | null; to?: string | null };
+/** One row of the history (G47), written by the database. what: table name. spaceId null: the space is gone. actorName null: the person is. */
+export type ChangeLogEntry = {
+  id: string;
+  organizationId: string;
+  spaceId: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  byPlatform: boolean;
+  action: 'added' | 'changed' | 'removed';
+  what: string;
+  label: string | null;
+  changes: FieldChange[];
+  createdAt: Date;
+};
+
 /** A photo on a feed post, in the `community` bucket (post's channel folder). Max 10 per post. */
 export type PostPhoto = { id: string; postId: string; path: string; thumbPath: string | null; position: number };
 /** Photo being added: the photo and its small copy for the grid (null for GIFs). Same folder. */
@@ -850,55 +865,7 @@ export type CalendarConnection = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Podcasts and downloads (G18): Kajabi Podcasts (private, per-buyer feed) and Downloads products.
+// Content library audio (G38).
 
-/** episodic = newest first; serial = oldest first, by season (Apple itunes:type). */
-export const PODCAST_ORDERS = ['episodic', 'serial'] as const;
-export type PodcastOrder = (typeof PODCAST_ORDERS)[number];
-
-/** Apple itunes:episodeType values. */
-export const EPISODE_TYPES = ['full', 'bonus', 'trailer'] as const;
-export type EpisodeType = (typeof EPISODE_TYPES)[number];
-
-/** Kajabi episode upload limit: one MP3 up to 250 MB. */
-export const EPISODE_MAX_BYTES = 250 * 1024 * 1024;
-
-/** Show settings of a podcast product. */
-export type PodcastSettings = {
-  productId: string;
-  author: string;
-  /** Show-wide explicit flag (itunes:explicit). */
-  explicit: boolean;
-  order: PodcastOrder;
-};
-
-export type Episode = {
-  id: string;
-  productId: string;
-  title: string;
-  type: EpisodeType;
-  season: number | null;
-  showNotes: string;
-  /** Object path in the private `resources` bucket (an .mp3). */
-  audioPath: string;
-  audioBytes: number;
-  durationS: number | null;
-  explicit: boolean;
-  /** null = unscheduled (staff only); in the future = scheduled; else published. */
-  publishAt: Date | null;
-  createdAt: Date;
-};
-
-/** A buyer's private feed of one podcast. The token in the URL is the credential. */
-export type PodcastFeed = { productId: string; profileId: string; token: string; createdAt: Date };
-
-/** One file of a download product. */
-export type ProductFile = {
-  id: string;
-  productId: string;
-  title: string;
-  /** Object path in the private `resources` bucket. */
-  filePath: string;
-  sizeBytes: number;
-  createdAt: Date;
-};
+/** One MP3 up to 250 MB. */
+export const AUDIO_MAX_BYTES = 250 * 1024 * 1024;

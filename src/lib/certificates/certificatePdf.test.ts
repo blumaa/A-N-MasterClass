@@ -14,7 +14,7 @@ const WEBP = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
 let fonts: CertificateFonts;
 let input: CertificateInput;
 beforeAll(async () => {
-  fonts = await certificateFonts({ heading: null, body: null });
+  fonts = await certificateFonts({ heading: 'lora', body: 'source-sans-3' });
   input = {
     spaceName: 'Alexander',
     programTitle: 'Shibari 101',

@@ -1,6 +1,7 @@
 -- Launch 6 item 7: typing topics. Receive = read right. Send = post right. Data topics stay database-only.
 begin;
 select plan(20);
+select tests.one_organization();
 
 do $$
 declare

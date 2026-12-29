@@ -24,6 +24,8 @@ export type CheckoutFormProps = {
   /** PayPal REST client id of the space; null = dev fake provider. */
   clientId: string | null;
   locale: string;
+  /** Signed-in buyer's account email, filled in: a typo would give the access to another account. */
+  buyerEmail?: string;
   /** Kajabi shows the coupon box only when the offer has an active coupon. */
   couponField: boolean;
   /** Coupon from the checkout link (`coupon_code`), already checked on the server. */
@@ -37,10 +39,10 @@ export type CheckoutFormProps = {
 const FAILED = 'Something went wrong. Please try again.';
 
 export function CheckoutForm(props: CheckoutFormProps) {
-  const { offer, clientId, locale, couponField, linkCoupon = null, applyCouponAction, startAction } = props;
+  const { offer, clientId, locale, couponField, buyerEmail = '', linkCoupon = null, applyCouponAction, startAction } = props;
   const recurring = offer.kind !== 'one_time';
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(buyerEmail);
   const [waiver, setWaiver] = useState(false);
   const [consent, setConsent] = useState(false);
   const [withBump, setWithBump] = useState(false);

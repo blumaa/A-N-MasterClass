@@ -5,7 +5,7 @@ import { Badge, DataTable, Inline, Select } from "@/components/ui/mds";
 import { STAFF_ROLES } from "@/lib/auth/capabilities";
 import { teamAction } from "../actions";
 import type { TeamRow } from "../api/team";
-import { ROLE_LABELS } from "../roleLabels";
+import { ROLE_LABELS } from "@/lib/labels";
 import styles from "./Team.module.css";
 
 function RoleCell({ row }: { row: TeamRow }) {

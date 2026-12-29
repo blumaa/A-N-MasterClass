@@ -30,6 +30,27 @@ export function unwrap<R extends Result>({ data, error }: R): Data<R> {
   return data as Data<R>;
 }
 
+/** Supabase answers with at most this many rows. */
+export const ROWS_PER_ANSWER = 1000;
+
+/**
+ * Every row of a list, answer by answer: one answer is silently cut at ROWS_PER_ANSWER. The query needs
+ * an order that ends in a unique column, or rows repeat and go missing between answers.
+ */
+export async function everyRow<R extends { data: unknown[] | null; error: PgError | null }>(
+  page: (from: number, to: number) => PromiseLike<R>,
+  most = Infinity,
+): Promise<NonNullable<R['data']>> {
+  const all: unknown[] = [];
+  while (all.length < most) {
+    const want = Math.min(ROWS_PER_ANSWER, most - all.length);
+    const rows = unwrap(await page(all.length, all.length + want - 1)) as unknown[];
+    all.push(...rows);
+    if (rows.length < want) break;
+  }
+  return all as NonNullable<R['data']>;
+}
+
 /** maybeSingle(): row, null when absent, or throw the mapped error. */
 export function unwrapMaybe<R extends Result>({ data, error }: R): Data<R> | null {
   if (error) throw toDataError(error);
@@ -41,6 +62,11 @@ export function check({ error }: { error: PgError | null }): void {
   if (error) throw toDataError(error);
 }
 
+/** Ids travel in the URL of a filter: lists of any length go in pieces. */
+export function chunked<T>(items: T[], size = 100): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+}
+
 export const toDate = (v: string): Date => new Date(v);
 export const toDateOrNull = (v: string | null): Date | null => (v === null ? null : new Date(v));
 export const isoOrNull = (v: Date | null | undefined): string | null | undefined =>
@@ -49,7 +75,7 @@ export const isoOrNull = (v: Date | null | undefined): string | null | undefined
 /** Next position among siblings: max + 1, 0 when none (same as the fake repo). */
 export async function nextPosition(
   db: Db,
-  table: 'products' | 'modules' | 'steps' | 'parts' | 'channels' | 'post_photos',
+  table: 'products' | 'program_lessons' | 'lesson_steps' | 'parts' | 'channels' | 'post_photos',
   column: string,
   value: string,
 ): Promise<number> {

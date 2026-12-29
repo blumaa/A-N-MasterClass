@@ -11,6 +11,11 @@ const field = (form: FormData, name: string): string => {
   return typeof value === 'string' ? value : '';
 };
 
+export function parseEmail(form: FormData): Parsed<{ email: string }> {
+  const email = normalizeEmail(field(form, 'email'));
+  return isEmail(email) ? { ok: true, email } : { ok: false, message: 'Enter your email.' };
+}
+
 export function parseSignIn(form: FormData): Parsed<{ email: string; password: string }> {
   const email = normalizeEmail(field(form, 'email'));
   const password = field(form, 'password');

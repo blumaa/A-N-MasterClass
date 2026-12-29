@@ -19,7 +19,7 @@ const community: Product = {
   position: 0,
   themeOverride: null,
   certificates: false,
-  coverPath: null,
+  coverPath: null, onFrontPage: true,
 };
 const channel = (id: string, title: string, position: number, over: Partial<Channel> = {}): Channel => ({
   id,
@@ -50,6 +50,7 @@ const view = (over: Partial<StudioCommunity> = {}): StudioCommunity => ({
   approvalMembers: [],
   staff: [{ profileId: 'a', name: 'Sam', role: 'assistant', ticked: true }],
   canManageStaff: true,
+  canPublish: true,
   canModerate: true,
   ...over,
 });
@@ -121,6 +122,13 @@ describe('CommunityEditor', () => {
     expect(within(groups[1]!).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add access level' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save messaging' })).toBeInTheDocument();
+  });
+
+  it('hides the published state from admins who only share the community (G48)', () => {
+    const { rerender } = render(<CommunityEditor imageSrc={String} view={view()} />);
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument();
+    rerender(<CommunityEditor imageSrc={String} view={view({ canPublish: false })} />);
+    expect(screen.queryByRole('combobox', { name: 'Status' })).toBeNull();
   });
 
   it('shows staff ticks only with staff.manage', () => {

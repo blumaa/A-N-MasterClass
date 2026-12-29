@@ -26,8 +26,8 @@ describe('studio team (SQL space_staff, add_staff)', () => {
   });
 
   it('changes a role; removing drops community ticks in the space', async () => {
-    await repo.setMemberRole(SEED_IDS.alexander, SEED_IDS.assistant, 'admin');
-    expect(await repo.member(SEED_IDS.alexander, SEED_IDS.assistant)).toMatchObject({ role: 'admin' });
+    await repo.setMemberRole(SEED_IDS.alexander, SEED_IDS.assistant, 'owner');
+    expect(await repo.member(SEED_IDS.alexander, SEED_IDS.assistant)).toMatchObject({ role: 'owner' });
     await repo.setCommunityStaff(SEED_IDS.community, SEED_IDS.assistant, true);
     await repo.removeMember(SEED_IDS.alexander, SEED_IDS.assistant);
     expect(await repo.member(SEED_IDS.alexander, SEED_IDS.assistant)).toBeNull();

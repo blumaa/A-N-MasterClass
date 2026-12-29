@@ -1,71 +1,62 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Part } from '@/lib/data/types';
+import type { Part, Resource } from '@/lib/data/types';
 import { PartEditor } from './PartEditor';
+import { resource } from './testResource';
 
-vi.mock('../actions', () => ({ editCurriculumAction: vi.fn() }));
+vi.mock('../actions', () => ({ editContentAction: vi.fn() }));
 vi.mock('@/components/FileUpload/actions', () => ({ requestUploadAction: vi.fn() }));
 vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
 
-const part = (over: Partial<Part> = {}): Part => ({
-  id: 'p1',
-  stepId: 's1',
-  kind: 'download',
-  position: 0,
-  title: 'Checklist',
-  text: null,
-  vimeoId: null,
-  aspect: null,
-  filePath: null,
-  fileSize: null,
-  altText: null,
-  passPercent: null,
-  ...over,
-});
+const part = (over: Partial<Part> = {}): Part => ({ id: 'p1', stepId: 's1', position: 0, title: null, passPercent: null, resource: resource(), ...over });
+const show = (over: Partial<Resource>, uses = 1) => render(<PartEditor part={part({ resource: resource(over) })} first last uses={uses} />);
 
 const hidden = (container: HTMLElement, name: string) =>
   container.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`);
 
-describe('PartEditor download block', () => {
-  it('uploads a file instead of typing a path', () => {
-    const { container } = render(<PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part()} first last />);
-    expect(screen.queryByLabelText('File path')).toBeNull();
-    expect(hidden(container, 'filePath')?.value).toBe('');
-    expect(hidden(container, 'fileSize')?.value).toBe('');
-  });
-
-  it('keeps the current file and shows its size', () => {
-    const { container } = render(
-      <PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part({ filePath: 'sp/prog-1/x-safety.pdf', fileSize: 2048 })} first last />,
-    );
-    expect(hidden(container, 'filePath')?.value).toBe('sp/prog-1/x-safety.pdf');
+describe('PartEditor file blocks', () => {
+  it('keeps the current document and shows its size', () => {
+    const { container } = show({ kind: 'document', filePath: 'sp/library/x-safety.pdf', fileSize: 2048 });
+    expect(hidden(container, 'filePath')?.value).toBe('sp/library/x-safety.pdf');
     expect(hidden(container, 'fileSize')?.value).toBe('2048');
     expect(screen.getByText(/Current file: x-safety\.pdf/)).toBeInTheDocument();
   });
-});
 
-describe('PartEditor image block', () => {
-  it('uploads a picture (no rich text) and asks for its description', () => {
-    const { container } = render(<PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part({ kind: 'image' })} first last />);
+  it('starts empty for new audio', () => {
+    const { container } = show({ kind: 'audio' });
     expect(hidden(container, 'filePath')?.value).toBe('');
-    expect(screen.getByText(/JPG, PNG or WebP/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Image description/)).toHaveAttribute('name', 'altText');
-    expect(screen.queryByLabelText('Text')).toBeNull();
+    expect(screen.getByText('Audio')).toBeInTheDocument();
   });
 
-  it('previews the current picture through the lesson file route', () => {
-    const { container } = render(
-      <PartEditor
-        programId="prog-1"
-        fileHref="/programs/shibari-101/s1/files/p1"
-        part={part({ kind: 'image', filePath: 'sp/prog-1/x-tie.jpg', altText: 'A hip harness' })}
-        first
-        last
-      />,
-    );
-    expect(hidden(container, 'filePath')?.value).toBe('sp/prog-1/x-tie.jpg');
-    expect(screen.getByRole('img', { name: 'Image preview' })).toHaveAttribute('src', '/programs/shibari-101/s1/files/p1');
-    expect(screen.getByLabelText(/Image description/)).toHaveValue('A hip harness');
+  it('previews the picture through the Studio file route and asks for its description', () => {
+    show({ kind: 'picture', filePath: 'sp/library/x-tie.jpg', altText: 'A hip harness' });
+    expect(screen.getByRole('img', { name: 'Image preview' })).toHaveAttribute('src', '/studio/library/resources/r1/file');
+    expect(screen.getByLabelText(/Picture description/)).toHaveValue('A hip harness');
+  });
+});
+
+describe('PartEditor block', () => {
+  it('edits the heading and the library content in one form', () => {
+    render(<PartEditor part={part({ title: 'Read this', resource: resource({ kind: 'link', url: 'https://a.test' }) })} first last />);
+    expect(screen.getByLabelText(/Heading/)).toHaveAttribute('name', 'heading');
+    expect(screen.getByLabelText(/Name/)).toHaveValue('Safety');
+    expect(screen.getByLabelText(/Web address/)).toHaveValue('https://a.test');
+  });
+
+  it('warns only when other steps use it too', () => {
+    const { unmount } = show({}, 1);
+    expect(screen.queryByText(/Used in/)).toBeNull();
+    unmount();
+    show({}, 3);
+    expect(screen.getByText('Used in 3 steps. Changes show in all of them.')).toBeInTheDocument();
+  });
+
+  it('removes content from the step but deletes a quiz', () => {
+    const { unmount } = show({});
+    expect(screen.getByRole('button', { name: 'Remove from step' })).toBeInTheDocument();
+    unmount();
+    render(<PartEditor part={part({ resource: null })} first last />);
+    expect(screen.getByRole('button', { name: 'Delete quiz' })).toBeInTheDocument();
   });
 });
 
@@ -83,7 +74,7 @@ describe('PartEditor quiz block', () => {
   };
 
   it('edits the pass mark and each question with its key', () => {
-    const { container } = render(<PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part({ kind: 'quiz', passPercent: 80 })} first last questions={[question]} />);
+    const { container } = render(<PartEditor part={part({ passPercent: 80, resource: null })} first last questions={[question]} />);
     expect(screen.getByLabelText('Pass mark (%)')).toHaveValue(80);
     const prompts = screen.getAllByLabelText('Question') as HTMLInputElement[];
     expect(prompts.map((p) => p.value)).toEqual(['Which tool?', '']);
@@ -104,16 +95,8 @@ describe('PartEditor quiz block', () => {
   });
 
   it('offers an empty add form when the quiz has no questions', () => {
-    render(<PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part({ kind: 'quiz' })} first last />);
+    render(<PartEditor part={part({ resource: null })} first last />);
     expect(screen.getByRole('button', { name: 'Add question' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete question' })).toBeNull();
-  });
-});
-
-describe('PartEditor head', () => {
-  it('names the block kind in words', () => {
-    render(<PartEditor programId="prog-1" fileHref="/programs/shibari-101/s1/files/p1" part={part({ kind: 'video' })} first last />);
-    expect(screen.getByText('Video')).toBeInTheDocument();
-    expect(screen.queryByText('video')).toBeNull();
   });
 });

@@ -1,0 +1,25 @@
+/* Slim strip between the site header and the page: outside the page padding, so full-width bands still touch it. */
+.strip {
+  padding-block: var(--mds-space-3);
+  font-size: var(--mds-text-sm);
+  color: var(--mds-text-secondary);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mds-space-1) var(--mds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step + .step::before {
+  content: '/' / '';
+  margin-inline-end: var(--mds-space-2);
+}
+
+.here {
+  font-weight: 700;
+  color: var(--mds-text-primary);
+}

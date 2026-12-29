@@ -2,6 +2,7 @@
 -- holders), files for holders, per-listener feed tokens (create, reset, service-role lookup).
 begin;
 select plan(21);
+select tests.one_organization();
 
 do $$
 declare

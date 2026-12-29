@@ -58,9 +58,9 @@ function SectionBody({ section, refs, level, first, ink }: BodyProps) {
       return (
         <div className={styles.prose}>
           <Title text={fields.heading || program.title} ink={ink} />
-          <ol className={styles.modules}>
-            {program.modules.map((m, i) => (
-              <li key={i} className={styles.module}>
+          <ol className={styles.lessons}>
+            {program.lessons.map((m, i) => (
+              <li key={i} className={styles.lesson}>
                 <Text variant="label">{m.title}</Text>
                 <ul className={styles.steps}>
                   {m.steps.map((step, j) => (

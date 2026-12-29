@@ -15,8 +15,11 @@ export function colorsFromForm(form: FormData): Record<string, string> | null {
 }
 
 export function brandingFromForm(form: FormData) {
-  if (text(form, 'intent') === 'reset') return { colors: null, fontHeading: null, fontBody: null };
+  const look = text(form, 'look');
+  // Reset = colours and letters back to the start; the look stays.
+  if (text(form, 'intent') === 'reset') return { look, colors: null, fontHeading: null, fontBody: null };
   return {
+    look,
     colors: colorsFromForm(form),
     fontHeading: text(form, 'fontHeading') || null,
     fontBody: text(form, 'fontBody') || null,

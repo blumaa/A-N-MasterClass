@@ -12,14 +12,14 @@ let offerId: string;
 beforeEach(async () => {
   repo = createFakeRepo(seedDb(NOW));
   offerId = (await repo.createOffer({ spaceId: SEED_IDS.alexander, slug: 'full', title: 'Full course', priceCents: 4900, currency: 'EUR' })).id;
-  await repo.setOfferItems(offerId, [{ productId: SEED_IDS.podcast, accessGroupId: null }]);
+  await repo.setOfferItems(offerId, [{ productId: SEED_IDS.patterns, accessGroupId: null }]);
   await repo.upsertContact({ spaceId: SEED_IDS.alexander, email: 'student@example.test', profileId: SEED_IDS.student, consent: null });
 });
 
 const as = async (profileId: string): Promise<Viewer> => (await resolveViewer(repo, 'alexander', profileId))!;
 const run = async (who: string, command: PeopleCommand) => runPeopleCommand(repo, await as(who), command, NOW);
-const podcastGrant = async (profileId: string) =>
-  (await repo.grants(SEED_IDS.alexander, profileId, NOW)).find((g) => g.productId === SEED_IDS.podcast);
+const patternsGrant = async (profileId: string) =>
+  (await repo.grants(SEED_IDS.alexander, profileId, NOW)).find((g) => g.productId === SEED_IDS.patterns);
 
 describe('studioPeople', () => {
   it('customers.manage only; contacts with names, and the offers to grant', async () => {
@@ -49,7 +49,7 @@ describe('runPeopleCommand', () => {
     expect(result).toMatchObject({ ok: true, claimToken: expect.any(String) });
     const kim = (await repo.profileByEmail('kim@example.test'))!;
     expect(result).toMatchObject({ id: kim.id });
-    expect(await podcastGrant(kim.id)).toMatchObject({ source: 'manual' });
+    expect(await patternsGrant(kim.id)).toMatchObject({ source: 'manual' });
     expect((await repo.contacts(SEED_IDS.alexander)).find((c) => c.email === 'kim@example.test')).toMatchObject({ profileId: kim.id });
     expect((await repo.spaceProfiles(SEED_IDS.alexander)).find((p) => p.profileId === kim.id)?.displayName).toBe('Kim');
     const token = result.ok ? result.claimToken! : '';
@@ -61,14 +61,14 @@ describe('runPeopleCommand', () => {
       ok: true,
       id: SEED_IDS.natashaOwner,
     });
-    expect(await podcastGrant(SEED_IDS.natashaOwner)).toBeTruthy();
+    expect(await patternsGrant(SEED_IDS.natashaOwner)).toBeTruthy();
   });
 
   it('grants an offer to a contact and revokes one access', async () => {
     expect(await run(SEED_IDS.alexanderOwner, { op: 'grant', profileId: SEED_IDS.student, offerId })).toEqual({ ok: true });
-    const grant = (await podcastGrant(SEED_IDS.student))!;
+    const grant = (await patternsGrant(SEED_IDS.student))!;
     expect(await run(SEED_IDS.alexanderOwner, { op: 'revoke', profileId: SEED_IDS.student, grantId: grant.id })).toEqual({ ok: true });
-    expect(await podcastGrant(SEED_IDS.student)).toBeUndefined();
+    expect(await patternsGrant(SEED_IDS.student)).toBeUndefined();
   });
 
   it('refuses without customers.manage, an offer of another space, a non-contact, a grant of someone else', async () => {

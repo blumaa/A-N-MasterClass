@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PostItem } from '../api/feed';
 import { PostCard } from './PostCard';
@@ -28,19 +28,38 @@ const action = vi.fn();
 const fieldsOf = (button: HTMLElement): Record<string, string> =>
   Object.fromEntries(new FormData(button.closest('form')!).entries()) as Record<string, string>;
 
+const more = () => screen.queryByRole('button', { name: 'More for this post by Robin' });
+const menu = (): string[] => {
+  fireEvent.click(more()!);
+  return screen.getAllByRole('menuitem').map((i) => i.textContent ?? '');
+};
+
 describe('PostCard', () => {
-  it('moderators lock and unlock', () => {
-    const { rerender } = render(<PostCard post={post()} action={action} href="#x" moderate signedIn />);
-    expect(fieldsOf(screen.getByRole('button', { name: 'Lock' }))).toMatchObject({ op: 'lockPost', postId: 'p1', locked: 'true' });
-    rerender(<PostCard post={post({ locked: true })} action={action} href="#x" moderate signedIn />);
-    expect(screen.getByText('Locked')).toBeInTheDocument();
-    expect(fieldsOf(screen.getByRole('button', { name: 'Unlock' }))).toMatchObject({ locked: 'false' });
+  it('moderators pin, lock and hide from the menu', async () => {
+    const run = vi.fn(async () => null);
+    render(<PostCard post={post()} action={run} href="#x" moderate signedIn />);
+    expect(menu()).toEqual(['Pin', 'Lock', 'Hide']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Lock' }));
+    await waitFor(() => expect(run).toHaveBeenCalled());
+    const [, sent] = run.mock.calls[0] as unknown as [null, FormData];
+    expect(Object.fromEntries(sent.entries())).toEqual({ op: 'lockPost', postId: 'p1', locked: 'true' });
   });
 
-  it('members see the Locked badge but no lock button', () => {
+  it('the menu offers the way back', () => {
+    render(<PostCard post={post({ pinned: true, locked: true, hidden: true, canDelete: true })} action={action} href="#x" moderate signedIn />);
+    expect(menu()).toEqual(['Unpin', 'Unlock', 'Unhide', 'Delete']);
+  });
+
+  it('visitors: no menu, and photos wait behind sign-in', () => {
+    render(<PostCard post={post({ memberPhotos: 2 })} action={action} href="#x" moderate={false} signedIn={false} report={vi.fn()} />);
+    expect(more()).toBeNull();
+    expect(screen.getByText('Sign in to see 2 photos.')).toBeInTheDocument();
+  });
+
+  it('members see the Locked badge but no menu', () => {
     render(<PostCard post={post({ locked: true })} action={action} href="#x" moderate={false} signedIn />);
     expect(screen.getByText('Locked')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Unlock' })).toBeNull();
+    expect(more()).toBeNull();
   });
 
   it('marks pending and rejected posts for their author', () => {
@@ -61,8 +80,8 @@ describe('PostCard', () => {
 
   it('offers Report only when given a report action', () => {
     const { rerender } = render(<PostCard post={post()} action={action} href="#x" moderate={false} signedIn />);
-    expect(screen.queryByText('Report')).toBeNull();
+    expect(more()).toBeNull();
     rerender(<PostCard post={post()} action={action} href="#x" moderate={false} signedIn report={vi.fn()} />);
-    expect(screen.getByText('Report')).toBeInTheDocument();
+    expect(menu()).toEqual(['Report']);
   });
 });

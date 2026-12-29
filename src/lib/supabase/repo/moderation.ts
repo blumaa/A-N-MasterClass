@@ -1,7 +1,7 @@
 // Supabase Repo: channel moderators, reports, post approval, moderation log.
 // Semantics mirror src/lib/data/fake/fakeModerationRepo.ts; rules live in *_moderation.sql and *_moderation_review.sql.
 import type { Repo } from '@/lib/data/repo';
-import type { ModerationAction, ModerationLogEntry, Report, ReportStatus, ReportTarget } from '@/lib/data/types';
+import type { ChangeLogEntry, FieldChange, ModerationAction, ModerationLogEntry, Report, ReportStatus, ReportTarget } from '@/lib/data/types';
 import { check, toDate, toDateOrNull, unwrap, unwrapMaybe, type RepoCtx, type Tables } from './context';
 
 export type ModerationRepo = Pick<
@@ -18,6 +18,7 @@ export type ModerationRepo = Pick<
   | 'setPostApproval'
   | 'moderationLog'
   | 'logModeration'
+  | 'changeLog'
 >;
 
 // reporter_id is left out: members have no select grant on it (report_reporters gives it to staff).
@@ -50,6 +51,20 @@ const toLogEntry = (r: Tables['moderation_log']['Row']): ModerationLogEntry => (
   action: r.action as ModerationAction,
   targetType: r.target_type as ModerationLogEntry['targetType'],
   targetId: r.target_id,
+  createdAt: toDate(r.created_at),
+});
+
+const toChange = (r: Tables['change_log']['Row']): ChangeLogEntry => ({
+  id: r.id,
+  organizationId: r.organization_id,
+  spaceId: r.space_id,
+  actorId: r.actor_id,
+  actorName: r.actor_name,
+  byPlatform: r.by_platform,
+  action: r.action as ChangeLogEntry['action'],
+  what: r.what,
+  label: r.label,
+  changes: r.changes as FieldChange[],
   createdAt: toDate(r.created_at),
 });
 
@@ -148,6 +163,11 @@ export function createModerationRepo({ db }: RepoCtx): ModerationRepo {
           .order('id'),
       );
       return rows.map(toLogEntry);
+    },
+    async changeLog({ id, organizationId }, limit) {
+      const rows = (await db()).from('change_log').select('*').eq('organization_id', organizationId);
+      const own = id === organizationId ? rows.or(`space_id.eq.${id},space_id.is.null`) : rows.eq('space_id', id);
+      return unwrap(await own.order('created_at', { ascending: false }).order('id').limit(limit)).map(toChange);
     },
     // No returning: keeps the insert to the column grant.
     async logModeration(entry) {

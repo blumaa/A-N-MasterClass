@@ -3,7 +3,6 @@ import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { ALL_GROUP_FEATURES, type Channel, type Product } from '@/lib/data/types';
-import { HUB_SLUG } from '@/config/platform';
 import { channelAccess, channelScope, communityAccess, readableChannels, type CommunityAccess } from './access';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -27,6 +26,7 @@ describe('communityAccess', () => {
       moderateComments: false,
       groupIds: [SEED_IDS.members],
       spaceGroups: {},
+      openGroups: [],
       ...ALL_GROUP_FEATURES,
     });
   });
@@ -49,24 +49,41 @@ describe('communityAccess', () => {
 
   it('hub community: every signed-in person is a member, signed out is not', async () => {
     const open = (await repo.product(SEED_IDS.hubCommunity))!;
-    const access = await communityAccess(repo, await as(SEED_IDS.natashaOwner, HUB_SLUG), open, NOW);
+    const access = await communityAccess(repo, await as(SEED_IDS.natashaOwner, 'discover'), open, NOW);
     expect(access).toMatchObject({ read: true, staff: false, groupIds: [SEED_IDS.hubMembers] });
-    expect((await communityAccess(repo, await as(null, HUB_SLUG), open, NOW)).read).toBe(false);
+    expect((await communityAccess(repo, await as(null, 'discover'), open, NOW)).read).toBe(false);
   });
 
   it('hub community: owners of any space moderate (G29); other members do not', async () => {
     const open = (await repo.product(SEED_IDS.hubCommunity))!;
-    expect(await communityAccess(repo, await as(SEED_IDS.natashaOwner, HUB_SLUG), open, NOW)).toMatchObject({
+    expect(await communityAccess(repo, await as(SEED_IDS.natashaOwner, 'discover'), open, NOW)).toMatchObject({
       read: true,
       staff: false,
       moderatePosts: true,
       moderateComments: true,
     });
-    expect(await communityAccess(repo, await as(SEED_IDS.student, HUB_SLUG), open, NOW)).toMatchObject({
+    expect(await communityAccess(repo, await as(SEED_IDS.student, 'discover'), open, NOW)).toMatchObject({
       read: true,
       moderatePosts: false,
       moderateComments: false,
     });
+  });
+
+  it('hub community: an admin of a space reads closed shared groups, not closed groups of another space (G48)', async () => {
+    const open = (await repo.product(SEED_IDS.hubCommunity))!;
+    const make = async (title: string, spaceId: string | null) => {
+      const group = await repo.createAccessGroup({ communityId: open.id, title, spaceId });
+      const closed = await repo.createChannel({ communityId: open.id, title, accessGroupId: group.id, kind: 'feed', privacy: 'private', readOnly: false });
+      return (await repo.channel(closed.id))!;
+    };
+    const [shared, natashas] = [await make('Shared', null), await make('Natasha only', SEED_IDS.natasha)];
+    const read = async (who: string, channel: typeof shared) => {
+      const viewer = await as(who, 'discover');
+      return (await channelAccess(repo, await communityAccess(repo, viewer, open, NOW), channel, who)).read;
+    };
+    expect(await read(SEED_IDS.alexanderOwner, shared)).toBe(true);
+    expect(await read(SEED_IDS.alexanderOwner, natashas)).toBe(false);
+    expect(await read(SEED_IDS.student, shared)).toBe(false);
   });
 
   it('space community: owning another space gives no moderation there', async () => {
@@ -132,6 +149,7 @@ const member: CommunityAccess = {
   moderateComments: false,
   groupIds: [SEED_IDS.members],
   spaceGroups: {},
+  openGroups: [],
   ...ALL_GROUP_FEATURES,
 };
 const owner: CommunityAccess = { ...member, staff: true, moderatePosts: true, moderateComments: true, groupIds: [] };
@@ -202,7 +220,7 @@ describe('hub space groups (G31)', () => {
     porch = await repo.createChannel({ communityId: hub.id, accessGroupId: alexGroup, title: 'Porch', kind: 'feed', privacy: 'public', readOnly: false });
   });
 
-  const inHub = async (profileId: string) => communityAccess(repo, await as(profileId, HUB_SLUG), hub, NOW);
+  const inHub = async (profileId: string) => communityAccess(repo, await as(profileId, 'discover'), hub, NOW);
   const porchRules = async (profileId: string) => channelAccess(repo, await inHub(profileId), porch, profileId);
 
   it('buyers of a space hold its group, not the groups of other spaces', async () => {
@@ -247,7 +265,7 @@ describe('club groups (G32)', () => {
   });
 
   const rules = async (profileId: string) =>
-    channelAccess(repo, await communityAccess(repo, await as(profileId, HUB_SLUG), hub, NOW), channel, profileId);
+    channelAccess(repo, await communityAccess(repo, await as(profileId, 'discover'), hub, NOW), channel, profileId);
 
   it('a purchase in the space is not club membership; joining opens, leaving closes', async () => {
     expect(await rules(SEED_IDS.student)).toEqual(R(false, false));

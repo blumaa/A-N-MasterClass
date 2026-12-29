@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { myProfile, saveMyProfile } from './profile';
+import { chooseName, myProfile, saveMyProfile } from './profile';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const { alexander, student } = SEED_IDS;
@@ -28,6 +28,7 @@ const AVATAR = `${alexander}/avatars/${student}/a-me.png`;
 describe('myProfile', () => {
   it('is the viewer profile', async () => {
     expect(await myProfile(repo, await as(student))).toEqual({
+      organizationId: SEED_IDS.hub,
       profileId: student,
       displayName: 'Robin (student)',
       avatarPath: null,
@@ -96,5 +97,26 @@ describe('saveMyProfile', () => {
   ])('refuses %o', async (patch, message) => {
     const input = { displayName: 'Robin', bio: null, avatarPath: null, ...patch };
     expect(await saveMyProfile(repo, await as(student), input)).toEqual({ ok: false, error: 'invalid', message });
+  });
+});
+
+describe('chooseName (first visit)', () => {
+  it('makes the profile and a contact of the organization', async () => {
+    const { id, email } = await repo.createProfile('new@example.test');
+    expect(await chooseName(repo, repo, await as(id, 'discover'), ' Ana ')).toEqual({ ok: true });
+    expect(await repo.personProfile(SEED_IDS.hub, id)).toMatchObject({ displayName: 'Ana' });
+    expect(inSpace(id, SEED_IDS.hub)).toBe(true);
+    expect(repo.db.contacts).toContainEqual(expect.objectContaining({ spaceId: SEED_IDS.hub, email, profileId: id }));
+  });
+
+  it('no name: no profile, no contact', async () => {
+    const { id, email } = await repo.createProfile('new@example.test');
+    expect((await chooseName(repo, repo, await as(id, 'discover'), ' ')).ok).toBe(false);
+    expect(await repo.personProfile(SEED_IDS.hub, id)).toBeNull();
+    expect(repo.db.contacts.some((c) => c.email === email)).toBe(false);
+  });
+
+  it('a visitor cannot', async () => {
+    expect(await chooseName(repo, repo, await as(null, 'discover'), 'Ana')).toMatchObject({ error: 'forbidden' });
   });
 });

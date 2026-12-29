@@ -78,6 +78,7 @@ export function createFakeMeetupsRepo(db: Db, id: (prefix: string) => string): M
     async deleteMeetup(mid) {
       db.meetupRsvps = db.meetupRsvps.filter((r) => r.meetupId !== mid);
       db.meetupOccurrences = db.meetupOccurrences.filter((o) => o.meetupId !== mid);
+      db.clubRemindersSent = db.clubRemindersSent.filter((r) => r.meetupId !== mid);
       db.meetups = db.meetups.filter((m) => m.id !== mid);
     },
 

@@ -52,11 +52,11 @@ describe.skipIf(!contractEnabled)('member data repo (Supabase contract)', () => 
     expect(data.push_mutes).toEqual([{ type: 'reaction' }]);
   });
 
-  it('exports, erases the last space, then deletes the account', async () => {
+  it('exports, erases the organization, then deletes the account', async () => {
     const data = await repo.memberSpaceData(fx.spaceId, student);
     expect(data.account).toEqual({ email: fx.email('student') });
     expect(data.access).toHaveLength(1);
-    expect(await repo.eraseMemberSpace(fx.spaceId, student)).toEqual({ lastSpace: true });
+    expect(await repo.eraseMemberOrganization(fx.spaceId, student)).toEqual({ lastSpace: true });
     expect(await core.spaceProfiles(fx.spaceId)).toEqual([]);
     await repo.deleteAccount(student);
     expect(await core.profile(student)).toBeNull();

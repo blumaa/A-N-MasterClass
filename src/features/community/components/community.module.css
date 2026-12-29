@@ -11,13 +11,12 @@
 .reactions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--mds-space-1, 0.25rem);
 }
 
 .replies {
-  margin-inline-start: var(--mds-space-6, 1.5rem);
-  padding-inline-start: var(--mds-space-4, 1rem);
-  border-inline-start: 2px solid var(--mds-border-subtle);
+  margin-inline-start: calc(var(--mds-space-8, 2rem) + var(--mds-space-3));
 }
 
 .rows {
@@ -43,23 +42,57 @@
   gap: var(--mds-space-1);
 }
 
-.message {
-  padding-block-end: var(--mds-space-2);
-  border-block-end: 1px solid var(--mds-border-subtle);
+/* Reading width: posts are text, not tables. */
+.page {
+  display: grid;
+  gap: var(--mds-space-5);
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 44rem;
 }
 
-.report > summary {
-  cursor: pointer;
-  color: var(--mds-text-muted);
-  font-size: 0.875rem;
+.byline {
+  display: flex;
+  align-items: center;
+  gap: var(--mds-space-3);
 }
 
-.report[open] {
-  flex-basis: 100%;
+.who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--mds-space-2);
+  min-inline-size: 0;
+}
+
+/* Text of a reply or chat line starts under the name, not under the photo. */
+.underName {
+  padding-inline-start: calc(var(--mds-space-8, 2rem) + var(--mds-space-3));
+}
+
+.composer {
+  display: grid;
+  gap: var(--mds-space-2);
+}
+
+.tools {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--mds-space-3);
+}
+
+.join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mds-space-3);
 }
 
 .files {
   display: grid;
+  flex: 1;
   gap: var(--mds-space-2);
 }
 
@@ -92,6 +125,19 @@
   border-radius: var(--mds-radius-control);
 }
 
+/* Repeat: only the fields the picked options need. */
+.repeat {
+  display: grid;
+  gap: var(--mds-space-4);
+}
+
+.repeat:has(option[value='none']:checked) [data-repeat],
+.repeat:not(:has(option[value='weekly']:checked)) [data-repeat='weekly'],
+.repeat:not(:has(option[value='count']:checked)) [data-repeat='count'],
+.repeat:not(:has(option[value='until']:checked)) [data-repeat='until'] {
+  display: none;
+}
+
 .weekdays {
   display: flex;
   flex-wrap: wrap;
@@ -103,5 +149,6 @@
 
 .replyBox {
   display: grid;
+  flex-basis: 100%;
   gap: var(--mds-space-2, 0.5rem);
 }

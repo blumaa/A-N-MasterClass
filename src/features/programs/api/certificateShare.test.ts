@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 const as = async (profileId: string | null): Promise<Viewer> => (await resolveViewer(repo, 'alexander', profileId))!;
 const finish = async () => {
-  for (const s of ALL_STEPS) await repo.setStepComplete(SEED_IDS.student, s, true);
+  for (const s of ALL_STEPS) await repo.setStepComplete(SEED_IDS.student, SEED_IDS.program, s, true);
 };
 const tokenOf = async () =>
   certificateShareToken(repo, await as(SEED_IDS.student), (await programOutline(repo, await as(SEED_IDS.student), SLUG, NOW))!);

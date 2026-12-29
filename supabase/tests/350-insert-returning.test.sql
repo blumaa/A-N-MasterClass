@@ -2,6 +2,7 @@
 -- A read policy that looks its own row up by id cannot see the new row: the insert fails with 42501.
 begin;
 select plan(9);
+select tests.one_organization();
 
 do $$
 declare

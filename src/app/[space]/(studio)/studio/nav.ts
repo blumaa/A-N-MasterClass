@@ -1,35 +1,75 @@
-// Studio side nav SSOT: one entry per section, gated by capability (G15).
-// The layout renders it; /studio redirects viewers without programs access to the first entry.
+// Studio side nav SSOT (G38, G47). A space has its own things; the hub has what its organization shares. A section with several pages lists them as tabs; each
+// page is gated by capability (G15). Section link = its first page the role may open.
+// /studio redirects viewers without programs access to the first section.
 import { studioCouponsHref, studioCustomersHref, studioOffersHref, studioPaymentsHref } from '@/features/checkout/paths';
 import { studioClubsHref } from '@/features/clubs/paths';
 import { studioCoachingHref } from '@/features/coaching/paths';
 import { studioCommunitiesHref } from '@/features/community/paths';
-import { studioDownloadsHref } from '@/features/downloads/paths';
 import { studioPeopleHref } from '@/features/people/paths';
-import { studioPodcastsHref } from '@/features/podcasts/paths';
-import { studioSiteHref } from '@/features/site/paths';
-import { studioBrandingHref, studioHref } from '@/features/studio/paths';
+import { studioNavHref, studioSiteHref } from '@/features/site/paths';
+import { studioBrandingHref, studioHref, studioLibraryHref } from '@/features/studio/paths';
 import { studioTeamHref } from '@/features/team/paths';
+import { isHubSpace } from '@/config/platform';
 import { can, type Capability } from '@/lib/auth/capabilities';
-import type { Role } from '@/lib/data/types';
+import type { Viewer } from '@/lib/auth/viewer';
+import type { NavItem } from '@/lib/data/types';
+import { studioEmailHref, studioFrontPageHref, studioHistoryHref, studioSpacesHref } from '@/lib/organizationPaths';
 
-type NavItem = { href: string; label: string; cap: Capability };
+type Page = NavItem & { cap: Capability };
+/** `only`: shown on the hub, or on spaces; absent = both. `hubLabel`: its name on the hub. */
+type Section = { label: string; hubLabel?: string; only?: 'hub' | 'space'; pages: readonly (Page & Pick<Section, 'only'>)[] };
 
-const NAV: readonly NavItem[] = [
-  { href: studioHref, label: 'Programs', cap: 'products.edit' },
-  { href: studioCommunitiesHref, label: 'Community', cap: 'products.edit' },
-  { href: studioClubsHref, label: 'Clubs', cap: 'products.edit' },
-  { href: studioCoachingHref, label: 'Coaching', cap: 'products.edit' },
-  { href: studioPodcastsHref, label: 'Podcasts', cap: 'products.edit' },
-  { href: studioDownloadsHref, label: 'Downloads', cap: 'products.edit' },
-  { href: studioSiteHref, label: 'Site', cap: 'site.edit' },
-  { href: studioBrandingHref, label: 'Branding', cap: 'branding.manage' },
-  { href: studioOffersHref, label: 'Offers', cap: 'offers.manage' },
-  { href: studioCouponsHref, label: 'Coupons', cap: 'offers.manage' },
-  { href: studioPeopleHref, label: 'People', cap: 'customers.manage' },
-  { href: studioCustomersHref, label: 'Customers', cap: 'customers.manage' },
-  { href: studioTeamHref, label: 'Team', cap: 'staff.manage' },
-  { href: studioPaymentsHref, label: 'Payments', cap: 'payments.manage' },
-];
+const single = (label: string, href: string, cap: Capability, only?: Section['only']): Section => ({ label, only, pages: [{ label, href, cap }] });
 
-export const studioNav = (role: Role | null): NavItem[] => (role ? NAV.filter((i) => can(role, i.cap)) : []);
+const SECTIONS = [
+  single('Content library', studioLibraryHref, 'products.edit', 'space'),
+  single('Programs', studioHref, 'products.edit', 'space'),
+  single('Coaching', studioCoachingHref, 'products.edit', 'space'),
+  single('Clubs', studioClubsHref, 'products.edit', 'space'),
+  single('Community groups', studioCommunitiesHref, 'community.edit'),
+  {
+    label: 'Space page',
+    hubLabel: 'Front page',
+    pages: [
+      { label: 'Pages', href: studioSiteHref, cap: 'site.edit' },
+      { label: 'Menu', href: studioNavHref, cap: 'site.edit' },
+      { label: 'Look', href: studioBrandingHref, cap: 'branding.manage' },
+      { label: 'Front page', href: studioFrontPageHref, cap: 'settings.manage', only: 'space' },
+    ],
+  },
+  {
+    label: 'People',
+    pages: [
+      { label: 'Everyone', href: studioPeopleHref, cap: 'customers.manage' },
+      { label: 'Customers', href: studioCustomersHref, cap: 'customers.manage' },
+      { label: 'Team', href: studioTeamHref, cap: 'staff.manage' },
+    ],
+  },
+  {
+    label: 'Sales',
+    only: 'space',
+    pages: [
+      { label: 'Offers', href: studioOffersHref, cap: 'offers.manage' },
+      { label: 'Coupons', href: studioCouponsHref, cap: 'offers.manage' },
+      { label: 'Payments', href: studioPaymentsHref, cap: 'payments.manage' },
+    ],
+  },
+  single('Spaces', studioSpacesHref, 'settings.manage', 'hub'),
+  single('Email', studioEmailHref, 'settings.manage', 'hub'),
+  single('History', studioHistoryHref, 'settings.manage'),
+] as const satisfies readonly Section[];
+
+export type TabbedSection = 'Space page' | 'People' | 'Sales';
+/** `key`: the section whatever it is called here. */
+export type StudioNavItem = NavItem & { key: string; tabs: NavItem[] };
+
+export function studioNav({ role, space }: Pick<Viewer, 'role' | 'space'>): StudioNavItem[] {
+  if (!role) return [];
+  const hub = isHubSpace(space);
+  const here = ({ only }: Pick<Section, 'only'>) => !only || (only === 'hub') === hub;
+  const sections: readonly Section[] = SECTIONS;
+  return sections.filter(here).flatMap(({ label, hubLabel, pages }) => {
+    const tabs = pages.filter((p) => here(p) && can(role, p.cap)).map((p) => ({ label: p.label, href: p.href }));
+    return tabs[0] ? [{ key: label, label: (hub && hubLabel) || label, href: tabs[0].href, tabs }] : [];
+  });
+}

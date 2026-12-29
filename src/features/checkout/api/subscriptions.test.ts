@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyDb } from '@/lib/data/fake/db';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import type { Offer } from '@/lib/data/types';
@@ -8,12 +8,15 @@ import {
   applySubscriptionEvent,
   cancelOwnSubscription,
   startSubscription,
+  stopSubscription,
   type RecurringOffer,
 } from './subscriptions';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const LATER = new Date('2026-11-20T12:00:00Z');
 
+const onNewBuyer = vi.fn(async () => {});
+beforeEach(() => onNewBuyer.mockClear());
 let repo: FakeRepo;
 let provider: FakeProvider;
 let monthly: Offer;
@@ -45,7 +48,7 @@ async function startActive(o: Offer = monthly) {
 
 beforeEach(async () => {
   repo = createFakeRepo(emptyDb());
-  repo.db.spaces.push({ id: 's1', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false });
+  repo.db.spaces.push({ id: 's1', organizationId: 'org', slug: 'alexander', name: 'Alexander', status: 'live', locale: 'en', isTest: false, libraryOn: false, frontPageText: null });
   provider = createFakeProvider();
   const p = await repo.createProduct({ spaceId: 's1', kind: 'program', slug: 'a', title: 'Shibari 101' });
   productId = p.id;
@@ -92,7 +95,7 @@ describe('activateSubscription', () => {
   it('gives the buyer access linked to the subscription and starts the trial period', async () => {
     const id = await start();
     const result = await activateSubscription(repo, provider, 's1', id, NOW);
-    expect(result).toMatchObject({ status: 'active', newAccount: true });
+    expect(result).toMatchObject({ status: 'active', newBuyer: { claimToken: expect.any(String) } });
     const sub = (await repo.subscriptionByProviderId('fake', id))!;
     expect(sub).toMatchObject({ status: 'active', currentPeriodEnd: new Date('2026-11-17T12:00:00Z') });
     expect(sub.profileId).toBe(result && result.status === 'active' ? result.profileId : null);
@@ -108,8 +111,7 @@ describe('activateSubscription', () => {
     await activateSubscription(repo, provider, 's1', id, NOW);
     expect(await activateSubscription(repo, provider, 's1', id, NOW)).toMatchObject({
       status: 'active',
-      newAccount: false,
-      claimToken: null,
+      newBuyer: null,
     });
     expect(repo.db.grants).toHaveLength(1);
   });
@@ -136,10 +138,10 @@ describe('applySubscriptionEvent', () => {
       currency: 'EUR',
       paidAt: NOW,
     };
-    expect(await applySubscriptionEvent(repo, provider, 's1', paid, NOW)).toBe('recorded');
-    expect(await applySubscriptionEvent(repo, provider, 's1', paid, NOW)).toBe('duplicate');
+    expect(await applySubscriptionEvent(repo, provider, 's1', paid, NOW, onNewBuyer)).toBe('recorded');
+    expect(await applySubscriptionEvent(repo, provider, 's1', paid, NOW, onNewBuyer)).toBe('duplicate');
     await expect(
-      applySubscriptionEvent(repo, provider, 's1', { ...paid, saleId: 'SALE-2', amountCents: 1 }, NOW),
+      applySubscriptionEvent(repo, provider, 's1', { ...paid, saleId: 'SALE-2', amountCents: 1 }, NOW, onNewBuyer),
     ).rejects.toThrow(/amount/);
     expect((await repo.subscription(sub.id))?.paymentsMade).toBe(1);
   });
@@ -154,7 +156,7 @@ describe('applySubscriptionEvent', () => {
       currency: 'EUR',
       paidAt: NOW,
     };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW)).toBe('recorded');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW, onNewBuyer)).toBe('recorded');
     expect((await repo.subscriptionByProviderId('fake', id))?.status).toBe('active');
     expect(repo.db.grants).toHaveLength(1);
   });
@@ -162,7 +164,7 @@ describe('applySubscriptionEvent', () => {
   it('marks a failed payment past due and keeps access', async () => {
     const sub = await startActive();
     const event = { kind: 'subscription.payment_failed' as const, subscriptionId: sub.providerSubscriptionId };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW)).toBe('past_due');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW, onNewBuyer)).toBe('past_due');
     expect((await repo.grantsForSubscription(sub.id))[0]).toMatchObject({ status: 'active', expiresAt: null });
   });
 
@@ -170,7 +172,7 @@ describe('applySubscriptionEvent', () => {
     const sub = await startActive();
     provider.setSubscriptionStatus(sub.providerSubscriptionId, 'CANCELLED');
     const event = { kind: 'subscription.changed' as const, subscriptionId: sub.providerSubscriptionId };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW)).toBe('cancelled');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW, onNewBuyer)).toBe('cancelled');
     expect(await repo.subscription(sub.id)).toMatchObject({ status: 'cancelled', endedAt: sub.currentPeriodEnd });
     expect((await repo.grantsForSubscription(sub.id))[0]).toMatchObject({
       status: 'active',
@@ -182,7 +184,7 @@ describe('applySubscriptionEvent', () => {
     const sub = await startActive();
     provider.setSubscriptionStatus(sub.providerSubscriptionId, 'SUSPENDED');
     const event = { kind: 'subscription.changed' as const, subscriptionId: sub.providerSubscriptionId };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, LATER)).toBe('cancelled');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, LATER, onNewBuyer)).toBe('cancelled');
     expect(await provider.subscriptionStatus(sub.providerSubscriptionId)).toBe('CANCELLED');
     expect(await repo.subscription(sub.id)).toMatchObject({ status: 'cancelled', endedAt: LATER });
     expect((await repo.grantsForSubscription(sub.id))[0].status).toBe('revoked');
@@ -192,7 +194,7 @@ describe('applySubscriptionEvent', () => {
     const sub = await startActive(plan);
     provider.setSubscriptionStatus(sub.providerSubscriptionId, 'EXPIRED');
     const event = { kind: 'subscription.changed' as const, subscriptionId: sub.providerSubscriptionId };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW)).toBe('completed');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW, onNewBuyer)).toBe('completed');
     expect((await repo.grantsForSubscription(sub.id))[0]).toMatchObject({ status: 'active', expiresAt: null });
   });
 
@@ -200,20 +202,21 @@ describe('applySubscriptionEvent', () => {
     const id = await start();
     provider.setSubscriptionStatus(id, 'ACTIVE');
     const event = { kind: 'subscription.changed' as const, subscriptionId: id };
-    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW)).toBe('active');
+    expect(await applySubscriptionEvent(repo, provider, 's1', event, NOW, onNewBuyer)).toBe('active');
+    expect(onNewBuyer).toHaveBeenCalledExactlyOnceWith({ email: 'buyer@test.com', claimToken: expect.any(String) });
   });
 
   it('marks a refunded sale and ignores unknown subscriptions', async () => {
     const sub = await startActive(plan);
     await repo.recordSubscriptionPayment({ subscriptionId: sub.id, saleId: 'SALE-1', amountCents: 5000, paidAt: NOW });
-    expect(await applySubscriptionEvent(repo, provider, 's1', { kind: 'sale.refunded', saleId: 'SALE-1' }, NOW)).toBe(
+    expect(await applySubscriptionEvent(repo, provider, 's1', { kind: 'sale.refunded', saleId: 'SALE-1' }, NOW, onNewBuyer)).toBe(
       'refunded',
     );
-    expect(await applySubscriptionEvent(repo, provider, 's2', { kind: 'sale.refunded', saleId: 'SALE-1' }, NOW)).toBe(
+    expect(await applySubscriptionEvent(repo, provider, 's2', { kind: 'sale.refunded', saleId: 'SALE-1' }, NOW, onNewBuyer)).toBe(
       'unknown_sale',
     );
     const event = { kind: 'subscription.payment_failed' as const, subscriptionId: sub.providerSubscriptionId };
-    expect(await applySubscriptionEvent(repo, provider, 's2', event, NOW)).toBe('unknown_subscription');
+    expect(await applySubscriptionEvent(repo, provider, 's2', event, NOW, onNewBuyer)).toBe('unknown_subscription');
   });
 });
 
@@ -232,5 +235,46 @@ describe('cancelOwnSubscription', () => {
     expect(await cancelOwnSubscription(repo, provider, 's2', sub.profileId!, sub.id, NOW)).toBe('not_found');
     expect(await cancelOwnSubscription(repo, provider, 's1', own.profileId!, own.id, NOW)).toBe('not_cancellable');
     expect(await provider.subscriptionStatus(own.providerSubscriptionId)).toBe('APPROVED');
+  });
+});
+
+describe('in a closed organization (G50)', () => {
+  const END = new Date('2027-02-08T12:00:00Z');
+  const close = () => repo.db.organizationClosings.push({ organizationId: 'org', closedAt: NOW, accessUntil: END });
+
+  it('a purchase approved too late is cancelled at the provider and gives nothing', async () => {
+    const id = await start();
+    close();
+    expect(await activateSubscription(repo, provider, 's1', id, NOW)).toBeNull();
+    expect(await provider.subscriptionStatus(id)).toBe('CANCELLED');
+    expect(repo.db.grants).toEqual([]);
+    expect((await repo.subscriptionByProviderId('fake', id))?.status).toBe('pending');
+  });
+
+  it.each(['subscription', 'payment_plan'])('stops the charges of a %s; access stays until the organization ends', async (kind) => {
+    const sub = await startActive(kind === 'subscription' ? monthly : plan);
+    close();
+    await stopSubscription(repo, provider, sub, NOW);
+    expect(await provider.subscriptionStatus(sub.providerSubscriptionId)).toBe('CANCELLED');
+    expect((await repo.subscription(sub.id))?.status).toBe('cancelled');
+    expect((await repo.grantsForSubscription(sub.id))[0]).toMatchObject({ status: 'active', expiresAt: END });
+  });
+
+  it('a plan paid off meanwhile is completed, not cancelled', async () => {
+    const sub = await startActive(plan);
+    close();
+    provider.setSubscriptionStatus(sub.providerSubscriptionId, 'EXPIRED');
+    await stopSubscription(repo, provider, sub, NOW);
+    expect((await repo.subscription(sub.id))?.status).toBe('completed');
+  });
+
+  it('already cancelled there: only ended here', async () => {
+    const sub = await startActive();
+    close();
+    provider.setSubscriptionStatus(sub.providerSubscriptionId, 'CANCELLED');
+    const cancel = vi.spyOn(provider, 'cancelSubscription');
+    await stopSubscription(repo, provider, sub, NOW);
+    expect(cancel).not.toHaveBeenCalled();
+    expect((await repo.subscription(sub.id))?.status).toBe('cancelled');
   });
 });

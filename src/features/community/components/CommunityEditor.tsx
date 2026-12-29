@@ -35,7 +35,7 @@ export function CommunityEditor({ view, imageSrc }: { view: StudioCommunity; ima
   return (
     <Stack gap="loose">
       <CommunityForm fields={{ op: 'updateCommunity', communityId }} submit="Save community">
-        <ProductFields product={community} imageSrc={imageSrc} />
+        <ProductFields product={community} imageSrc={imageSrc} withStatus={view.canPublish} />
       </CommunityForm>
 
       <ChannelEditor
@@ -73,7 +73,7 @@ export function CommunityEditor({ view, imageSrc }: { view: StudioCommunity; ima
           <Heading level={2} variant="subtitle">
             Staff access
           </Heading>
-          <Text tone="muted">Owners and admins reach every community. Assistants and support only where given access.</Text>
+          <Text tone="muted">Admins reach every community. Assistants and support only where given access.</Text>
           {staff.length === 0 ? (
             <Text tone="muted">No assistants or support staff yet.</Text>
           ) : (

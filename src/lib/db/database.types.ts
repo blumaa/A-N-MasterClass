@@ -480,6 +480,7 @@ export type Database = {
       }
       claim_tokens: {
         Row: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -487,6 +488,7 @@ export type Database = {
           used_at: string | null
         }
         Insert: {
+          emailed_at?: string | null
           expires_at: string
           profile_id: string
           space_id?: string | null
@@ -494,6 +496,7 @@ export type Database = {
           used_at?: string | null
         }
         Update: {
+          emailed_at?: string | null
           expires_at?: string
           profile_id?: string
           space_id?: string | null
@@ -517,19 +520,76 @@ export type Database = {
           },
         ]
       }
+      club_emails: {
+        Row: {
+          body: string
+          club_id: string
+          created_at: string
+          failed: number | null
+          id: string
+          sent: number | null
+          sent_by: string | null
+          subject: string
+        }
+        Insert: {
+          body: string
+          club_id: string
+          created_at?: string
+          failed?: number | null
+          id?: string
+          sent?: number | null
+          sent_by?: string | null
+          subject: string
+        }
+        Update: {
+          body?: string
+          club_id?: string
+          created_at?: string
+          failed?: number | null
+          id?: string
+          sent?: number | null
+          sent_by?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_emails_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_emails_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_members: {
         Row: {
+          by_grant: boolean
           club_id: string
+          email_messages: boolean
+          email_reminders: boolean
           joined_at: string
           profile_id: string
         }
         Insert: {
+          by_grant?: boolean
           club_id: string
+          email_messages?: boolean
+          email_reminders?: boolean
           joined_at?: string
           profile_id: string
         }
         Update: {
+          by_grant?: boolean
           club_id?: string
+          email_messages?: boolean
+          email_reminders?: boolean
           joined_at?: string
           profile_id?: string
         }
@@ -546,6 +606,45 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_reminders_sent: {
+        Row: {
+          club_id: string
+          meetup_id: string
+          occurrence: number
+          profile_id: string
+          sent_at: string
+        }
+        Insert: {
+          club_id: string
+          meetup_id: string
+          occurrence: number
+          profile_id: string
+          sent_at?: string
+        }
+        Update: {
+          club_id?: string
+          meetup_id?: string
+          occurrence?: number
+          profile_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_reminders_sent_club_id_profile_id_fkey"
+            columns: ["club_id", "profile_id"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["club_id", "profile_id"]
+          },
+          {
+            foreignKeyName: "club_reminders_sent_meetup_id_fkey"
+            columns: ["meetup_id"]
+            isOneToOne: false
+            referencedRelation: "meetups"
             referencedColumns: ["id"]
           },
         ]
@@ -1118,6 +1217,77 @@ export type Database = {
           },
         ]
       }
+      lesson_steps: {
+        Row: {
+          id: string
+          lesson_id: string
+          position: number
+          step_id: string
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          position?: number
+          step_id: string
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          position?: number
+          step_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_steps_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_steps_step_fk"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lessons: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          space_id: string
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          space_id: string
+          status?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          space_id?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meetup_occurrences: {
         Row: {
           cancelled: boolean
@@ -1337,6 +1507,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      change_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          by_platform: boolean
+          changes: Json
+          created_at: string
+          id: string
+          label: string | null
+          organization_id: string
+          space_id: string | null
+          what: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       moderation_log: {
         Row: {
@@ -1769,6 +1957,67 @@ export type Database = {
           },
         ]
       }
+      organization_mail: {
+        Row: {
+          address: string
+          host: string
+          organization_id: string
+          port: number
+          secret_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          host: string
+          organization_id: string
+          port: number
+          secret_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          host?: string
+          organization_id?: string
+          port?: number
+          secret_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_mail_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_closing: {
+        Row: {
+          access_until: string
+          closed_at: string
+          organization_id: string
+        }
+        Insert: {
+          access_until?: string
+          closed_at?: string
+          organization_id: string
+        }
+        Update: {
+          access_until?: string
+          closed_at?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_closing_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_versions: {
         Row: {
           id: string
@@ -1874,10 +2123,11 @@ export type Database = {
           file_path: string | null
           file_size: number | null
           id: string
-          kind: string
+          kind: string | null
           pass_percent: number | null
           position: number
           poster_path: string | null
+          resource_id: string | null
           step_id: string
           title: string | null
           vimeo_id: string | null
@@ -1891,10 +2141,11 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
-          kind: string
+          kind?: string | null
           pass_percent?: number | null
           position?: number
           poster_path?: string | null
+          resource_id?: string | null
           step_id: string
           title?: string | null
           vimeo_id?: string | null
@@ -1908,15 +2159,23 @@ export type Database = {
           file_path?: string | null
           file_size?: number | null
           id?: string
-          kind?: string
+          kind?: string | null
           pass_percent?: number | null
           position?: number
           poster_path?: string | null
+          resource_id?: string | null
           step_id?: string
           title?: string | null
           vimeo_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "parts_resource_fk"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "parts_step_id_fkey"
             columns: ["step_id"]
@@ -1968,29 +2227,42 @@ export type Database = {
         Row: {
           avatar_path: string | null
           bio: string | null
+          closing_told_at: string | null
           created_at: string
           display_name: string
+          organization_id: string
           profile_id: string
         }
         Insert: {
           avatar_path?: string | null
           bio?: string | null
+          closing_told_at?: string | null
           created_at?: string
           display_name: string
+          organization_id: string
           profile_id: string
         }
         Update: {
           avatar_path?: string | null
           bio?: string | null
+          closing_told_at?: string | null
           created_at?: string
           display_name?: string
+          organization_id?: string
           profile_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "person_profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "person_profiles_profile_id_fkey"
             columns: ["profile_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2261,6 +2533,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          on_front_page: boolean
           position: number
           slug: string
           space_id: string
@@ -2275,6 +2548,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          on_front_page?: boolean
           position?: number
           slug: string
           space_id: string
@@ -2289,6 +2563,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          on_front_page?: boolean
           position?: number
           slug?: string
           space_id?: string
@@ -2312,24 +2587,83 @@ export type Database = {
           created_at: string
           email: string
           id: string
-          is_creator: boolean
           is_platform_admin: boolean
         }
         Insert: {
           created_at?: string
           email: string
           id: string
-          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Update: {
           created_at?: string
           email?: string
           id?: string
-          is_creator?: boolean
           is_platform_admin?: boolean
         }
         Relationships: []
+      }
+      program_lessons: {
+        Row: {
+          id: string
+          lesson_id: string
+          position: number
+          program_id: string
+          release_after_days: number | null
+          release_at: string | null
+          unlock_after_step_id: string | null
+          unlock_quiz_part_id: string | null
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          position?: number
+          program_id: string
+          release_after_days?: number | null
+          release_at?: string | null
+          unlock_after_step_id?: string | null
+          unlock_quiz_part_id?: string | null
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          position?: number
+          program_id?: string
+          release_after_days?: number | null
+          release_at?: string | null
+          unlock_after_step_id?: string | null
+          unlock_quiz_part_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_lessons_lesson_fk"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_unlock_after_step_id_fkey"
+            columns: ["unlock_after_step_id"]
+            isOneToOne: false
+            referencedRelation: "steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_lessons_unlock_quiz_fk"
+            columns: ["unlock_quiz_part_id"]
+            isOneToOne: false
+            referencedRelation: "parts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       programs: {
         Row: {
@@ -2491,6 +2825,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         Insert: {
@@ -2500,6 +2835,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         Update: {
@@ -2509,9 +2845,17 @@ export type Database = {
           part_id?: string
           passed?: boolean
           profile_id?: string
+          program_id?: string
           score?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "quiz_attempts_part_id_fkey"
             columns: ["part_id"]
@@ -2712,6 +3056,65 @@ export type Database = {
           },
         ]
       }
+      resources: {
+        Row: {
+          alt_text: string | null
+          aspect: number | null
+          body: Json | null
+          created_at: string
+          file_path: string | null
+          file_size: number | null
+          id: string
+          in_library: boolean
+          kind: string
+          space_id: string
+          tags: string[]
+          title: string
+          url: string | null
+          vimeo_id: string | null
+        }
+        Insert: {
+          alt_text?: string | null
+          aspect?: number | null
+          body?: Json | null
+          created_at?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          in_library?: boolean
+          kind: string
+          space_id: string
+          tags?: string[]
+          title: string
+          url?: string | null
+          vimeo_id?: string | null
+        }
+        Update: {
+          alt_text?: string | null
+          aspect?: number | null
+          body?: Json | null
+          created_at?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          in_library?: boolean
+          kind?: string
+          space_id?: string
+          tags?: string[]
+          title?: string
+          url?: string | null
+          vimeo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resources_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_capabilities: {
         Row: {
           capability: string
@@ -2790,6 +3193,7 @@ export type Database = {
           font_body: string | null
           font_heading: string | null
           logo_path: string | null
+          look: string
           space_id: string
           updated_at: string
         }
@@ -2800,6 +3204,7 @@ export type Database = {
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null
+          look?: string
           space_id: string
           updated_at?: string
         }
@@ -2810,6 +3215,7 @@ export type Database = {
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null
+          look?: string
           space_id?: string
           updated_at?: string
         }
@@ -2924,6 +3330,7 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          organization_id: string
           profile_id: string
           space_id: string
         }
@@ -2932,6 +3339,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          organization_id?: string
           profile_id: string
           space_id: string
         }
@@ -2940,16 +3348,17 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          organization_id?: string
           profile_id?: string
           space_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "space_profiles_person_fkey"
-            columns: ["profile_id"]
+            columns: ["organization_id", "profile_id"]
             isOneToOne: false
             referencedRelation: "person_profiles"
-            referencedColumns: ["profile_id"]
+            referencedColumns: ["organization_id", "profile_id"]
           },
           {
             foreignKeyName: "space_profiles_profile_id_fkey"
@@ -2972,8 +3381,11 @@ export type Database = {
           created_at: string
           id: string
           is_test: boolean
+          front_page_text: string | null
+          library_on: boolean
           locale: string
           name: string
+          organization_id: string
           slug: string
           status: string
         }
@@ -2981,8 +3393,11 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          front_page_text?: string | null
+          library_on?: boolean
           locale?: string
           name: string
+          organization_id: string
           slug: string
           status?: string
         }
@@ -2990,30 +3405,51 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          front_page_text?: string | null
+          library_on?: boolean
           locale?: string
           name?: string
+          organization_id?: string
           slug?: string
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "spaces_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       step_progress: {
         Row: {
           completed_at: string
           profile_id: string
+          program_id: string
           step_id: string
         }
         Insert: {
           completed_at?: string
           profile_id: string
+          program_id: string
           step_id: string
         }
         Update: {
           completed_at?: string
           profile_id?: string
+          program_id?: string
           step_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "step_progress_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "step_progress_profile_id_fkey"
             columns: ["profile_id"]
@@ -3035,8 +3471,9 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          module_id: string
+          module_id: string | null
           position: number
+          space_id: string
           status: string
           title: string
         }
@@ -3044,8 +3481,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          module_id: string
+          module_id?: string | null
           position?: number
+          space_id: string
           status?: string
           title: string
         }
@@ -3053,8 +3491,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          module_id?: string
+          module_id?: string | null
           position?: number
+          space_id?: string
           status?: string
           title?: string
         }
@@ -3064,6 +3503,13 @@ export type Database = {
             columns: ["module_id"]
             isOneToOne: false
             referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "steps_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
         ]
@@ -3275,6 +3721,48 @@ export type Database = {
       }
     }
     Views: {
+      active_club_members: {
+        Row: {
+          by_grant: boolean | null
+          club_id: string | null
+          email_messages: boolean | null
+          email_reminders: boolean | null
+          joined_at: string | null
+          profile_id: string | null
+        }
+        Insert: {
+          by_grant?: boolean | null
+          club_id?: string | null
+          email_messages?: boolean | null
+          email_reminders?: boolean | null
+          joined_at?: string | null
+          profile_id?: string | null
+        }
+        Update: {
+          by_grant?: boolean | null
+          club_id?: string | null
+          email_messages?: boolean | null
+          email_reminders?: boolean | null
+          joined_at?: string | null
+          profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_members_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       published_pages: {
         Row: {
           id: string | null
@@ -3408,6 +3896,7 @@ export type Database = {
         Args: { target_community: string }
         Returns: boolean
       }
+      can_read_library: { Args: { target_space: string }; Returns: boolean }
       can_read_meetup: { Args: { target_meetup: string }; Returns: boolean }
       can_read_post: { Args: { target_post: string }; Returns: boolean }
       can_read_report_target: {
@@ -3464,6 +3953,11 @@ export type Database = {
           starts_at: string
         }[]
       }
+      club_is_sold: { Args: { target_club: string }; Returns: boolean }
+      club_row_counts: {
+        Args: { target_club: string; who: string }
+        Returns: boolean
+      }
       comment_target_space: {
         Args: { t_id: string; t_type: string }
         Returns: string
@@ -3494,6 +3988,7 @@ export type Database = {
       consume_claim_token: {
         Args: { hash: string; target_space: string }
         Returns: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -3510,6 +4005,7 @@ export type Database = {
       consume_platform_claim_token: {
         Args: { hash: string }
         Returns: {
+          emailed_at: string | null
           expires_at: string
           profile_id: string
           space_id: string | null
@@ -3523,11 +4019,39 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      copy_content: {
+        Args: { target_id: string; target_table: string }
+        Returns: string
+      }
+      claim_closing_notices: {
+        Args: { max_people: number; target_organization: string }
+        Returns: { email: string; profile_id: string }[]
+      }
+      close_organization: { Args: { target_organization: string }; Returns: undefined }
+      delete_organization: { Args: { target_organization: string }; Returns: undefined }
+      create_organization: {
+        Args: {
+          first_space?: string
+          organization_name: string
+          organization_slug: string
+        }
+        Returns: string
+      }
       create_own_space: {
-        Args: { owner_name: string; space_name: string; space_slug: string }
+        Args: {
+          owner_name: string
+          space_name: string
+          space_slug: string
+          target_organization: string
+        }
         Returns: string
       }
       default_group: { Args: { target_community: string }; Returns: string }
+      drop_ended_club_members: { Args: never; Returns: number }
+      erase_member_organization: {
+        Args: { target_organization: string; target_profile: string }
+        Returns: Json
+      }
       erase_member_space: {
         Args: { target_profile: string; target_space: string }
         Returns: Json
@@ -3590,12 +4114,12 @@ export type Database = {
       }
       is_dm_participant: { Args: { target_thread: string }; Returns: boolean }
       is_nav_items: { Args: { n: Json }; Returns: boolean }
-      is_creator: { Args: never; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       is_point_values: { Args: { v: Json }; Returns: boolean }
       is_site_sections: { Args: { s: Json }; Returns: boolean }
       is_space_participant: { Args: { target_space: string }; Returns: boolean }
       is_space_staff: { Args: { target_space: string }; Returns: boolean }
+      lesson_space: { Args: { target_lesson: string }; Returns: string }
       space_staff: {
         Args: { target_space: string }
         Returns: {
@@ -3651,6 +4175,10 @@ export type Database = {
         Returns: undefined
       }
       part_space: { Args: { target_part: string }; Returns: string }
+      organization_mail_secret: {
+        Args: { target_organization: string }
+        Returns: string
+      }
       payment_secret: {
         Args: { target_env: string; target_space: string }
         Returns: string
@@ -3737,6 +4265,16 @@ export type Database = {
           email: string
           target_space: string
           token: string
+        }
+        Returns: undefined
+      }
+      save_organization_mail: {
+        Args: {
+          mail_address: string
+          mail_host: string
+          mail_password: string | null
+          mail_port: number
+          target_organization: string
         }
         Returns: undefined
       }
@@ -3837,6 +4375,14 @@ export type Database = {
         Args: { split_at: number; target_meetup: string }
         Returns: string
       }
+      step_in_program: {
+        Args: { target_program: string; target_step: string }
+        Returns: boolean
+      }
+      step_open_in: {
+        Args: { target_program: string; target_step: string }
+        Returns: boolean
+      }
       step_space: { Args: { target_step: string }; Returns: string }
       storage_columns: {
         Args: never
@@ -3869,7 +4415,7 @@ export type Database = {
         }[]
       }
       submit_quiz: {
-        Args: { picked: string[]; target_part: string }
+        Args: { picked: string[]; target_part: string; target_program: string }
         Returns: {
           correct_question_ids: string[]
           created_at: string
@@ -3877,6 +4423,7 @@ export type Database = {
           part_id: string
           passed: boolean
           profile_id: string
+          program_id: string
           score: number
         }
         SetofOptions: {

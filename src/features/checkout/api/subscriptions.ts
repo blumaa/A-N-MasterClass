@@ -12,13 +12,13 @@ import type { Repo } from '@/lib/data/repo';
 import type { Offer, Subscription, SubscriptionStatus } from '@/lib/data/types';
 import type { PaymentProvider, ProviderEvent } from '@/lib/payments/provider';
 import { giveGrants } from '@/lib/data/giveGrants';
-import { buyerProfile, finishBuyer } from './buyer';
+import { buyerProfile, finishBuyer, type NewBuyer, type OnNewBuyer } from './buyer';
 import { canCancel } from './subscriptionRows';
 
 export type RecurringOffer = Pick<Offer, 'id' | 'title'> & RecurringTerms;
 
 export type ActivateResult =
-  | { status: 'active'; subscriptionId: string; profileId: string; newAccount: boolean; claimToken: string | null }
+  | { status: 'active'; subscriptionId: string; profileId: string; newBuyer: NewBuyer | null }
   | { status: 'pending'; subscriptionId: string };
 
 type SubscriptionEvent = Extract<
@@ -95,18 +95,31 @@ async function ownSubscription(
   return sub && sub.spaceId === spaceId ? sub : null;
 }
 
-/** Idempotent. Gives access once the buyer approved in the provider. */
-async function activate(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date): Promise<ActivateResult> {
+/** Shown to the buyer by PayPal. */
+const CLOSED = 'The site has closed';
+
+/** End of access when the space's organization is closed (G50), else null. */
+async function closedUntil(repo: Repo, spaceId: string): Promise<Date | null> {
+  const space = await repo.spaceById(spaceId);
+  return (space && (await repo.organizationClosing(space.organizationId)))?.accessUntil ?? null;
+}
+
+/** Idempotent. Gives access once the buyer approved in the provider. null = closed meanwhile (G50): stopped there, stays pending here. */
+async function activate(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date): Promise<ActivateResult | null> {
   if (sub.status !== 'pending') {
     if (!sub.profileId) throw new Error(`subscription ${sub.id} is ${sub.status} without a buyer`);
-    return { status: 'active', subscriptionId: sub.id, profileId: sub.profileId, newAccount: false, claimToken: null };
+    return { status: 'active', subscriptionId: sub.id, profileId: sub.profileId, newBuyer: null };
   }
   const status = await provider.subscriptionStatus(sub.providerSubscriptionId);
   if (status !== 'ACTIVE' && status !== 'APPROVED') return { status: 'pending', subscriptionId: sub.id };
+  if (await closedUntil(repo, sub.spaceId)) {
+    await provider.cancelSubscription(sub.providerSubscriptionId, CLOSED);
+    return null;
+  }
 
   const { profileId, isNew } = await buyerProfile(repo, sub.spaceId, sub.email);
   await giveGrants(repo, profileId, [sub.offerId], { subscriptionId: sub.id }, now);
-  const claimToken = await finishBuyer(
+  const newBuyer = await finishBuyer(
     repo,
     { spaceId: sub.spaceId, email: sub.email, marketingConsent: sub.marketingConsent, createdAt: sub.createdAt },
     profileId,
@@ -115,10 +128,10 @@ async function activate(repo: Repo, provider: PaymentProvider, sub: Subscription
   );
   const currentPeriodEnd = sub.trialDays ? addTrial(now, sub.trialDays) : addInterval(now, sub.billingInterval);
   await repo.updateSubscription(sub.id, { status: 'active', profileId, currentPeriodEnd });
-  return { status: 'active', subscriptionId: sub.id, profileId, newAccount: isNew, claimToken };
+  return { status: 'active', subscriptionId: sub.id, profileId, newBuyer };
 }
 
-/** Called after the buyer approved in the popup; the webhook is the backup path. null = not this space's. */
+/** Called after the buyer approved in the popup; the webhook is the backup path. null = not this space's, or closed. */
 export async function activateSubscription(
   repo: Repo,
   provider: PaymentProvider,
@@ -130,14 +143,28 @@ export async function activateSubscription(
   return sub && activate(repo, provider, sub, now);
 }
 
-/** Cancel: access until the paid period ends (Kajabi). Already ended = no-op. */
+/** Cancel: access until the paid period ends (Kajabi), in a closed organization until all access ends (G50).
+ * Never started or already ended = no-op. */
 export async function endSubscription(repo: Repo, sub: Subscription, now: Date): Promise<void> {
-  if (sub.status === 'cancelled' || sub.status === 'completed') return;
+  if (sub.status !== 'active' && sub.status !== 'past_due') return;
   const endedAt = sub.currentPeriodEnd && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+  const accessUntil = (await closedUntil(repo, sub.spaceId)) ?? endedAt;
   await repo.updateSubscription(sub.id, { status: 'cancelled', endedAt });
   for (const grant of await repo.grantsForSubscription(sub.id)) {
-    if (grant.status === 'active') await repo.setGrantExpiry(grant.id, endedAt);
+    if (grant.status === 'active') await repo.setGrantExpiry(grant.id, accessUntil);
   }
+}
+
+/** The organization closed (G50): no charge after it. Read first: the provider may have ended it already. */
+export async function stopSubscription(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date): Promise<void> {
+  if (sub.provider !== provider.name) throw new Error(`subscription ${sub.id} belongs to ${sub.provider}`);
+  const status = await provider.subscriptionStatus(sub.providerSubscriptionId);
+  if (status === 'EXPIRED' && sub.kind === 'payment_plan') {
+    await repo.updateSubscription(sub.id, { status: 'completed' });
+    return;
+  }
+  if (status !== 'CANCELLED' && status !== 'EXPIRED') await provider.cancelSubscription(sub.providerSubscriptionId, CLOSED);
+  await endSubscription(repo, sub, now);
 }
 
 /** Payments failed after the provider's retries: cancelled there too, access removed now. */
@@ -151,16 +178,22 @@ async function suspendSubscription(repo: Repo, provider: PaymentProvider, sub: S
   }
 }
 
+async function activateAndTell(repo: Repo, provider: PaymentProvider, sub: Subscription, now: Date, onNewBuyer: OnNewBuyer): Promise<void> {
+  const result = await activate(repo, provider, sub, now);
+  if (result?.status === 'active' && result.newBuyer) await onNewBuyer(result.newBuyer);
+}
+
 async function providerChanged(
   repo: Repo,
   provider: PaymentProvider,
   sub: Subscription,
   now: Date,
+  onNewBuyer: OnNewBuyer,
 ): Promise<SubscriptionOutcome> {
   switch (await provider.subscriptionStatus(sub.providerSubscriptionId)) {
     case 'ACTIVE':
     case 'APPROVED':
-      await activate(repo, provider, sub, now);
+      await activateAndTell(repo, provider, sub, now, onNewBuyer);
       break;
     case 'CANCELLED':
       await endSubscription(repo, sub, now);
@@ -187,6 +220,7 @@ export async function applySubscriptionEvent(
   spaceId: string,
   event: SubscriptionEvent,
   now: Date,
+  onNewBuyer: OnNewBuyer,
 ): Promise<SubscriptionOutcome> {
   if (event.kind === 'sale.refunded') {
     return (await repo.refundSubscriptionPayment(spaceId, provider.name, event.saleId)) ? 'refunded' : 'unknown_sale';
@@ -195,7 +229,7 @@ export async function applySubscriptionEvent(
   if (!sub) return 'unknown_subscription';
   switch (event.kind) {
     case 'subscription.changed':
-      return providerChanged(repo, provider, sub, now);
+      return providerChanged(repo, provider, sub, now, onNewBuyer);
     case 'subscription.payment_failed':
       if (sub.status !== 'active') return sub.status;
       return (await repo.updateSubscription(sub.id, { status: 'past_due' })).status;
@@ -203,7 +237,7 @@ export async function applySubscriptionEvent(
       if (event.amountCents !== sub.amountCents || event.currency !== sub.currency) {
         throw new Error(`sale ${event.saleId} amount does not match subscription ${sub.id}`);
       }
-      if (sub.status === 'pending') await activate(repo, provider, sub, now);
+      if (sub.status === 'pending') await activateAndTell(repo, provider, sub, now, onNewBuyer);
       const recorded = await repo.recordSubscriptionPayment({
         subscriptionId: sub.id,
         saleId: event.saleId,

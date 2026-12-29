@@ -1,7 +1,8 @@
 -- G25: member data export and per-space erase. Rows of the space go, the other space stays,
 -- orders keep their record without the member, owners cannot leave.
 begin;
-select plan(15);
+select plan(19);
+select tests.one_organization();
 
 do $$
 declare
@@ -36,11 +37,17 @@ begin
     (comm, a, 'community', 'community', 'Community', 'published'),
     (prog, a, 'program', 'rope-1', 'Rope 1', 'published'),
     (comm_b, b, 'community', 'community', 'Community B', 'published');
-  insert into public.modules (id, program_id, title, status) values (modl, prog, 'M', 'published');
-  insert into public.steps (id, module_id, title, status) values (stp, modl, 'Intro', 'published');
+  insert into public.lessons (id, space_id, title, status) values
+    (modl, a, 'M', 'published');
+  insert into public.program_lessons (program_id, lesson_id, position) values
+    (prog, modl, 0);
+  insert into public.steps (id, space_id, title, status) values
+    (stp, a, 'Intro', 'published');
+  insert into public.lesson_steps (lesson_id, step_id, position) values
+    (modl, stp, 0);
   insert into public.grants (product_id, profile_id, source) values
     (comm, member, 'manual'), (prog, member, 'manual'), (comm, friend, 'manual'), (comm_b, member, 'manual');
-  insert into public.step_progress (profile_id, step_id) values (member, stp);
+  insert into public.step_progress (profile_id, program_id, step_id) values (member, prog, stp);
   insert into public.channels (id, community_id, title) values (feed, comm, 'General'), (feed_b, comm_b, 'General');
   insert into public.posts (id, channel_id, author_id, body) values
     (post, feed, member, 'mine'), (other_post, feed, friend, 'theirs'),
@@ -88,7 +95,13 @@ select is((select count(*)::int from public.grants g, ids where g.profile_id = i
 select is((select count(*)::int from public.dm_threads where id = '27000000-0000-4000-8000-000000000101'), 0, 'DM thread in A gone');
 select is((select count(*)::int from public.orders o, ids where o.space_id = ids.a and o.profile_id is null), 1, 'order kept without the member');
 
-select is((select (public.erase_member_space(b, member)->>'last_space')::boolean from ids), true, 'last space left');
+select is((select (public.erase_member_space(b, member)->>'last_space')::boolean from ids), false, 'left every space: still in the organization');
+select ok(not has_function_privilege('authenticated', 'public.erase_member_organization(uuid, uuid)', 'execute'), 'members cannot leave directly');
+select throws_ok($$ select public.erase_member_organization((select id from public.spaces where slug = 'discover'), owner) from ids $$,
+  'P0001', 'owner cannot leave the organization', 'an owner cannot leave the organization');
+select is((select (public.erase_member_organization((select id from public.spaces where slug = 'discover'), member)->>'last_space')::boolean from ids),
+  true, 'left the organization: nothing left');
+select is((select count(*)::int from public.person_profiles p, ids where p.profile_id = ids.member), 0, 'profile gone');
 
 select * from finish(true);
 rollback;

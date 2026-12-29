@@ -1,6 +1,7 @@
 -- Launch 6 item 3 follow-up: post approval, post lock, review tabs, moderation log, report notifications.
 begin;
 select plan(31);
+select tests.one_organization();
 
 do $$
 declare

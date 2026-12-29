@@ -5,7 +5,7 @@ import { ClaimLinkResult } from '@/components/ClaimLink/ClaimLink';
 import { Button, Field, Input, Select, Stack } from '@/components/ui/mds';
 import { inviteStaffAction } from '../actions';
 import { STAFF_ROLES } from '@/lib/auth/capabilities';
-import { ROLE_LABELS } from '../roleLabels';
+import { ROLE_LABELS } from '@/lib/labels';
 import styles from './Team.module.css';
 
 export function InviteStaffForm() {

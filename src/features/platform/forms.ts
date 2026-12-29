@@ -1,25 +1,19 @@
-// Platform forms (G1). Super admin: create a space with its owner, change status, attach/detach a
-// domain, make a domain primary, copy a fresh sign-in link for an owner or a platform person, add
-// people with a platform role. Creator: create an own space,
-// change its status. Commands on an existing space name it by slug.
-import { PLATFORM_ROLES, SPACE_STATUSES, type PlatformRole, type SpaceStatus } from '@/lib/data/types';
+// Platform forms (G1), platform admins only: create an organization, move a space between them, create a space with its owner, change status, attach/detach a
+// domain, make a domain primary, copy a fresh sign-in link for an owner or a platform admin, add or
+// remove platform admins. Commands on an existing space name it by slug.
+import { SPACE_STATUSES, type SpaceStatus } from '@/lib/data/types';
 import { flag, parser } from '@/lib/forms/commands';
 import { FormError, type FormReader } from '@/lib/forms/formReader';
 import { isValidSlug } from '@/lib/tenancy/slug';
 import { isEmail, normalizeEmail } from '@/lib/text/email';
 import { slugify } from '@/lib/text/slugify';
 
-export type NewSpaceInput = { name: string; slug: string; ownerEmail: string; ownerName: string; isTest: boolean };
+export type NewSpaceInput = { organizationId: string; name: string; slug: string; ownerEmail: string; ownerName: string; isTest: boolean };
 
-/** role null = no platform role (removes the person from the list). */
 export type PeopleCommand =
-  | { op: 'addPerson'; email: string; role: PlatformRole }
-  | { op: 'setRole'; email: string; role: PlatformRole | null }
+  | { op: 'addPerson'; email: string }
+  | { op: 'setAdmin'; email: string; on: boolean }
   | { op: 'personLink'; profileId: string };
-
-export type CreatorCommand =
-  | { op: 'createOwn'; name: string; slug: string; ownerName: string }
-  | { op: 'setOwnStatus'; slug: string; status: SpaceStatus };
 
 export type SpacesCommand =
   | ({ op: 'create' } & NewSpaceInput)
@@ -29,7 +23,13 @@ export type SpacesCommand =
   | { op: 'makePrimary'; slug: string; host: string }
   | { op: 'ownerLink'; slug: string; profileId: string };
 
-export type PlatformCommand = SpacesCommand | PeopleCommand | CreatorCommand;
+/** space: the slug of the space that moves; slug: the new organization's. */
+export type OrganizationCommand =
+  | { op: 'createOrganization'; name: string; slug: string }
+  | { op: 'disconnect'; space: string; name: string; slug: string }
+  | { op: 'connect'; space: string; organizationId: string };
+
+export type PlatformCommand = SpacesCommand | PeopleCommand | OrganizationCommand;
 
 /** Bare host with at least one dot: labels of letters, digits, inner hyphens. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -48,13 +48,13 @@ function readEmail(r: FormReader): string {
 
 /** Name plus short name (slug). A blank slug comes from the name; a typed one is tidied
  *  (case, spaces, symbols). A web address or reserved word is refused with what to do instead. */
-function nameAndSlug(r: FormReader): { name: string; slug: string } {
+export function nameAndSlug(r: FormReader): { name: string; slug: string } {
   const name = r.required('name');
   const typed = (r.raw('slug') ?? '').trim();
   if (/[./:]/.test(typed)) {
     const suggestion = slugify(typed.replace(/^[a-z]+:\/\//i, '').split(/[./]/)[0] ?? '');
     throw new FormError(
-      `Short name “${typed}” is a web address. Use a short name like “${suggestion || 'my-space'}”; connect the domain on the space page after creating it.`,
+      `Short name “${typed}” is a web address. Use a short name like “${suggestion || 'my-space'}”; its own domain is connected later.`,
     );
   }
   const slug = slugify(typed || name);
@@ -66,8 +66,8 @@ function nameAndSlug(r: FormReader): { name: string; slug: string } {
 function newSpace(r: FormReader): NewSpaceInput {
   const { name, slug } = nameAndSlug(r);
   const ownerEmail = normalizeEmail(r.raw('ownerEmail') ?? '');
-  if (!isEmail(ownerEmail)) throw new FormError('Enter the owner’s email.');
-  return { name, slug, ownerEmail, ownerName: r.required('ownerName'), isTest: flag(r, 'isTest') };
+  if (!isEmail(ownerEmail)) throw new FormError('Enter the admin’s email.');
+  return { organizationId: r.required('organizationId'), name, slug, ownerEmail, ownerName: r.required('ownerName'), isTest: flag(r, 'isTest') };
 }
 
 export const parsePlatformCommand = parser<PlatformCommand>({
@@ -77,16 +77,10 @@ export const parsePlatformCommand = parser<PlatformCommand>({
   removeDomain: (r) => ({ op: 'removeDomain', slug: r.required('slug'), host: readHost(r) }),
   makePrimary: (r) => ({ op: 'makePrimary', slug: r.required('slug'), host: readHost(r) }),
   ownerLink: (r) => ({ op: 'ownerLink', slug: r.required('slug'), profileId: r.required('profileId') }),
-  addPerson: (r) => ({ op: 'addPerson', email: readEmail(r), role: r.oneOf('role', PLATFORM_ROLES) }),
-  setRole: (r) => ({ op: 'setRole', email: readEmail(r), role: r.raw('role') ? r.oneOf('role', PLATFORM_ROLES) : null }),
+  createOrganization: (r) => ({ op: 'createOrganization', ...nameAndSlug(r) }),
+  disconnect: (r) => ({ op: 'disconnect', space: r.required('space'), ...nameAndSlug(r) }),
+  connect: (r) => ({ op: 'connect', space: r.required('space'), organizationId: r.required('organizationId') }),
+  addPerson: (r) => ({ op: 'addPerson', email: readEmail(r) }),
+  setAdmin: (r) => ({ op: 'setAdmin', email: readEmail(r), on: flag(r, 'on') }),
   personLink: (r) => ({ op: 'personLink', profileId: r.required('profileId') }),
-  createOwn: (r) => ({ op: 'createOwn', ...nameAndSlug(r), ownerName: r.required('ownerName') }),
-  setOwnStatus: (r) => ({ op: 'setOwnStatus', slug: r.required('slug'), status: r.oneOf('status', SPACE_STATUSES) }),
 });
-
-/** Join Discover Kinbaku (G29): the email, normalized; null when not an email. */
-export function parseJoinEmail(form: FormData): string | null {
-  const value = form.get('email');
-  const email = normalizeEmail(typeof value === 'string' ? value : '');
-  return isEmail(email) ? email : null;
-}

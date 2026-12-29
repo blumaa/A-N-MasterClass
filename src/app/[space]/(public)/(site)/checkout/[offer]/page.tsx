@@ -13,7 +13,9 @@ import {
 } from '@/features/checkout/actions';
 import { couponFromLink } from '@/features/checkout/api/checkout';
 import { loadCheckout } from '@/features/checkout/api/load';
+import { AuthPanel } from '@/features/auth/components/AuthPanel';
 import { CheckoutForm } from '@/features/checkout/components/CheckoutForm';
+import { currentViewer } from '@/lib/auth/currentViewer';
 import { COUPON_PARAM } from '@/lib/commerce/paths';
 import { priceTermsLabel } from '@/lib/commerce/recurring';
 import { getServiceRepo } from '@/lib/data/getRepo';
@@ -31,8 +33,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CheckoutPage({ params, searchParams }: Props) {
   const [{ space, offer: slug }, query] = await Promise.all([params, searchParams]);
   const found = await loadCheckout(space, slug);
-  if (!found) notFound();
-  const { spaceId, offer, locale, payable, clientId, couponField, owned } = found;
+  if (!found) {
+    if (!(await currentViewer(space))?.closing) notFound();
+    return <AuthPanel title="Nothing new can be bought" intro="This site has closed. What you already have stays in Home until the end date." />;
+  }
+  const { spaceId, offer, locale, payable, clientId, couponField, owned, buyerEmail } = found;
   const ownsAll = offer.products.length > 0 && owned.length === offer.products.length;
   const linkCoupon =
     payable && !ownsAll && couponField ? await couponFromLink(getServiceRepo(), spaceId, offer.slug, query[COUPON_PARAM], new Date()) : null;
@@ -97,6 +102,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           }}
           clientId={clientId}
           locale={locale}
+          buyerEmail={buyerEmail}
           couponField={couponField}
           linkCoupon={linkCoupon}
           applyCouponAction={applyCouponAction}

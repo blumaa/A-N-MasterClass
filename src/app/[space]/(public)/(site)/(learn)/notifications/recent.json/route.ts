@@ -8,7 +8,7 @@ import { notificationHref } from '../notificationHref';
 export async function GET(_req: Request, ctx: RouteContext<'/[space]/notifications/recent.json'>) {
   const viewer = await currentViewer((await ctx.params).space);
   if (!viewer?.profile) return new Response(null, { status: 404 });
-  const feed = await notificationFeed(getRepo(), viewer, RECENT_LIMIT);
+  const feed = await notificationFeed(getRepo(), viewer, new Date(), RECENT_LIMIT);
   const items: RecentNotification[] = feed.map((n) => ({
     id: n.id,
     text: n.text,

@@ -2,10 +2,10 @@
 // DM rules (https://help.kajabi.com/en/articles/17174417-community-access-groups):
 // - the community has DMs on (Studio setting);
 // - both people are in the community and neither blocked the other;
-// - to start a thread the sender is staff, or holds a group with DMs on; the owner is only
+// - to start a thread the sender is staff, or holds a group with DMs on; admins are only
 //   reachable while "founder DMs" is on.
 // Replies need only the first two (a thread, once started, stays usable).
-// Any site works (G30 global inbox): rules come from the person's place in the community's own space.
+// Any site works of the organization (G30, G45: one inbox): rules come from the person's place in the community's own space.
 import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import type { CommandResult } from '@/lib/data/commandResult';
 import { ConstraintError } from '@/lib/data/errors';
@@ -13,7 +13,6 @@ import type { Repo } from '@/lib/data/repo';
 import type { Attachment, Block, DmThread, Product } from '@/lib/data/types';
 import { communityFileProblem } from '@/lib/storage/communityFiles';
 import { channelScope, communityAccess, type CommunityAccess } from './access';
-import { directory } from './feed';
 
 export type ChatCommand =
   | { op: 'sendMessage'; channelId: string; body: string; attachment?: Attachment }
@@ -50,11 +49,10 @@ export async function dmContext(
   if (!host.profile || community.kind !== 'community') return null;
   const viewer = await viewerInSpace(repo, host, community.spaceId);
   if (!viewer?.profile) return null;
-  const [access, settings, members, staff, blocks] = await Promise.all([
+  const [access, settings, roster, blocks] = await Promise.all([
     communityAccess(repo, viewer, community, now),
     repo.communitySettings(community.id),
-    directory(repo, community),
-    repo.members(community.spaceId),
+    repo.communityRoster(community.id),
     repo.blocks(community.id, viewer.profile.id),
   ]);
   if (!access.read) return null;
@@ -64,8 +62,8 @@ export async function dmContext(
     access,
     enabled: settings.dmsEnabled,
     founderDms: settings.founderDms,
-    memberIds: new Set(members.map((m) => m.id)),
-    ownerIds: new Set(staff.filter((m) => m.role === 'owner').map((m) => m.profileId)),
+    memberIds: new Set(roster.map((m) => m.profileId)),
+    ownerIds: new Set(roster.filter((m) => m.role === 'owner' || m.role === 'shared').map((m) => m.profileId)),
     blocks,
   };
 }

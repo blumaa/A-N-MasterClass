@@ -10,4 +10,8 @@
   inset-inline-end: 0;
   transform: translate(50%, -35%);
   pointer-events: none;
+
+  /* Same pair as the header's main button: readable on every look. */
+  --mds-status-danger-soft: var(--mds-action-bg);
+  --mds-text-primary: var(--mds-action-fg);
 }

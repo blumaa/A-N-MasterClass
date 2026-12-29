@@ -9,7 +9,7 @@ import { notificationHref } from '@/app/[space]/(public)/(site)/(learn)/notifica
 /** Same text and target as the in-app notification; title is the space name, icon the space icon. */
 export async function pushMessages(repo: Repo, space: Space, rows: readonly NewNotification[], icon: string | null): Promise<PushMessage[]> {
   // describeNotifications keeps rows 1:1 and in order.
-  const texts = await describeNotifications(repo, space.id, rows);
+  const texts = await describeNotifications(repo, space.id, rows, new Date());
   return texts.map((t, i) => ({
     recipientId: t.recipientId,
     type: rows[i].type,

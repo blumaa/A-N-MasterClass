@@ -6,9 +6,15 @@ describe('capability matrix (G15)', () => {
     expect(capabilitiesOf('owner')).toEqual([...CAPABILITIES]);
   });
 
-  it('admin holds all except payments and api keys', () => {
-    const missing = CAPABILITIES.filter((cap) => !can('admin', cap));
-    expect(missing).toEqual(['payments.manage', 'api_keys.manage']);
+  it('an admin of another space of the organization runs the shared parts only (G48)', () => {
+    expect(capabilitiesOf('shared')).toEqual([
+      'site.edit',
+      'branding.manage',
+      'community.edit',
+      'community.moderate',
+      'comments.moderate',
+      'settings.manage',
+    ]);
   });
 
   it('assistant edits content and moderates community', () => {

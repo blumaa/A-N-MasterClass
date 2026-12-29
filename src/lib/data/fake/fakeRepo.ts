@@ -1,47 +1,40 @@
 // Repo over in-memory tables. Enforces the same constraints as the SQL schema
 // (unique slug, one active grant, vimeo id digits, cascades) so fakes fail like Postgres.
+import { isLookId } from '@/tokens/looks';
 import { isAvatarPath, isSiteImagePath } from '@/lib/storage/siteImages';
-import { ALREADY_MEMBER, ALT_TEXT_TOO_LONG, INVALID_VIMEO_REF, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_COMMUNITY, ONE_PRIMARY_DOMAIN, QUIZ_PASS_PERCENT } from '../errors';
+import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_COMMUNITY, ONE_PRIMARY_DOMAIN } from '../errors';
 import { grantIsActive } from '../grants';
 import type { Direction, Reorderable, Repo } from '../repo';
-import type { Grant, Module, Part, Product, Profile, Step } from '../types';
-import { HEADER_DISPLAYS, PART_ALT_MAX } from '../types';
+import type { Grant, Product, Profile } from '../types';
+import { HEADER_DISPLAYS } from '../types';
 import type { Db } from './db';
+import { createFakeContentRepo } from './fakeContentRepo';
+import { byPosition, must, nextPosition, type Positioned } from './rows';
 import { createFakeCoachingRepo } from './fakeCoachingRepo';
 import { createFakeChatRepo, DEFAULT_GROUP_TITLE } from './fakeChatRepo';
-import { clubTriggers, createFakeClubRepo } from './fakeClubRepo';
+import { clubTriggers, createFakeClubRepo, grantJoinsClub } from './fakeClubRepo';
 import { createFakeCommerceRepo } from './fakeCommerceRepo';
 import { createFakeCouponRepo } from './fakeCouponRepo';
 import { createFakeSubscriptionRepo } from './fakeSubscriptionRepo';
 import { createFakeCommunityRepo } from './fakeCommunityRepo';
 import { createFakeCommunityFiles } from './fakeCommunityFiles';
 import { createFakeEventsRepo } from './fakeEventsRepo';
-import { createFakeMediaRepo } from './fakeMediaRepo';
 import { createFakeModerationRepo } from './fakeModerationRepo';
 import { createFakeMemberData } from './fakeMemberData';
 import { withPoints } from './fakePoints';
 import { createFakePushRepo } from './fakePushRepo';
-import { createFakeQuizRepo, removeQuizParts } from './fakeQuizRepo';
+import { createFakeQuizRepo } from './fakeQuizRepo';
 import { createFakeCertificateRepo } from './fakeCertificateRepo';
 import { createFakeSiteRepo } from './fakeSiteRepo';
-import { createFakePeopleRepo, ensureNamed } from './fakePeopleRepo';
+import { createFakePeopleRepo, ensureNamed, joinOrganization, personIn, personOf } from './fakePeopleRepo';
+import { capExpiry, createFakeClosingRepo, refuseNewcomer } from './fakeClosingRepo';
+import { createFakeMailRepo } from './fakeMailRepo';
 import { createFakeTeamRepo } from './fakeTeamRepo';
 import { createFakePlatformPeopleRepo } from './fakePlatformPeopleRepo';
+import { createFakeOrganizationsRepo } from './fakeOrganizations';
 import { checkSlug, insertSpace } from './fakeSpaces';
-import { VIMEO_REF } from '@/lib/video/vimeo';
 
 export type FakeRepo = Repo & { db: Db };
-
-type Positioned = { id: string; position: number };
-
-const byPosition = <T extends Positioned>(rows: T[]): T[] => rows.toSorted((a, b) => a.position - b.position);
-const nextPosition = (rows: Positioned[]): number => rows.reduce((max, r) => Math.max(max, r.position + 1), 0);
-
-function must<T>(row: T | undefined, what: string): T {
-  if (!row) throw new Error(`${what} not found`);
-  return row;
-}
-
 
 export function createFakeRepo(db: Db): FakeRepo {
   let seq = 0;
@@ -49,13 +42,13 @@ export function createFakeRepo(db: Db): FakeRepo {
 
   // Rows sharing a parent with rowId (reorder scope).
   const siblingsOf: Record<Reorderable, (rowId: string) => Positioned[]> = {
-    modules: (rowId) => {
-      const row = must(db.modules.find((m) => m.id === rowId), 'module');
-      return db.modules.filter((m) => m.programId === row.programId);
+    program_lessons: (rowId) => {
+      const row = must(db.programLessons.find((p) => p.id === rowId), 'lesson');
+      return db.programLessons.filter((p) => p.programId === row.programId);
     },
-    steps: (rowId) => {
-      const row = must(db.steps.find((s) => s.id === rowId), 'step');
-      return db.steps.filter((s) => s.moduleId === row.moduleId);
+    lesson_steps: (rowId) => {
+      const row = must(db.lessonSteps.find((p) => p.id === rowId), 'step');
+      return db.lessonSteps.filter((p) => p.lessonId === row.lessonId);
     },
     parts: (rowId) => {
       const row = must(db.parts.find((p) => p.id === rowId), 'part');
@@ -67,20 +60,6 @@ export function createFakeRepo(db: Db): FakeRepo {
     },
   };
 
-  function removeStepIds(stepIds: Set<string>): void {
-    removeQuizParts(db, new Set(db.parts.filter((p) => stepIds.has(p.stepId)).map((p) => p.id)));
-    db.parts = db.parts.filter((p) => !stepIds.has(p.stepId));
-    db.stepProgress = db.stepProgress.filter((sp) => !stepIds.has(sp.stepId));
-    const comments = new Set(db.comments.filter((c) => c.targetType === 'step' && stepIds.has(c.targetId)).map((c) => c.id));
-    db.reactions = db.reactions.filter((r) => !(r.targetType === 'comment' && comments.has(r.targetId)));
-    db.comments = db.comments.filter((c) => !comments.has(c.id));
-    db.notifications = db.notifications.filter((n) => !(n.stepId && stepIds.has(n.stepId)));
-    db.steps = db.steps.filter((s) => !stepIds.has(s.id));
-    for (const m of db.modules) {
-      if (m.unlockAfterStepId && stepIds.has(m.unlockAfterStepId)) m.unlockAfterStepId = null;
-    }
-  }
-
   const chat = createFakeChatRepo(db, id);
   const community = createFakeCommunityRepo(db, id);
   const events = createFakeEventsRepo(db, id);
@@ -90,44 +69,50 @@ export function createFakeRepo(db: Db): FakeRepo {
   return withPoints(db, {
     db,
     ...createFakeSiteRepo(db, id),
+    ...createFakeContentRepo(db, id),
     ...chat,
     ...createFakeCommerceRepo(db, id),
     ...createFakeCouponRepo(db, id),
     ...createFakeSubscriptionRepo(db, id),
     ...community,
-    ...createFakeClubRepo(db, hubContent),
+    ...createFakeClubRepo(db, id, hubContent),
     ...createFakeCommunityFiles(db, id),
     ...events,
     ...createFakeCoachingRepo(db, id),
-    ...createFakeMediaRepo(db, id),
     ...createFakeModerationRepo(db, id),
     ...createFakePushRepo(db),
     ...createFakeQuizRepo(db, id),
     ...createFakeCertificateRepo(db, id),
     ...createFakeMemberData(db),
     ...createFakeTeamRepo(db),
+    ...createFakeMailRepo(db),
+    ...createFakeClosingRepo(db),
     ...createFakePlatformPeopleRepo(db, id),
     ...createFakePeopleRepo(db),
+    ...createFakeOrganizationsRepo(db, id, { ...chat, ...community, addClubGroup: clubs.created }),
 
     spaceBySlug: async (slug) => db.spaces.find((s) => s.slug === slug) ?? null,
-    spaceSlugByHost: async (host) => {
+    spaceByHost: async (host) => {
       const domain = db.spaceDomains.find((d) => d.host === host.toLowerCase());
-      return db.spaces.find((s) => s.id === domain?.spaceId)?.slug ?? null;
+      return db.spaces.find((s) => s.id === domain?.spaceId) ?? null;
     },
     profile: async (pid) => db.profiles.find((p) => p.id === pid) ?? null,
+    profilesByIds: async (ids) => db.profiles.filter((p) => ids.includes(p.id)),
     member: async (spaceId, profileId) =>
       db.members.find((m) => m.spaceId === spaceId && m.profileId === profileId) ?? null,
     members: async (spaceId) => db.members.filter((m) => m.spaceId === spaceId),
     spaceProfiles: async (spaceId) =>
       db.spaceProfiles
         .filter((sp) => sp.spaceId === spaceId)
-        .flatMap((sp) => db.personProfiles.filter((p) => p.profileId === sp.profileId).map((p) => ({ spaceId, ...p }))),
-    personProfile: async (profileId) => db.personProfiles.find((p) => p.profileId === profileId) ?? null,
+        .flatMap((sp) => personIn(db, spaceId, sp.profileId) ?? [])
+        .map(({ profileId, displayName, avatarPath, bio }) => ({ spaceId, profileId, displayName, avatarPath, bio })),
+    personProfile: async (organizationId, profileId) => personOf(db, organizationId, profileId) ?? null,
+    organizationsOf: async (profileId) => db.personProfiles.filter((p) => p.profileId === profileId).map((p) => p.organizationId),
     profileByEmail: async (email) => db.profiles.find((p) => p.email === email.toLowerCase()) ?? null,
     async createProfile(email) {
       const key = email.toLowerCase();
       if (db.profiles.some((p) => p.email === key)) throw new ConstraintError('email taken');
-      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false, isCreator: false };
+      const row: Profile = { id: id('user'), email: key, isPlatformAdmin: false };
       db.profiles.push(row);
       return row;
     },
@@ -136,7 +121,9 @@ export function createFakeRepo(db: Db): FakeRepo {
     },
     async savePersonProfile(row) {
       if (row.avatarPath && !isAvatarPath(row.avatarPath, row.profileId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
-      db.personProfiles = [...db.personProfiles.filter((p) => p.profileId !== row.profileId), { ...row }];
+      refuseNewcomer(db, row.organizationId, row.profileId);
+      joinOrganization(db, row);
+      Object.assign(personOf(db, row.organizationId, row.profileId)!, row);
       return { ...row };
     },
 
@@ -183,6 +170,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       for (const path of [row.logoPath, row.faviconPath]) {
         if (path && !isSiteImagePath(path, row.spaceId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
       }
+      if (!isLookId(row.look)) throw new ConstraintError('space_branding_look'); // SQL space_branding_look
       // SQL space_branding_header_display
       if (!(HEADER_DISPLAYS as readonly string[]).includes(row.headerDisplay)) throw new ConstraintError('space_branding_header_display');
       db.branding = [...db.branding.filter((b) => b.spaceId !== row.spaceId), row];
@@ -192,15 +180,6 @@ export function createFakeRepo(db: Db): FakeRepo {
     products: async (spaceId) => byPosition(db.products.filter((p) => p.spaceId === spaceId)),
     product: async (pid) => db.products.find((p) => p.id === pid) ?? null,
     productBySlug: async (spaceId, slug) => db.products.find((p) => p.spaceId === spaceId && p.slug === slug) ?? null,
-    modules: async (programId) => byPosition(db.modules.filter((m) => m.programId === programId)),
-    module: async (mid) => db.modules.find((m) => m.id === mid) ?? null,
-    steps: async (moduleIds) => {
-      const ids = new Set(moduleIds);
-      return byPosition(db.steps.filter((s) => ids.has(s.moduleId)));
-    },
-    step: async (sid) => db.steps.find((s) => s.id === sid) ?? null,
-    parts: async (stepId) => byPosition(db.parts.filter((p) => p.stepId === stepId)),
-    part: async (pid) => db.parts.find((p) => p.id === pid) ?? null,
 
     async createProduct(input) {
       checkSlug(input.slug);
@@ -218,7 +197,7 @@ export function createFakeRepo(db: Db): FakeRepo {
         status: 'draft',
         themeOverride: null,
         certificates: false,
-        coverPath: null,
+        coverPath: null, onFrontPage: true,
         position: nextPosition(db.products.filter((p) => p.spaceId === input.spaceId)),
       };
       db.products.push(row);
@@ -240,79 +219,6 @@ export function createFakeRepo(db: Db): FakeRepo {
       if (patch.coverPath && !isSiteImagePath(patch.coverPath, row.spaceId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
       if (row.kind === 'club' && patch.title !== undefined) clubs.renamed(row.id, row.title, patch.title);
       return Object.assign(row, patch);
-    },
-
-    async createModule(input) {
-      const row: Module = {
-        ...input,
-        id: id('mod'),
-        description: null,
-        status: 'draft',
-        unlockAfterStepId: null,
-        unlockQuizPartId: null,
-        releaseAfterDays: null,
-        releaseAt: null,
-        position: nextPosition(db.modules.filter((m) => m.programId === input.programId)),
-      };
-      db.modules.push(row);
-      return row;
-    },
-    async updateModule(mid, patch) {
-      if (patch.releaseAfterDays != null && patch.releaseAfterDays < 0) throw new ConstraintError('release_after_days >= 0');
-      return Object.assign(must(db.modules.find((m) => m.id === mid), 'module'), patch);
-    },
-    async deleteModule(mid) {
-      removeStepIds(new Set(db.steps.filter((s) => s.moduleId === mid).map((s) => s.id)));
-      db.modules = db.modules.filter((m) => m.id !== mid);
-    },
-
-    async createStep(input) {
-      const row: Step = {
-        ...input,
-        id: id('step'),
-        description: null,
-        status: 'draft',
-        position: nextPosition(db.steps.filter((s) => s.moduleId === input.moduleId)),
-      };
-      db.steps.push(row);
-      return row;
-    },
-    updateStep: async (sid, patch) => Object.assign(must(db.steps.find((s) => s.id === sid), 'step'), patch),
-    async deleteStep(sid) {
-      removeStepIds(new Set([sid]));
-    },
-
-    async createPart(input) {
-      const row: Part = {
-        ...input,
-        id: id('part'),
-        title: null,
-        text: null,
-        vimeoId: null,
-        aspect: null,
-        filePath: null,
-        fileSize: null,
-        altText: null,
-        passPercent: null,
-        position: nextPosition(db.parts.filter((p) => p.stepId === input.stepId)),
-      };
-      db.parts.push(row);
-      return row;
-    },
-    async updatePart(pid, patch) {
-      if (patch.vimeoId != null && !VIMEO_REF.test(patch.vimeoId)) throw new ConstraintError(INVALID_VIMEO_REF);
-      if (patch.fileSize != null && patch.fileSize < 0) throw new ConstraintError('file size >= 0');
-      if (patch.altText != null && patch.altText.length > PART_ALT_MAX) throw new ConstraintError(ALT_TEXT_TOO_LONG);
-      if (patch.passPercent != null && !(patch.passPercent >= 1 && patch.passPercent <= 100)) {
-        throw new ConstraintError(QUIZ_PASS_PERCENT);
-      }
-      const row = { ...must(db.parts.find((p) => p.id === pid), 'part'), ...patch };
-      db.parts = db.parts.map((p) => (p.id === pid ? row : p));
-      return row;
-    },
-    async deletePart(pid) {
-      removeQuizParts(db, new Set([pid]));
-      db.parts = db.parts.filter((p) => p.id !== pid);
     },
 
     async move(table, rowId, direction: Direction) {
@@ -348,29 +254,21 @@ export function createFakeRepo(db: Db): FakeRepo {
         id: id('grant'),
         status: 'active',
         grantedAt: new Date(),
-        expiresAt: null,
+        expiresAt: capExpiry(db, input.productId, null),
       };
       db.grants.push(row);
+      grantJoinsClub(db, row, false);
       return row;
     },
     grantsForSubscription: async (subscriptionId) => db.grants.filter((g) => g.subscriptionId === subscriptionId),
     async setGrantExpiry(gid, expiresAt) {
-      must(db.grants.find((g) => g.id === gid), 'grant').expiresAt = expiresAt;
+      const grant = must(db.grants.find((g) => g.id === gid), 'grant');
+      const wasActive = grantIsActive(grant, new Date());
+      grant.expiresAt = capExpiry(db, grant.productId, expiresAt);
+      grantJoinsClub(db, grant, wasActive);
     },
     async revokeGrant(gid) {
       must(db.grants.find((g) => g.id === gid), 'grant').status = 'revoked';
-    },
-
-    async completedStepIds(profileId, stepIds) {
-      const wanted = new Set(stepIds);
-      return new Set(
-        db.stepProgress.filter((sp) => sp.profileId === profileId && wanted.has(sp.stepId)).map((sp) => sp.stepId),
-      );
-    },
-    async setStepComplete(profileId, stepId, done) {
-      const has = db.stepProgress.some((sp) => sp.profileId === profileId && sp.stepId === stepId);
-      if (done && !has) db.stepProgress.push({ profileId, stepId, completedAt: new Date() });
-      if (!done) db.stepProgress = db.stepProgress.filter((sp) => !(sp.profileId === profileId && sp.stepId === stepId));
     },
 
     async profilesInSpace(spaceId) {

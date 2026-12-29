@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Heading, Stack } from '@/components/ui/mds';
 import { studioPrograms } from '@/features/studio/api/curriculum';
 import { ProgramList } from '@/features/studio/components/ProgramList';
+import { isHubSpace } from '@/config/platform';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { studioNav } from './nav';
@@ -12,9 +13,10 @@ export const metadata: Metadata = { title: 'Studio' };
 
 export default async function StudioHome({ params }: PageProps<'/[space]/studio'>) {
   const viewer = await currentViewer((await params).space);
-  const programs = viewer ? await studioPrograms(getRepo(), viewer) : null;
+  // A hub has no programs of its own.
+  const programs = viewer && !isHubSpace(viewer.space) ? await studioPrograms(getRepo(), viewer) : null;
   if (!programs) {
-    const first = studioNav(viewer?.role ?? null)[0];
+    const first = viewer && studioNav(viewer)[0];
     if (first) redirect(first.href);
     notFound();
   }

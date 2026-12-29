@@ -1,12 +1,9 @@
 // Row (snake_case, ISO strings, jsonb) -> domain type (camelCase, Date). Core tables only.
 // jsonb shapes are guarded by SQL checks (is_brand_colors), so the casts below trust the DB.
-import { docOf } from '@/lib/doc/doc';
 import type { FontId } from '@/lib/fonts/catalog';
 import type {
   Grant,
   Member,
-  Module,
-  Part,
   PersonProfile,
   Product,
   Profile,
@@ -14,18 +11,21 @@ import type {
   SpaceDomain,
   SpaceBranding,
   SpaceProfile,
-  Step,
 } from '@/lib/data/types';
+import type { LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import { toDate, toDateOrNull, type Row } from './context';
 
 export const toSpace = (r: Row<'spaces'>): Space => ({
   id: r.id,
+  organizationId: r.organization_id,
   slug: r.slug,
   name: r.name,
   status: r.status as Space['status'],
   locale: r.locale,
   isTest: r.is_test,
+  libraryOn: r.library_on,
+  frontPageText: r.front_page_text,
 });
 
 export const toSpaceDomain = (r: Row<'space_domains'>): SpaceDomain => ({
@@ -38,10 +38,10 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
   id: r.id,
   email: r.email,
   isPlatformAdmin: r.is_platform_admin,
-  isCreator: r.is_creator,
 });
 
 export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({
+  organizationId: r.organization_id,
   profileId: r.profile_id,
   displayName: r.display_name,
   avatarPath: r.avatar_path,
@@ -61,6 +61,7 @@ export const toMember = (r: Row<'space_members'>): Member => ({
 
 export const toBranding = (r: Row<'space_branding'>): SpaceBranding => ({
   spaceId: r.space_id,
+  look: r.look as LookId,
   colors: r.colors as BrandColors | null,
   fontHeading: r.font_heading as FontId | null,
   fontBody: r.font_body as FontId | null,
@@ -81,44 +82,7 @@ export const toProduct = (r: Row<'products'>): Product => ({
   themeOverride: r.theme_override as BrandColors | null,
   certificates: r.certificates,
   coverPath: r.cover_path,
-});
-
-export const toModule = (r: Row<'modules'>): Module => ({
-  id: r.id,
-  programId: r.program_id,
-  title: r.title,
-  description: r.description,
-  position: r.position,
-  status: r.status as Module['status'],
-  unlockAfterStepId: r.unlock_after_step_id,
-  unlockQuizPartId: r.unlock_quiz_part_id,
-  releaseAfterDays: r.release_after_days,
-  releaseAt: toDateOrNull(r.release_at),
-});
-
-export const toStep = (r: Row<'steps'>): Step => ({
-  id: r.id,
-  moduleId: r.module_id,
-  title: r.title,
-  description: r.description,
-  position: r.position,
-  status: r.status as Step['status'],
-});
-
-/** Part.text lives in parts.body as a TipTap document (older rows: a plain string). */
-export const toPart = (r: Row<'parts'>): Part => ({
-  id: r.id,
-  stepId: r.step_id,
-  kind: r.kind as Part['kind'],
-  title: r.title,
-  position: r.position,
-  text: docOf(r.body),
-  vimeoId: r.vimeo_id,
-  aspect: r.aspect,
-  filePath: r.file_path,
-  fileSize: r.file_size,
-  altText: r.alt_text,
-  passPercent: r.pass_percent,
+  onFrontPage: r.on_front_page,
 });
 
 export const toGrant = (r: Row<'grants'>): Grant => ({

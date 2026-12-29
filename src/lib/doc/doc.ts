@@ -47,6 +47,9 @@ export function docOf(value: unknown): Doc | null {
 
 const wordsOf = (node: DocNode): string => (node.text ?? '') + (node.content ?? []).map(wordsOf).join('');
 
+/** Every word in it, one space between blocks (search). */
+export const docText = (doc: Doc): string => (doc.content ?? []).map(wordsOf).join(' ').trim();
+
 /** No words anywhere in it. */
 export function isBlank(doc: Doc): boolean {
   return wordsOf(doc).trim() === '';
@@ -64,3 +67,11 @@ export function parseDoc(raw: string): Doc | null {
   if (!isDoc(value)) throw new FormError('The text could not be read. Reload and try again.');
   return isBlank(value) ? null : value;
 }
+
+// What a reader draws. Only http(s) leaves the document as a link; anything else stays words.
+const SAFE_HREF = /^https?:\/\/[^\s]+$/i;
+export const markHref = (mark: DocMark): string | null => {
+  const href = mark.attrs?.href;
+  return typeof href === 'string' && SAFE_HREF.test(href) ? href : null;
+};
+export const headingLevel = (node: DocNode): 2 | 3 => (node.attrs?.level === 3 ? 3 : 2);

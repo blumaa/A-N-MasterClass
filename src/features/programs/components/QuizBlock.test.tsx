@@ -9,7 +9,7 @@ const questions: QuizQuestion[] = [
   { id: 'q1', partId: 'p1', prompt: 'Which knot?', position: 0, multiple: false, options: [{ id: 'o1', label: 'Single column' }, { id: 'o2', label: 'Double column' }] },
   { id: 'q2', partId: 'p1', prompt: 'Safety tools?', position: 1, multiple: true, options: [{ id: 'o3', label: 'Shears' }, { id: 'o4', label: 'Lighter' }] },
 ];
-const latest: QuizAttempt = { id: 'a1', partId: 'p1', profileId: 'm', score: 50, passed: false, correctQuestionIds: ['q1'], createdAt: new Date() };
+const latest: QuizAttempt = { id: 'a1', programId: 'pr', partId: 'p1', profileId: 'm', score: 50, passed: false, correctQuestionIds: ['q1'], createdAt: new Date() };
 const props = { programSlug: 'shibari-101', stepId: 's1', partId: 'p1', passPercent: 80 };
 
 it('renders radios for one answer, checkboxes for many, named by question', () => {

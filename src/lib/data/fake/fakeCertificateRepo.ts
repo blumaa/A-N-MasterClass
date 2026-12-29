@@ -24,10 +24,11 @@ export function createFakeCertificateRepo(db: Db, id: (prefix: string) => string
       if (!program.certificates) throw new ConstraintError(CERTIFICATES_OFF);
       const existing = held(programId, profileId);
       if (existing) return existing;
-      const modules = new Set(db.modules.filter((m) => m.programId === programId && m.status === 'published').map((m) => m.id));
-      const counted = db.steps.filter((s) => modules.has(s.moduleId) && s.status === 'published');
-      const done = new Set(db.stepProgress.filter((p) => p.profileId === profileId).map((p) => p.stepId));
-      if (counted.length === 0 || counted.some((s) => !done.has(s.id))) throw new ConstraintError(CERTIFICATE_NOT_EARNED);
+      const published = <T extends { id: string; status: string }>(rows: T[], rid: string) => rows.some((r) => r.id === rid && r.status === 'published');
+      const lessons = new Set(db.programLessons.filter((p) => p.programId === programId && published(db.lessons, p.lessonId)).map((p) => p.lessonId));
+      const counted = [...new Set(db.lessonSteps.filter((p) => lessons.has(p.lessonId) && published(db.steps, p.stepId)).map((p) => p.stepId))];
+      const done = new Set(db.stepProgress.filter((p) => p.profileId === profileId && p.programId === programId).map((p) => p.stepId));
+      if (counted.length === 0 || counted.some((s) => !done.has(s))) throw new ConstraintError(CERTIFICATE_NOT_EARNED);
       const row = { id: id('cert'), programId, profileId, issuedAt: now, shareToken: null };
       db.certificates.push(row);
       return row;

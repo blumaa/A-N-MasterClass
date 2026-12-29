@@ -29,8 +29,8 @@ describe.skipIf(!contractEnabled)('team repo (Supabase contract)', () => {
     await expect(repo.addStaff(row)).rejects.toThrow(new ConstraintError(ALREADY_MEMBER));
     expect(await repo.addStaff({ ...row, email: fx.email('nobody') })).toBeNull();
     expect(await repo.staff(fx.spaceId)).toContainEqual({ profileId: helper, role: 'support', displayName: 'Helper', email: fx.email('helper') });
-    await repo.setMemberRole(fx.spaceId, helper, 'admin');
-    expect((await repo.staff(fx.spaceId)).find((s) => s.profileId === helper)?.role).toBe('admin');
+    await repo.setMemberRole(fx.spaceId, helper, 'owner');
+    expect((await repo.staff(fx.spaceId)).find((s) => s.profileId === helper)?.role).toBe('owner');
     await repo.removeMember(fx.spaceId, helper);
     expect((await repo.staff(fx.spaceId)).map((s) => s.profileId)).toEqual([owner]);
     await expect(repo.removeMember(fx.spaceId, helper)).rejects.toThrow('no staff row changed');

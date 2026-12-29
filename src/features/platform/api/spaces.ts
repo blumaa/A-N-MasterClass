@@ -1,6 +1,7 @@
 // Platform admin DAL (G1): spaces, their owners and domains. The caller checks the platform admin
 // flag; RLS (is_platform_admin) checks it again. Owner sign-in links: each new one cancels that
 // owner's older unused links for the space.
+import { isHubSpace } from '@/config/platform';
 import { replaceClaimLink } from '@/lib/auth/claimLinks';
 import type { Repo } from '@/lib/data/repo';
 import type { Space, SpaceDomain } from '@/lib/data/types';
@@ -9,7 +10,8 @@ import type { NewSpaceInput, SpacesCommand } from '../forms';
 import { spaceLinks, type SpaceLink } from './addresses';
 import { guarded, type PlatformResult } from './result';
 
-export type PlatformSpaceRow = SpaceLink & { owners: string[] };
+/** owners: emails of its admins. */
+export type PlatformSpaceRow = SpaceLink & { organization: string; owners: string[] };
 export type SpaceOwnerDetail = { profileId: string; email: string; displayName: string; status: AccountStatus };
 export type PlatformSpaceDetail = SpaceLink & { domains: SpaceDomain[]; owners: SpaceOwnerDetail[] };
 
@@ -19,7 +21,7 @@ const ownerLink = (repo: Repo, spaceId: string, profileId: string, now: Date) =>
 
 /** New draft space with its owner (existing account reused) and a sign-in link for the owner. */
 async function createSpaceWithOwner(repo: Repo, input: NewSpaceInput, now: Date): Promise<PlatformResult> {
-  const space = await repo.createSpace({ slug: input.slug, name: input.name, isTest: input.isTest });
+  const space = await repo.createSpace({ organizationId: input.organizationId, slug: input.slug, name: input.name, isTest: input.isTest });
   const owner = (await repo.profileByEmail(input.ownerEmail)) ?? (await repo.createProfile(input.ownerEmail));
   await repo.addMember({ spaceId: space.id, profileId: owner.id, role: 'owner' });
   await repo.ensureSpaceProfile({ spaceId: space.id, profileId: owner.id, displayName: input.ownerName });
@@ -66,12 +68,14 @@ export function runPlatformCommand(repo: Repo, command: SpacesCommand, now: Date
   });
 }
 
-/** Every space with its address and owner emails. */
+/** Every space with its organization, address and admin emails. Organizations themselves have their own list. */
 export async function platformSpaces(repo: Repo, platformOrigin: string): Promise<PlatformSpaceRow[]> {
   const [spaces, owners] = await Promise.all([repo.spaces(), repo.spaceOwners()]);
-  const links = await spaceLinks(repo, platformOrigin, spaces);
+  const links = await spaceLinks(repo, platformOrigin, spaces.filter((s) => !isHubSpace(s)));
+  const names = new Map(spaces.map((s) => [s.id, s.name]));
   return links.map((link) => ({
     ...link,
+    organization: names.get(link.space.organizationId) ?? '',
     owners: owners.filter((o) => o.spaceId === link.space.id).map((o) => o.email),
   }));
 }

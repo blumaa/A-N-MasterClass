@@ -1,6 +1,7 @@
 -- Group 2 live updates: community topic (channels, groups, settings, membership) and blocks on inboxes.
 begin;
 select plan(24);
+select tests.one_organization();
 
 do $$
 declare

@@ -1,7 +1,9 @@
 // Data port. Raw reads/writes, no authorization: the DAL (features/*/api) checks
 // capabilities + step access before calling. Supabase adapter adds RLS as second wall.
 import type { StaffRole } from '@/lib/auth/capabilities';
+import type { ContentRepo } from './contentRepo';
 import type {
+  OrganizationPerson,
   RosterEntry,
   AccountState,
   SpaceOwner,
@@ -28,7 +30,12 @@ import type {
   Message,
   OfferItem,
   ClaimToken,
+  OrganizationClosing,
+  OrganizationMail,
+  ClubEmail,
+  ClubEmailChoices,
   ClubMember,
+  ClubReminder,
   Comment,
   CommentTarget,
   Contact,
@@ -38,7 +45,6 @@ import type {
   NewStaff,
   NewPerson,
   StaffEntry,
-  Module,
   Notification,
   NotificationType,
   Offer,
@@ -52,15 +58,14 @@ import type {
   PublishedPage,
   PageVersion,
   PageKind,
-  Part,
   PaymentCredentials,
   PaymentEnv,
   ModerationLogEntry,
+  ChangeLogEntry,
   NewPostPhoto,
   Post,
   PostPhoto,
   Product,
-  PlatformRole,
   Profile,
   PushMute,
   PushSubscription,
@@ -79,28 +84,12 @@ import type {
   NewSpaceProfile,
   PersonProfile,
   SpaceProfile,
-  Step,
-  Episode,
-  PodcastFeed,
-  PodcastSettings,
-  ProductFile,
 } from './types';
 
+export type * from './contentRepo';
+
 export type NewProduct = Pick<Product, 'spaceId' | 'kind' | 'slug' | 'title'>;
-export type ProductPatch = Partial<Pick<Product, 'slug' | 'title' | 'subtitle' | 'status' | 'themeOverride' | 'certificates' | 'coverPath'>>;
-export type NewModule = Pick<Module, 'programId' | 'title'>;
-export type ModulePatch = Partial<
-  Pick<
-    Module,
-    'title' | 'description' | 'status' | 'unlockAfterStepId' | 'unlockQuizPartId' | 'releaseAfterDays' | 'releaseAt'
-  >
->;
-export type NewStep = Pick<Step, 'moduleId' | 'title'>;
-export type StepPatch = Partial<Pick<Step, 'title' | 'description' | 'status'>>;
-export type NewPart = Pick<Part, 'stepId' | 'kind'>;
-export type PartPatch = Partial<
-  Pick<Part, 'title' | 'text' | 'vimeoId' | 'aspect' | 'filePath' | 'fileSize' | 'altText' | 'passPercent'>
->;
+export type ProductPatch = Partial<Pick<Product, 'slug' | 'title' | 'subtitle' | 'status' | 'themeOverride' | 'certificates' | 'coverPath' | 'onFrontPage'>>;
 /** questionId null: new question at the end. Options replace the old ones in order. */
 export type QuizQuestionInput = {
   partId: string;
@@ -190,9 +179,6 @@ export type NewNotification = Omit<Notification, 'id' | 'readAt'>;
 
 export type NewAvailabilityRule = Omit<AvailabilityRule, 'id'>;
 export type NewAvailabilityOverride = Omit<AvailabilityOverride, 'id'>;
-export type NewEpisode = Omit<Episode, 'id'>;
-export type EpisodePatch = Partial<Omit<Episode, 'id' | 'productId' | 'createdAt'>>;
-export type NewProductFile = Omit<ProductFile, 'id'>;
 export type NewCoachingSession = Omit<CoachingSession, 'id' | 'status' | 'googleEventId' | 'cancelledAt'>;
 export type CoachingSessionPatch = Partial<
   Pick<CoachingSession, 'title' | 'startsAt' | 'endsAt' | 'location' | 'agenda' | 'status' | 'cancelledAt' | 'googleEventId'>
@@ -200,8 +186,10 @@ export type CoachingSessionPatch = Partial<
 /** Sessions of one space, optionally narrowed to a product and/or a client. */
 export type SessionWhere = { spaceId: string; productId?: string; clientId?: string };
 
-export type NewSpace = { slug: string; name: string; isTest: boolean };
-export type SpacePatch = Partial<Pick<Space, 'name' | 'status'>>;
+export type NewSpace = { organizationId: string; slug: string; name: string; isTest: boolean };
+/** firstSpaceId moves out of its organization into the new one. */
+export type NewOrganization = { slug: string; name: string; firstSpaceId?: string };
+export type SpacePatch = Partial<Pick<Space, 'name' | 'status' | 'libraryOn' | 'frontPageText'>>;
 
 /** One member's data in one space (G25 export): JSON keys as in member_space_data. */
 export type MemberSpaceData = Record<string, unknown>;
@@ -209,26 +197,33 @@ export type MemberSpaceData = Record<string, unknown>;
 export type ErasedMember = { lastSpace: boolean };
 
 export type Direction = 'up' | 'down';
-export type Reorderable = 'modules' | 'steps' | 'parts' | 'channels';
+export type Reorderable = 'program_lessons' | 'lesson_steps' | 'parts' | 'channels';
 
-export interface Repo {
+export interface Repo extends ContentRepo {
   // tenancy
   spaceBySlug(slug: string): Promise<Space | null>;
-  /** Slug of the space a custom host is attached to (space_domains), else null. Host compared lowercased. */
-  spaceSlugByHost(host: string): Promise<string | null>;
+  spaceById(id: string): Promise<Space | null>;
+  /** Spaces of one organization by name, without the organization itself (its hub space). */
+  organizationSpaces(organizationId: string): Promise<Space[]>;
+  /** Space a custom host is attached to (space_domains), else null. Host compared lowercased. */
+  spaceByHost(host: string): Promise<Space | null>;
   profile(id: string): Promise<Profile | null>;
+  /** Unknown ids are left out. RLS: own row; everyone for the service repo. */
+  profilesByIds(ids: readonly string[]): Promise<Profile[]>;
   member(spaceId: string, profileId: string): Promise<Member | null>;
   /** Staff of a space. */
   members(spaceId: string): Promise<Member[]>;
   /** People of a space. */
   spaceProfiles(spaceId: string): Promise<SpaceProfile[]>;
-  /** Null for someone never named. */
-  personProfile(profileId: string): Promise<PersonProfile | null>;
+  /** Null for someone who is not in the organization. */
+  personProfile(organizationId: string, profileId: string): Promise<PersonProfile | null>;
+  /** Organizations the person belongs to. Someone else's: service repo only (RLS). */
+  organizationsOf(profileId: string): Promise<string[]>;
   /** Email compared lowercased (citext in SQL). */
   profileByEmail(email: string): Promise<Profile | null>;
   /** OWES: Supabase auth.admin.createUser (profile row follows by trigger). */
   createProfile(email: string): Promise<Profile>;
-  /** Puts a person in a space. displayName counts only for someone with no name yet. */
+  /** Puts a person in a space and its organization. displayName counts only for someone with no name there yet. */
   ensureSpaceProfile(row: NewSpaceProfile): Promise<void>;
   /** Insert or update. Throws ConstraintError(FILE_OUTSIDE_FOLDER) for an avatar outside the person's folder. */
   savePersonProfile(row: PersonProfile): Promise<PersonProfile>;
@@ -236,6 +231,8 @@ export interface Repo {
   memberSpaceData(spaceId: string, profileId: string): Promise<MemberSpaceData>;
   /** Removes the member from the space; orders and subscriptions stay without the profile. Owner throws. */
   eraseMemberSpace(spaceId: string, profileId: string): Promise<ErasedMember>;
+  /** Same for every space of the organization, its community and the profile there. Owner of one of them throws. */
+  eraseMemberOrganization(organizationId: string, profileId: string): Promise<ErasedMember>;
   /** OWES: Supabase auth.admin.deleteUser (profile row cascades). */
   deleteAccount(profileId: string): Promise<void>;
 
@@ -245,25 +242,29 @@ export interface Repo {
   /** New space starts as draft with the default locale. */
   createSpace(input: NewSpace): Promise<Space>;
   updateSpace(id: string, patch: SpacePatch): Promise<Space>;
+  /** Platform admin only: new organization with its community (SQL create_organization). Returns its id. */
+  createOrganization(input: NewOrganization): Promise<string>;
+  /** Platform admin only: the space joins another organization; its people come along, community posts stay. */
+  moveSpace(spaceId: string, organizationId: string): Promise<void>;
   /** Insert a staff row; ConstraintError when the profile is already staff of the space. */
   addMember(row: Member): Promise<void>;
-  /** Super admins and creators ordered by email. Empty unless the caller is a super admin (RLS). */
+  /** Platform admins ordered by email. Empty unless the caller is one (RLS). */
   platformPeople(): Promise<Profile[]>;
   /**
-   * Sets the platform role (null = none) of the account with this email (SQL set_platform_role).
+   * Makes the account with this email a platform admin, or takes that away (SQL set_platform_role).
    * Null = no account. ConstraintError(SELF_ROLE) when actorId is that account. Live DB uses auth.uid(), not actorId.
    */
-  setPlatformRole(input: { email: string; role: PlatformRole | null; actorId: string }): Promise<string | null>;
-  /** Creator or super admin makes a draft space owned by actorId (SQL create_own_space). Returns the space id. */
-  createOwnSpace(input: { slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
+  setPlatformAdmin(input: { email: string; isAdmin: boolean; actorId: string }): Promise<string | null>;
+  /** An admin of the organization (or a platform admin) makes a draft space there and becomes its admin (SQL create_own_space). Returns the space id. */
+  createOwnSpace(input: { organizationId: string; slug: string; name: string; ownerName: string; actorId: string }): Promise<string>;
   /** Spaces the profile owns, ordered by name. */
   ownedSpaces(profileId: string): Promise<Space[]>;
   /**
-   * Sign-in state per account (SQL platform_account_states, super admins only). spaceId null = platform
+   * Sign-in state per account (SQL platform_account_states, platform admins only). spaceId null = platform
    * links, else that space's. Unknown ids are left out.
    */
   accountStates(profileIds: string[], spaceId: string | null): Promise<AccountState[]>;
-  /** Owners of every space. Empty unless the caller is a super admin (RLS). */
+  /** Owners of every space. Empty unless the caller is a platform admin (RLS). */
   spaceOwners(): Promise<SpaceOwner[]>;
 
   // studio team (G15, staff.manage)
@@ -293,28 +294,13 @@ export interface Repo {
   /** Upsert on space_id. */
   saveBranding(row: SpaceBranding): Promise<SpaceBranding>;
 
-  // products + tree (ordered by position)
+  // products (ordered by position); content tree: contentRepo.ts
   products(spaceId: string): Promise<Product[]>;
   product(id: string): Promise<Product | null>;
   productBySlug(spaceId: string, slug: string): Promise<Product | null>;
-  modules(programId: string): Promise<Module[]>;
-  module(id: string): Promise<Module | null>;
-  steps(moduleIds: readonly string[]): Promise<Step[]>;
-  step(id: string): Promise<Step | null>;
-  parts(stepId: string): Promise<Part[]>;
-  part(id: string): Promise<Part | null>;
 
   createProduct(input: NewProduct): Promise<Product>;
   updateProduct(id: string, patch: ProductPatch): Promise<Product>;
-  createModule(input: NewModule): Promise<Module>;
-  updateModule(id: string, patch: ModulePatch): Promise<Module>;
-  deleteModule(id: string): Promise<void>;
-  createStep(input: NewStep): Promise<Step>;
-  updateStep(id: string, patch: StepPatch): Promise<Step>;
-  deleteStep(id: string): Promise<void>;
-  createPart(input: NewPart): Promise<Part>;
-  updatePart(id: string, patch: PartPatch): Promise<Part>;
-  deletePart(id: string): Promise<void>;
   /** Swap with sibling. OWES RPC: reorder_* (atomic). */
   move(table: Reorderable, id: string, direction: Direction): Promise<void>;
 
@@ -334,10 +320,6 @@ export interface Repo {
   /** null = no end. A cancelled subscription keeps access until its period ends. */
   setGrantExpiry(id: string, expiresAt: Date | null): Promise<void>;
 
-  // progress
-  completedStepIds(profileId: string, stepIds: readonly string[]): Promise<Set<string>>;
-  setStepComplete(profileId: string, stepId: string, done: boolean): Promise<void>;
-
   // quizzes (G26). Questions by part then position, options by position.
   quizQuestions(partIds: readonly string[]): Promise<QuizQuestion[]>;
   quizQuestion(id: string): Promise<QuizQuestion | null>;
@@ -347,9 +329,9 @@ export interface Repo {
   saveQuizQuestion(input: QuizQuestionInput): Promise<string>;
   deleteQuizQuestion(id: string): Promise<void>;
   /** Grades on the server and stores the attempt. Supabase: profileId is the signed-in user. */
-  submitQuiz(partId: string, profileId: string, optionIds: readonly string[]): Promise<QuizAttempt>;
+  submitQuiz(programId: string, partId: string, profileId: string, optionIds: readonly string[]): Promise<QuizAttempt>;
   /** Newest first. */
-  quizAttempts(profileId: string, partIds: readonly string[]): Promise<QuizAttempt[]>;
+  quizAttempts(profileId: string, programId: string, partIds: readonly string[]): Promise<QuizAttempt[]>;
 
   // certificates (G26)
   /**
@@ -459,6 +441,33 @@ export interface Repo {
   // commerce: contacts (G16, ordered by email) + claim links (G4)
   contacts(spaceId: string): Promise<Contact[]>;
   upsertContact(input: ContactUpsert): Promise<Contact>;
+  // closing an organization (G50)
+  /** Null = open. Everyone may read it. */
+  organizationClosing(organizationId: string): Promise<OrganizationClosing | null>;
+  closings(): Promise<OrganizationClosing[]>;
+  /** As the platform owner. All access ends CLOSING_DAYS from now. */
+  closeOrganization(organizationId: string): Promise<void>;
+  /** Up to `limit` people not told yet, now marked as told. Service only. */
+  claimClosingNotices(organizationId: string, limit: number): Promise<{ profileId: string; email: string }[]>;
+  /** The mail did not go out: tell them next time. */
+  releaseClosingNotice(organizationId: string, profileId: string): Promise<void>;
+  untoldPeople(organizationId: string): Promise<number>;
+  /** Subscriptions and payment plans that still charge someone, in every space of the organization. */
+  runningSubscriptions(organizationId: string): Promise<Subscription[]>;
+  /** Everyone who belongs to it, by name, for its copy. Service only. */
+  organizationPeople(organizationId: string): Promise<OrganizationPerson[]>;
+  /** As the platform owner, after the end date. Every row of the organization goes; logins stay. */
+  deleteOrganization(organizationId: string): Promise<void>;
+
+  // mailbox of an organization (G49)
+  /** RLS: its admins. */
+  organizationMail(organizationId: string): Promise<OrganizationMail | null>;
+  /** As the signed-in admin (writes the history). password null = keep the stored one. */
+  saveOrganizationMail(row: Omit<OrganizationMail, 'updatedAt'>, password: string | null): Promise<void>;
+  organizationMailPassword(organizationId: string): Promise<string | null>;
+  /** When this person was last emailed a one-time link for one place (null = platform). */
+  lastEmailedLinkAt(spaceId: string | null, profileId: string): Promise<Date | null>;
+
   createClaimToken(row: ClaimToken): Promise<void>;
   /** Deletes the unused claim links of a person in one scope (spaceId null = platform links). */
   revokeClaimTokens(profileId: string, spaceId: string | null): Promise<void>;
@@ -466,15 +475,27 @@ export interface Repo {
   consumeClaimToken(spaceId: string | null, tokenHash: string, now: Date): Promise<ClaimToken | null>;
 
   // clubs (G32): products of kind 'club'. createProduct also makes the club's hub group and channel.
-  /** Oldest first. RLS: own row, or staff with products.edit. */
+  /** Oldest first, without paid memberships that ended (G44). RLS: own row, or staff with products.edit. */
   clubMembers(clubId: string): Promise<ClubMember[]>;
-  /** Clubs of every space this profile joined, oldest first. */
+  /** Clubs of every space this profile joined, oldest first. Same rule. */
   clubsJoined(profileId: string): Promise<ClubMember[]>;
-  /** Published clubs only (constraint). Joining twice keeps the first row. */
+  /** Published clubs only; a sold club needs an active grant (constraints). Joining twice keeps the first row. */
   joinClub(clubId: string, profileId: string): Promise<void>;
   leaveClub(clubId: string, profileId: string): Promise<void>;
-  /** With members, hub group, channels and meetings. Other product kinds stay. */
+  /** Service repo only. Deletes paid memberships that ended; returns how many. */
+  dropEndedClubMembers(): Promise<number>;
+  /** With members, hub group, channels, meetings and emails. Other product kinds stay. Refused while in an offer or someone holds a grant. */
   deleteClub(id: string): Promise<void>;
+  /** Which emails a member wants. No row (not joined) = nothing happens. */
+  setClubEmails(clubId: string, profileId: string, patch: Partial<ClubEmailChoices>): Promise<void>;
+  /** Newest first. Staff with products.edit. */
+  clubEmails(clubId: string): Promise<ClubEmail[]>;
+  /** Written before sending, so a send that breaks off still shows. */
+  addClubEmail(input: Pick<ClubEmail, 'clubId' | 'subject' | 'body'> & { sentBy: string }): Promise<ClubEmail>;
+  /** Service repo only. */
+  finishClubEmail(id: string, counts: { sent: number; failed: number }): Promise<void>;
+  /** Service repo only. Marks one meeting date as reminded; returns the members not marked before. */
+  claimClubReminders(meeting: ClubReminder, profileIds: readonly string[]): Promise<string[]>;
 
   // community (G12): access groups, default first then by title
   accessGroups(communityId: string): Promise<AccessGroup[]>;
@@ -519,6 +540,9 @@ export interface Repo {
   moderationLog(communityId: string): Promise<ModerationLogEntry[]>;
   /** Target must exist (post, or comment on a post); channel and community come from it. */
   logModeration(entry: NewModerationLog): Promise<void>;
+
+  /** Recorded changes of one space, newest first. The hub also has those of deleted spaces. RLS: its admins. */
+  changeLog(space: Pick<Space, 'id' | 'organizationId'>, limit: number): Promise<ChangeLogEntry[]>;
 
   /** The latest `limit` messages, returned oldest first. */
   messages(where: MessageWhere, limit: number): Promise<Message[]>;
@@ -691,34 +715,6 @@ export interface Repo {
   /** Upsert row + token. */
   saveCalendarConnection(row: CalendarConnection, refreshToken: string): Promise<void>;
   deleteCalendarConnection(spaceId: string): Promise<void>;
-
-  // podcasts and downloads (G18)
-  podcastSettings(productId: string): Promise<PodcastSettings | null>;
-  /** Upsert. Product kind podcast; author up to 200 chars. */
-  savePodcastSettings(row: PodcastSettings): Promise<void>;
-  /** Every episode of the podcast, newest created first. */
-  episodes(productId: string): Promise<Episode[]>;
-  episode(id: string): Promise<Episode | null>;
-  /** Podcast product; title non-blank; .mp3 path; 1..EPISODE_MAX_BYTES; season >= 1; duration >= 0. */
-  createEpisode(input: NewEpisode): Promise<Episode>;
-  updateEpisode(id: string, patch: EpisodePatch): Promise<Episode>;
-  deleteEpisode(id: string): Promise<void>;
-  /**
-   * The viewer's feed token for a podcast, created on first ask (SQL: podcast_feed_token RPC,
-   * needs an active grant at `now`).
-   */
-  podcastFeedToken(productId: string, profileId: string, now: Date): Promise<string>;
-  /** New token; the old feed URL stops working (SQL: reset_podcast_feed). */
-  resetPodcastFeed(productId: string, profileId: string, now: Date): Promise<string>;
-  /** Service role only (SQL: podcast_feed). The feed behind a token while its grant is active. */
-  podcastFeedByToken(token: string, now: Date): Promise<PodcastFeed | null>;
-  /** Oldest first. */
-  productFiles(productId: string): Promise<ProductFile[]>;
-  productFile(id: string): Promise<ProductFile | null>;
-  /** Download product; title non-blank; size > 0. */
-  createProductFile(input: NewProductFile): Promise<ProductFile>;
-  renameProductFile(id: string, title: string): Promise<ProductFile>;
-  deleteProductFile(id: string): Promise<void>;
 
   // dev only (fake auth switcher)
   profilesInSpace(spaceId: string): Promise<Profile[]>;

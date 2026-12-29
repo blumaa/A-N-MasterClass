@@ -4,6 +4,7 @@ import { claimPath, handoffPath, isHandoffLink, safeNext, signInFor } from './ro
 describe('claimPath', () => {
   it('encodes the token', () => {
     expect(claimPath('a b')).toBe('/claim/a%20b');
+    expect(claimPath('a', '/clubs/x?y=1')).toBe('/claim/a?next=%2Fclubs%2Fx%3Fy%3D1');
   });
 });
 

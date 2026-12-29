@@ -1,6 +1,7 @@
 -- G32 step 3: staff of a space run the meetings of their clubs (hub meetups in the club group).
 begin;
 select plan(20);
+select tests.one_organization();
 
 create temp table ids as select
   (select p.id from public.products p join public.spaces s on s.id = p.space_id
@@ -13,6 +14,7 @@ begin
   perform tests.create_supabase_user('cm-support', 'cm-support@sqltest.dev');
   perform tests.create_supabase_user('cm-other', 'cm-other@sqltest.dev');
   perform tests.create_supabase_user('cm-member', 'cm-member@sqltest.dev');
+  insert into public.person_profiles (profile_id, display_name) select tests.get_supabase_uid(n), n from unnest(array['cm-staff', 'cm-support', 'cm-other', 'cm-member']) n;
   insert into public.spaces (id, slug, name) values
     ('53053053-5305-4305-8305-530530530530', 'cm-space', 'CM'),
     ('53053053-5305-4305-8305-530530530539', 'cm-other', 'CM Other');

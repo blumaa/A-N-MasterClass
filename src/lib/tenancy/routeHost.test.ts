@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { HUB_SLUG } from '@/config/platform';
 import { routeHost, spaceSlugForHost } from './routeHost';
 
-const find = vi.fn(async (host: string) => (host === 'alexander.example' ? 'alexander' : null));
+const find = vi.fn(async (host: string) => (host === 'alexander.example' ? { slug: 'alexander', host } : null));
 
 describe('routeHost', () => {
   it('looks up only custom hosts', async () => {
@@ -34,8 +33,8 @@ describe('spaceSlugForHost', () => {
     expect(await spaceSlugForHost('nobody.example', 'masterclass.test', find)).toBeNull();
   });
 
-  it('platform host is the hub space; empty host is null', async () => {
-    expect(await spaceSlugForHost('masterclass.test', 'masterclass.test', find)).toBe(HUB_SLUG);
+  it('platform host belongs to no space; neither does an empty host', async () => {
+    expect(await spaceSlugForHost('masterclass.test', 'masterclass.test', find)).toBeNull();
     expect(await spaceSlugForHost(null, 'masterclass.test', find)).toBeNull();
   });
 });

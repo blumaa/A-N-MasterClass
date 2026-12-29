@@ -1,36 +1,70 @@
-// Studio > Clubs > one club: details, meetings, link to its automatic Discover channel, members, delete.
+// Studio > Clubs > one club > Meetings: month calendar. A day adds a meeting, a meeting opens to edit,
+// both in a dialog named by the URL.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { studioClub } from '@/features/clubs/api/studio';
-import { ClubEditor } from '@/features/clubs/components/StudioClubs';
-import { studioClubMeetingHref } from '@/features/clubs/paths';
-import { clubChannelPath, clubScope } from '@/features/community/api/clubMeetings';
-import { studioClubEvents } from '@/features/community/api/studioEvents';
-import { MeetupEditor } from '@/features/community/components/MeetupEditor';
-import { openCommunityAt } from '@/lib/routes';
-import { currentViewer } from '@/lib/auth/currentViewer';
+import { MonthCalendar } from '@/components/MonthCalendar/MonthCalendar';
+import { ButtonLink } from '@/components/ui/links';
+import { Inline, Stack, Text } from '@/components/ui/mds';
+import { studioClubMonthHref } from '@/features/clubs/paths';
+import { clubDialog } from '@/features/community/api/clubDialog';
+import { clubDates } from '@/features/community/api/clubMeetings';
+import { MeetingDialog } from '@/features/community/components/MeetingDialog';
+import { localDate, shiftMonth } from '@/lib/calendar/month';
 import { getRepo } from '@/lib/data/getRepo';
-import { siteImageSrc } from '@/lib/storage/siteImageSrc';
+import { formatTime } from '@/lib/format/date';
+import { currentViewerZone } from '@/lib/time/currentViewerZone';
+import { loadStudioClub } from './loadStudioClub';
 
-export const metadata: Metadata = { title: 'Club' };
+export const metadata: Metadata = { title: 'Club meetings' };
 
-export default async function StudioClubPage({ params }: PageProps<'/[space]/studio/clubs/[club]'>) {
-  const { space, club } = await params;
-  const viewer = await currentViewer(space);
-  if (!viewer) notFound();
+export default async function StudioClubPage({ params, searchParams }: PageProps<'/[space]/studio/clubs/[club]'>) {
+  const [{ space, club: id }, query, viewerZone] = await Promise.all([params, searchParams, currentViewerZone()]);
+  const { scope } = await loadStudioClub(space, id);
   const repo = getRepo();
-  const [data, events, scope] = await Promise.all([studioClub(repo, viewer, club), studioClubEvents(repo, viewer, club), clubScope(repo, viewer, club, new Date())]);
-  if (!data || !events) notFound();
-  const channel = scope && (await clubChannelPath(repo, scope));
+  const now = new Date();
+  const [dates, dialog, channels] = await Promise.all([
+    clubDates(repo, scope, { month: query.month, viewerZone, now }),
+    clubDialog(repo, scope, query, now),
+    repo.channels(scope.community.id),
+  ]);
+  if (!dates) notFound();
+  const { month, items, timeZone, today } = dates;
+  const at = (open?: Parameters<typeof studioClubMonthHref>[2]) => studioClubMonthHref(id, month.key, open);
   return (
-    <ClubEditor {...data} imageSrc={siteImageSrc} locale={viewer.space.locale} channelHref={channel && openCommunityAt(channel)}>
-      <MeetupEditor
-        noun="meeting"
-        communityId={events.communityId}
-        fixed={{ accessGroupId: events.groupId, channelId: events.channels[0]?.id ?? '' }}
-        meetups={events.meetups}
-        sessionHref={(meetup) => studioClubMeetingHref(club, meetup)}
+    <Stack gap="base">
+      <Inline gap="base">
+        <ButtonLink href={at({ add: today })} size="sm">
+          New meeting
+        </ButtonLink>
+        <Text tone="muted">Or pick a day. Pick a meeting to change it.</Text>
+      </Inline>
+      <MonthCalendar
+        month={month}
+        items={items.map((m) => ({
+          key: m.key,
+          date: localDate(m.startsAt, timeZone),
+          time: formatTime(m.startsAt, timeZone),
+          title: m.title,
+          href: at({ edit: m.key }),
+        }))}
+        today={today}
+        prevHref={studioClubMonthHref(id, shiftMonth(month.key, -1))}
+        nextHref={studioClubMonthHref(id, shiftMonth(month.key, 1))}
+        day={{ label: 'Add meeting', href: (date) => at({ add: date }) }}
       />
-    </ClubEditor>
+      {dialog ? (
+        <MeetingDialog
+          dialog={dialog}
+          timeZone={timeZone}
+          target={{
+            communityId: scope.community.id,
+            accessGroupId: scope.groupId,
+            channelId: channels.find((c) => c.accessGroupId === scope.groupId)?.id ?? '',
+          }}
+          closeHref={at()}
+          seriesHref={(series) => at({ series })}
+        />
+      ) : null}
+    </Stack>
   );
 }

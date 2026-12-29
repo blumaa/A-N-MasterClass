@@ -8,12 +8,9 @@ import { channelHref } from '../paths';
 
 type Props = { community: string; title: string; sections: readonly ChannelSection[]; activeId: string };
 
-const channelLabel = (c: Channel, title: string): string => {
-  const tags = [c.kind === 'chat' ? 'chat' : null, c.privacy === 'private' ? 'private' : null, c.readOnly ? 'read only' : null].filter(
-    (t) => t !== null,
-  );
-  return tags.length === 0 ? title : `${title} (${tags.join(', ')})`;
-};
+/** Quiet words after the title: what is different about this group. */
+export const groupNote = (c: Channel): string =>
+  [c.privacy === 'private' ? 'private' : null, c.kind === 'chat' ? 'chat' : null, c.readOnly ? 'read only' : null].filter((t) => t !== null).join(', ');
 
 /** Titles used in more than one section: those links also name their section. */
 const sharedTitles = (sections: readonly ChannelSection[]): ReadonlySet<string> => {
@@ -28,7 +25,7 @@ export function ChannelNav({ community, title, sections, activeId }: Props) {
       {sections.map((s) => (
         <SideNavGroup key={s.id} label={s.label ?? undefined}>
           {s.channels.map((c) => (
-            <NavLink key={c.id} href={channelHref(community, c.id)} label={channelLabel(c, s.label && shared.has(c.title) ? `${c.title} · ${s.label}` : c.title)} active={c.id === activeId} />
+            <NavLink key={c.id} href={channelHref(community, c.id)} label={s.label && shared.has(c.title) ? `${c.title} · ${s.label}` : c.title} note={groupNote(c)} active={c.id === activeId} />
           ))}
         </SideNavGroup>
       ))}
