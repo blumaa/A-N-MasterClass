@@ -31,7 +31,7 @@ test('an organization names the area and marks it in the menu', async ({ page })
   }
 });
 
-/** Every page the side menu opens. */
+/** Every page the side menu opens. `start` = a real page: one that forwards (/admin) reloads mid-read. */
 async function followMenu(page: Page, start: string, menu: string) {
   await page.goto(start);
   const links = page.getByRole('navigation', { name: menu, exact: true }).getByRole('link');
@@ -52,5 +52,5 @@ test('platform admin marks and names every page of its menu', async ({ page }) =
   await page.goto(`${on('localhost')}/dev/login`);
   await page.getByRole('listitem').filter({ hasText: 'platform@example.test' }).getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/dev\/login/);
-  await followMenu(page, `${on('localhost')}/admin`, 'Platform');
+  await followMenu(page, `${on('localhost')}/admin/organizations`, 'Platform');
 });
