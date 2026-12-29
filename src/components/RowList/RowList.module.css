@@ -9,6 +9,11 @@
   gap: var(--mds-space-3, 0.75rem);
 }
 
+.rows > legend {
+  padding: 0;
+  padding-block-end: var(--mds-space-2, 0.5rem);
+}
+
 .row {
   display: flex;
   align-items: flex-start;

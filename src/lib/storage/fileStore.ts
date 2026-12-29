@@ -11,8 +11,12 @@
  */
 export const SIGNED_URL_TTL_S = 60;
 
-/** Bucket `resources` file_size_limit (migration 20261110091000). Supabase Free caps uploads at 50 MB. */
-export const RESOURCE_MAX_BYTES = 262_144_000;
+/**
+ * Largest library upload the live project takes: Supabase Free stops at 50 MB for every bucket
+ * (supabase.com/docs/guides/storage/uploads/file-limits). Bucket `resources` itself allows AUDIO_MAX_BYTES:
+ * raise this up to that after moving to Pro and raising the project's global limit.
+ */
+export const RESOURCE_MAX_BYTES = 50_000_000;
 
 /** Buckets. `community` caps size and types itself (migration 20261112100000). `site` is public, images only (siteImages.ts). */
 export const BUCKETS = ['resources', 'community', 'site'] as const;

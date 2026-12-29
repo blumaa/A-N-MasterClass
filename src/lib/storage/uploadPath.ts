@@ -26,6 +26,11 @@ const libraryFolder = (spaceId: string) => `${spaceId}/library/`;
 export const libraryPath = ({ spaceId, id, fileName }: { spaceId: string; id: string; fileName: string }): string =>
   `${libraryFolder(spaceId)}${id}-${safeFileName(fileName)}`;
 
+const ID_PREFIX = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}-/i;
+
+/** File name to show people: no folders, no id. */
+export const shownFileName = (path: string): string => (path.split('/').at(-1) ?? path).replace(ID_PREFIX, '');
+
 /** True when `path` is one object directly in `folder` (ends with '/'). SQL: in_folder(). */
 export function inFolder(path: string, folder: string): boolean {
   if (!path.startsWith(folder)) return false;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLibraryPath, libraryPath, safeFileName } from './uploadPath';
+import { isLibraryPath, libraryPath, safeFileName, shownFileName } from './uploadPath';
 
 describe('safeFileName', () => {
   it('keeps letters, digits and the extension, lower case, dashes between words', () => {
@@ -31,5 +31,12 @@ describe('libraryPath / isLibraryPath', () => {
     expect(isLibraryPath('s2/library/u1-a.pdf', 's1')).toBe(false);
     expect(isLibraryPath('s1/p1/u1-a.pdf', 's1')).toBe(false);
     expect(isLibraryPath('s1/library/../p1/a.pdf', 's1')).toBe(false);
+  });
+});
+
+describe('shownFileName', () => {
+  it('hides folders and the upload id, keeps names without one', () => {
+    expect(shownFileName('s1/library/5e7be2fd-ab09-481c-923e-63630a748dbd-01-warm-up-talk.mp3')).toBe('01-warm-up-talk.mp3');
+    expect(shownFileName('s1/library/safety.pdf')).toBe('safety.pdf');
   });
 });

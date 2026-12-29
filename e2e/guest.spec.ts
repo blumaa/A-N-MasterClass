@@ -1,6 +1,6 @@
 // Guest journeys (signed out): public site, free checkout, claim link. Plus role gating for staff.
 import { expect, test, type Browser } from '@playwright/test';
-import { send, signInAs, unique, WHO } from './fixtures';
+import { openDialog, send, signInAs, unique, WHO } from './fixtures';
 
 /** Owner makes a published free offer with one product; returns its checkout path. */
 async function publishedFreeOffer(browser: Browser): Promise<string> {
@@ -8,9 +8,10 @@ async function publishedFreeOffer(browser: Browser): Promise<string> {
   await signInAs(page, WHO.owner);
   const title = unique('Free offer');
   await page.goto('/studio/offers');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('textbox', { name: 'Price' }).fill('0');
-  await page.getByRole('button', { name: 'Create offer' }).click();
+  const dialog = await openDialog(page, 'New offer');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('textbox', { name: 'Price' }).fill('0');
+  await dialog.getByRole('button', { name: 'Create offer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await page.getByRole('checkbox', { name: 'Pattern Pack (Program)' }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
@@ -74,10 +75,11 @@ test('claim link signs a new person in', async ({ page, browser }) => {
   await signInAs(owner, WHO.owner);
   const name = unique('Claimer');
   await owner.goto('/studio/team');
-  await owner.getByRole('textbox', { name: 'Name' }).fill(name);
-  await owner.getByRole('textbox', { name: 'Email' }).fill(`${name.replace(/\W+/g, '-').toLowerCase()}@example.test`);
-  await owner.getByRole('button', { name: 'Add to team' }).click();
-  const link = await owner.getByRole('textbox', { name: /sign-in link/i }).inputValue();
+  const dialog = await openDialog(owner, 'Add to team');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('textbox', { name: 'Email' }).fill(`${name.replace(/\W+/g, '-').toLowerCase()}@example.test`);
+  await dialog.getByRole('button', { name: 'Add to team' }).click();
+  const link = await dialog.getByRole('textbox', { name: /sign-in link/i }).inputValue();
   await owner.context().close();
 
   // One click to use the link: mail scanners that open links do not burn it.

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { AUDIO_MAX_BYTES } from '@/lib/data/types';
+import { RESOURCE_MAX_BYTES } from './fileStore';
 import { createFakeFileStore } from './fileStore';
 import { SITE_IMAGE_MAX_BYTES } from './siteImages';
 import { requestUpload, type UploadRequest } from './requestUpload';
@@ -48,7 +48,7 @@ describe('requestUpload', () => {
 
   it('checks size and the audio types', async () => {
     expect(await ask({ ...DOC, sizeBytes: 0 })).toMatchObject({ ok: false, message: 'The file is empty.' });
-    expect(await ask({ ...AUDIO, sizeBytes: AUDIO_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
+    expect(await ask({ ...AUDIO, sizeBytes: RESOURCE_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
     expect(await ask({ ...AUDIO, fileName: 'ep.ogg' })).toEqual({ ok: false, message: 'Audio must be an MP3, M4A or WAV file.' });
   });
 

@@ -29,7 +29,7 @@ const CONTENT: Record<TypedKind, React.ReactNode> = {
 /** `stepId`: also puts it at the end of that step. */
 export function NewResourceForm({ kind, stepId = '' }: { kind: TypedKind; stepId?: string }) {
   return (
-    <CommandForm fields={{ op: 'createResource', kind, stepId }} submit="Add" done="Added">
+    <CommandForm fields={{ op: 'createResource', kind, stepId }} submit={stepId ? 'Add' : 'Create'} done={stepId ? 'Added' : 'Created'}>
       <Field label="Name">
         <Input name="title" maxLength={RESOURCE_TITLE_MAX} required />
       </Field>

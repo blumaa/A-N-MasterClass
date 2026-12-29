@@ -3,7 +3,6 @@
 // browser sends the bytes straight to Storage; the form then saves the returned path, which the
 // feature command checks again with isLibraryPath.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
-import { AUDIO_MAX_BYTES } from '@/lib/data/types';
 import { formatBytes } from '@/lib/format/bytes';
 import { RESOURCE_MAX_BYTES, type FileStore } from './fileStore';
 import { SITE_IMAGE_ACCEPT, SITE_IMAGE_MAX_BYTES, siteImageProblem } from './siteImages';
@@ -26,7 +25,7 @@ export type UploadRule = {
 /** Per upload kind: size ceiling, file name rule. */
 export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
   document: { maxBytes: RESOURCE_MAX_BYTES },
-  audio: { maxBytes: AUDIO_MAX_BYTES, accept: '.mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav', types: 'MP3, M4A or WAV' },
+  audio: { maxBytes: RESOURCE_MAX_BYTES, accept: '.mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav', types: 'MP3, M4A or WAV' },
   picture: { maxBytes: SITE_IMAGE_MAX_BYTES, accept: SITE_IMAGE_ACCEPT, types: 'JPG, PNG or WebP' },
 };
 

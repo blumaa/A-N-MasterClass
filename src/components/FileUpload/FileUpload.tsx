@@ -7,6 +7,7 @@ import { useLeaveWarning } from '@/components/forms/useLeaveWarning';
 import { FileDrop, Text, UploadProgress, type UploadStatus } from '@/components/ui/mds';
 import { formatBytes } from '@/lib/format/bytes';
 import { UPLOAD_RULES, type UploadKind } from '@/lib/storage/requestUpload';
+import { shownFileName } from '@/lib/storage/uploadPath';
 import { messageOf, UPLOAD_LABELS, uploadFile, type StoredFile } from './uploadFile';
 import styles from './FileUpload.module.css';
 
@@ -22,8 +23,6 @@ export type FileUploadProps = {
 };
 
 type Upload = { file: File; status: UploadStatus; percent: number; error?: string; stored?: StoredFile };
-
-const baseName = (path: string) => path.split('/').at(-1) ?? path;
 
 function hint(kind: UploadKind): string {
   const { maxBytes, types } = UPLOAD_RULES[kind];
@@ -60,7 +59,7 @@ export function FileUpload({ kind, label, pathName, sizeName, current, saves = f
       <input ref={pathInput} type="hidden" name={pathName} value={saved?.path ?? ''} />
       <input type="hidden" name={sizeName} value={saved ? String(saved.bytes) : ''} />
       {current ? (
-        <Text tone="muted" variant="note">{`Current file: ${baseName(current.path)} · ${formatBytes(current.bytes)}`}</Text>
+        <Text tone="muted" variant="note">{`Current file: ${shownFileName(current.path)} · ${formatBytes(current.bytes)}`}</Text>
       ) : null}
       <FileDrop label={label} hint={hint(kind)} accept={UPLOAD_RULES[kind].accept} disabled={busy} onFiles={([file]) => void send(file)} />
       {upload ? (
