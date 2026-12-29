@@ -10,6 +10,7 @@ export function pageMetadata(page: PageMeta): Metadata {
     page.kind === 'post'
       ? { title, description, type: 'article' as const, publishedTime: page.publishedAt?.toISOString() }
       : { title, description, type: 'website' as const };
-  const pageTitle = page.isHome ? (page.seoTitle ? { absolute: page.seoTitle } : undefined) : title;
-  return { title: pageTitle, description, openGraph };
+  const pageTitle = page.isHome ? page.seoTitle && { absolute: page.seoTitle } : title;
+  // Nothing set = key left out: an undefined value would wipe the layout's title.
+  return { ...(pageTitle && { title: pageTitle }), ...(description && { description }), openGraph };
 }

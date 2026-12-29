@@ -10,7 +10,7 @@ const page: Page = {
 
 describe('pageMetadata', () => {
   it('falls back to the page title', () => {
-    expect(pageMetadata(page)).toEqual({ title: 'About', description: undefined, openGraph: { title: 'About', description: undefined, type: 'website' } });
+    expect(pageMetadata(page)).toEqual({ title: 'About', openGraph: { title: 'About', description: undefined, type: 'website' } });
   });
 
   it('prefers the SEO fields', () => {
@@ -24,7 +24,9 @@ describe('pageMetadata', () => {
   });
 
   it('leaves the home title to the layout default unless an SEO title is set', () => {
-    expect(pageMetadata({ ...page, isHome: true }).title).toBeUndefined();
+    // Key left out: Next lets an undefined value replace the layout's.
+    expect(pageMetadata({ ...page, isHome: true })).not.toHaveProperty('title');
+    expect(pageMetadata({ ...page, isHome: true })).not.toHaveProperty('description');
     expect(pageMetadata({ ...page, isHome: true, seoTitle: 'Rope' }).title).toEqual({ absolute: 'Rope' });
   });
 });
