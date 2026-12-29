@@ -2,9 +2,9 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Stack } from '@/components/ui/mds';
 import { libraryLesson } from '@/features/studio/api/library';
+import { ItemHead } from '@/features/studio/components/ItemHead';
 import { LessonEditor } from '@/features/studio/components/LessonEditor';
 import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
@@ -33,11 +33,7 @@ export default async function StudioLibraryLessonPage({ params }: Props) {
   if (!data) notFound();
   return (
     <Stack gap="loose">
-      <PageHeader
-        title={data.lesson.title}
-        crumbs={[{ label: 'Content library', href: studioLibraryHref }]}
-        description="Lesson"
-      />
+      <ItemHead type="lessons" item={data.lesson} crumbs={[{ label: 'Content library', href: studioLibraryHref }]} />
       <LessonEditor data={data} />
     </Stack>
   );

@@ -6,9 +6,7 @@ import { RESOURCE_TITLE_MAX } from '@/lib/data/types';
 import { editContentAction } from '../actions';
 import { LIBRARY_KIND_LABELS } from '../contentKinds';
 import { CommandForm } from './CommandForm';
-import { NewResourceForm, type TypedKind } from './NewResourceForm';
-
-const TYPED: readonly TypedKind[] = ['text', 'video', 'link'];
+import { NewResourceForm, TYPED_KINDS } from './NewResourceForm';
 
 function Named({ op }: { op: 'createStep' | 'createLesson' }) {
   return (
@@ -21,7 +19,7 @@ function Named({ op }: { op: 'createStep' | 'createLesson' }) {
 }
 
 const ITEMS: ActionMenuItem[] = [
-  ...TYPED.map((kind) => ({
+  ...TYPED_KINDS.map((kind) => ({
     label: LIBRARY_KIND_LABELS[kind],
     title: `New ${LIBRARY_KIND_LABELS[kind].toLowerCase()}`,
     dialog: <NewResourceForm kind={kind} />,

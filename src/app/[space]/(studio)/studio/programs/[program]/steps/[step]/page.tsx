@@ -2,12 +2,12 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ButtonLink } from '@/components/ui/links';
 import { Stack } from '@/components/ui/mds';
 import { stepHref } from '@/features/programs/paths';
 import { studioProgram } from '@/features/studio/api/curriculum';
 import { libraryStep } from '@/features/studio/api/library';
+import { ItemHead } from '@/features/studio/components/ItemHead';
 import { StepEditor } from '@/features/studio/components/StepEditor';
 import { studioHref, studioProgramHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
@@ -42,14 +42,15 @@ export default async function StudioStepPage({ params }: Props) {
   const { program, data } = found;
   return (
     <Stack gap="loose">
-      <PageHeader
-        title={data.step.title}
+      <ItemHead
+        type="steps"
+        item={data.step}
         crumbs={[
           { label: 'Programs', href: studioHref },
           { label: program.title, href: studioProgramHref(program.slug) },
         ]}
         actions={
-          <ButtonLink href={stepHref(program.slug, data.step.id)} variant="secondary">
+          <ButtonLink href={stepHref(program.slug, data.step.id)} variant="secondary" size="sm">
             Preview as student
           </ButtonLink>
         }

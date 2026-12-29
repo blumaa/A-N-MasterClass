@@ -4,7 +4,9 @@ import { Field, Input } from '@/components/ui/mds';
 import { RESOURCE_TITLE_MAX, RESOURCE_URL_MAX } from '@/lib/data/types';
 import { CommandForm } from './CommandForm';
 
-export type TypedKind = 'text' | 'video' | 'link';
+/** Kinds that are typed, not uploaded. */
+export const TYPED_KINDS = ['text', 'video', 'link'] as const;
+export type TypedKind = (typeof TYPED_KINDS)[number];
 
 const CONTENT: Record<TypedKind, React.ReactNode> = {
   text: (

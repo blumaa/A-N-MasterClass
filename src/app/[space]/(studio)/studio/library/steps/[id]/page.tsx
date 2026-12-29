@@ -2,9 +2,9 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Stack } from '@/components/ui/mds';
 import { libraryStep } from '@/features/studio/api/library';
+import { ItemHead } from '@/features/studio/components/ItemHead';
 import { StepEditor } from '@/features/studio/components/StepEditor';
 import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
@@ -33,11 +33,7 @@ export default async function StudioLibraryStepPage({ params }: Props) {
   if (!data) notFound();
   return (
     <Stack gap="loose">
-      <PageHeader
-        title={data.step.title}
-        crumbs={[{ label: 'Content library', href: studioLibraryHref }]}
-        description="Step"
-      />
+      <ItemHead type="steps" item={data.step} crumbs={[{ label: 'Content library', href: studioLibraryHref }]} />
       <StepEditor data={data} />
     </Stack>
   );

@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Part, Resource } from '@/lib/data/types';
+import { Toasts } from '@/components/Toasts/Toasts';
 import { PartEditor } from './PartEditor';
 import { resource } from './testResource';
 
@@ -8,54 +9,71 @@ vi.mock('../actions', () => ({ editContentAction: vi.fn() }));
 vi.mock('@/components/FileUpload/actions', () => ({ requestUploadAction: vi.fn() }));
 
 const part = (over: Partial<Part> = {}): Part => ({ id: 'p1', stepId: 's1', position: 0, title: null, passPercent: null, resource: resource(), ...over });
-const show = (over: Partial<Resource>, uses = 1) => render(<PartEditor part={part({ resource: resource(over) })} first last uses={uses} />);
+type Props = Partial<React.ComponentProps<typeof PartEditor>>;
+const show = (p: Part, props: Props = {}) => render(<PartEditor part={p} first last {...props} />, { wrapper: Toasts });
+const showResource = (over: Partial<Resource>, props?: Props) => show(part({ resource: resource(over) }), props);
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const hidden = (name: string) => document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`);
 
-const hidden = (container: HTMLElement, name: string) =>
-  container.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`);
-
-describe('PartEditor file blocks', () => {
-  it('keeps the current document and shows its size', () => {
-    const { container } = show({ kind: 'document', filePath: 'sp/library/x-safety.pdf', fileSize: 2048 });
-    expect(hidden(container, 'filePath')?.value).toBe('sp/library/x-safety.pdf');
-    expect(hidden(container, 'fileSize')?.value).toBe('2048');
-    expect(screen.getByText(/Current file: x-safety\.pdf/)).toBeInTheDocument();
+describe('PartEditor shows the content', () => {
+  it('plays audio in place, with no form open', () => {
+    const { container } = showResource({ kind: 'audio', filePath: 'sp/library/x-breath.mp3' });
+    expect(container.querySelector('audio')).not.toBeNull();
+    expect(screen.queryByLabelText(/Heading/)).toBeNull();
   });
 
-  it('starts empty for new audio', () => {
-    const { container } = show({ kind: 'audio' });
-    expect(hidden(container, 'filePath')?.value).toBe('');
-    expect(screen.getByText('Audio')).toBeInTheDocument();
+  it('says what is missing', () => {
+    showResource({ kind: 'audio' });
+    expect(screen.getByText('No audio file yet.')).toBeInTheDocument();
   });
 
-  it('keeps the current picture and asks for its description', () => {
-    const { container } = show({ kind: 'picture', filePath: 'sp/library/x-tie.jpg', altText: 'A hip harness' });
-    expect(hidden(container, 'filePath')?.value).toBe('sp/library/x-tie.jpg');
-    expect(screen.getByLabelText(/Picture description/)).toHaveValue('A hip harness');
+  it('is named by its heading, else by the content', () => {
+    show(part({ title: 'Read this' }));
+    expect(screen.getByRole('heading', { name: 'Read this' })).toBeInTheDocument();
   });
 });
 
-describe('PartEditor block', () => {
+describe('PartEditor edit dialog', () => {
   it('edits the heading and the library content in one form', () => {
-    render(<PartEditor part={part({ title: 'Read this', resource: resource({ kind: 'link', url: 'https://a.test' }) })} first last />);
+    show(part({ title: 'Read this', resource: resource({ kind: 'link', url: 'https://a.test' }) }));
+    press('Edit Read this');
     expect(screen.getByLabelText(/Heading/)).toHaveAttribute('name', 'heading');
     expect(screen.getByLabelText(/Name/)).toHaveValue('Safety');
     expect(screen.getByLabelText(/Web address/)).toHaveValue('https://a.test');
   });
 
-  it('warns only when other steps use it too', () => {
-    const { unmount } = show({}, 1);
-    expect(screen.queryByText(/Used in/)).toBeNull();
-    unmount();
-    show({}, 3);
-    expect(screen.getByText('Used in 3 steps. Changes show in all of them.')).toBeInTheDocument();
+  it('keeps the current file and shows its size', () => {
+    showResource({ kind: 'document', filePath: 'sp/library/x-safety.pdf', fileSize: 2048 });
+    press('Edit Safety');
+    expect(hidden('filePath')?.value).toBe('sp/library/x-safety.pdf');
+    expect(hidden('fileSize')?.value).toBe('2048');
+    expect(screen.getByText(/Current file: x-safety\.pdf/)).toBeInTheDocument();
   });
 
-  it('removes content from the step but deletes a quiz', () => {
-    const { unmount } = show({});
-    expect(screen.getByRole('button', { name: 'Remove from step' })).toBeInTheDocument();
-    unmount();
-    render(<PartEditor part={part({ resource: null })} first last />);
-    expect(screen.getByRole('button', { name: 'Delete quiz' })).toBeInTheDocument();
+  it('asks for the picture description', () => {
+    showResource({ kind: 'picture', filePath: 'sp/library/x-tie.jpg', altText: 'A hip harness' });
+    press('Edit Safety');
+    expect(screen.getByLabelText(/Picture description/)).toHaveValue('A hip harness');
+  });
+
+  it.each([
+    [1, 0],
+    [3, 1],
+  ])('used in %i steps: %i warnings', (uses, warnings) => {
+    showResource({}, { uses });
+    press('Edit Safety');
+    expect(screen.queryAllByText('Used in 3 steps. Changes show in all of them.')).toHaveLength(warnings);
+  });
+});
+
+describe('PartEditor menu', () => {
+  it.each([
+    ['removes content from the step', part(), 'Safety', 'Remove from step'],
+    ['deletes a quiz', part({ resource: null }), 'Quiz', 'Delete quiz'],
+  ])('%s', async (_, p, name, item) => {
+    show(p);
+    press(`More for ${name}`);
+    expect(await screen.findByRole('menuitem', { name: item })).toBeInTheDocument();
   });
 });
 
@@ -71,31 +89,33 @@ describe('PartEditor quiz block', () => {
       { id: 'o2', label: 'Glue', correct: false },
     ],
   };
+  const quiz = part({ passPercent: 80, resource: null });
 
-  it('edits the pass mark and each question with its key', () => {
-    const { container } = render(<PartEditor part={part({ passPercent: 80, resource: null })} first last questions={[question]} />);
-    expect(screen.getByLabelText('Pass mark (%)')).toHaveValue(80);
-    const prompts = screen.getAllByLabelText('Question') as HTMLInputElement[];
-    expect(prompts.map((p) => p.value)).toEqual(['Which tool?', '']);
-    const firstForm = prompts[0]!.closest('form')!;
-    expect(firstForm.querySelector<HTMLInputElement>('input[name="questionId"]')?.value).toBe('q1');
-    const correct = [...firstForm.querySelectorAll<HTMLInputElement>('input[name="correct"]')];
-    expect(correct.map((c) => [c.value, c.checked])).toEqual([
-      ['0', true],
-      ['1', false],
-      ['2', false],
-      ['3', false],
-      ['4', false],
-      ['5', false],
-    ]);
-    expect(firstForm.querySelectorAll('input[name="option"]')).toHaveLength(6);
-    expect(screen.getByRole('button', { name: 'Delete question' })).toBeInTheDocument();
-    expect(hidden(container, 'op')).not.toBeNull();
+  it('lists questions with the right answers and the pass mark', () => {
+    show(quiz, { questions: [question] });
+    expect(screen.getByText('1. Which tool?')).toBeInTheDocument();
+    expect(screen.getByText('Shears')).toHaveTextContent('Correct');
+    expect(screen.getByText('Glue')).not.toHaveTextContent('Correct');
+    expect(screen.getByText('Pass mark 80%')).toBeInTheDocument();
+    press('Edit Quiz');
+    expect(screen.getByLabelText(/Pass mark/)).toHaveValue(80);
   });
 
-  it('offers an empty add form when the quiz has no questions', () => {
-    render(<PartEditor part={part({ resource: null })} first last />);
-    expect(screen.getByRole('button', { name: 'Add question' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete question' })).toBeNull();
+  it('edits a question with its key', () => {
+    show(quiz, { questions: [question] });
+    press('Edit question 1');
+    const form = screen.getByLabelText('Question').closest('form')!;
+    expect(hidden('partId')?.value).toBe('p1');
+    expect(form.querySelector<HTMLInputElement>('input[name="questionId"]')?.value).toBe('q1');
+    const correct = [...form.querySelectorAll<HTMLInputElement>('input[name="correct"]')];
+    expect(correct.map((c) => c.checked)).toEqual([true, false, false, false, false, false]);
+    expect(form.querySelectorAll('input[name="option"]')).toHaveLength(6);
+  });
+
+  it('adds a question to an empty quiz', () => {
+    show(part({ resource: null }));
+    expect(screen.getByText('No questions yet.')).toBeInTheDocument();
+    press('Add question');
+    expect(screen.getByLabelText('Question')).toHaveValue('');
   });
 });

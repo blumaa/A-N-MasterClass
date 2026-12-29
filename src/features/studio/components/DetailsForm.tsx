@@ -1,21 +1,18 @@
-// Title, description and publish state of a step or a lesson.
-import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
+// Title and description of a step or a lesson. Publishing is a command of its own (ItemMenu, ItemHead).
 import { Field, Input, Textarea } from '@/components/ui/mds';
 import type { Step } from '@/lib/data/types';
+import { itemFields, type BuiltType } from '../itemFields';
 import { CommandForm } from './CommandForm';
 
-type Props = { item: Step; fields: Record<string, string>; submit: string };
-
-export function DetailsForm({ item, fields, submit }: Props) {
+export function DetailsForm({ type, item }: { type: BuiltType; item: Step }) {
   return (
-    <CommandForm fields={fields} submit={submit}>
+    <CommandForm fields={itemFields(type, item.id)} submit="Save">
       <Field label="Title">
         <Input name="title" defaultValue={item.title} required />
       </Field>
       <Field label="Description">
         <Textarea name="description" rows={3} defaultValue={item.description ?? ''} />
       </Field>
-      <StatusSelect value={item.status} />
     </CommandForm>
   );
 }
