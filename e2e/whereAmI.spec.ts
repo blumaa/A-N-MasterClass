@@ -19,6 +19,20 @@ test('a space names the area of each page @mobile', async ({ page }) => {
   }
 });
 
+test('the space menu opens the program list and marks Programs inside one', async ({ page }) => {
+  await page.goto('/blog');
+  const entry = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Programs' });
+  await entry.click();
+  await expect(page).toHaveURL(/\/#offers$/);
+  const title = page.getByRole('heading', { name: 'Programs, coaching and clubs' });
+  await expect(title).toBeInViewport();
+  // Sticky header must not cover it.
+  const bar = page.getByRole('banner');
+  await expect.poll(async () => (await title.boundingBox())!.y - (await bar.boundingBox())!.height).toBeGreaterThan(0);
+  await page.goto('/programs/shibari-101');
+  await expect(entry).toHaveAttribute('aria-current', 'page');
+});
+
 test('an organization names the area and marks it in the menu', async ({ page }) => {
   await page.goto(`${on('discover.localhost')}/dev/login`);
   await page.getByRole('listitem').filter({ hasText: WHO.student }).getByRole('button', { name: 'Sign in' }).click();

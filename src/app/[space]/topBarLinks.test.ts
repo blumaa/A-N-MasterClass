@@ -54,6 +54,18 @@ describe('headerLinks', () => {
     expect(labels(false)).toEqual(['Clubs', 'Community', 'Join free']);
   });
 
+  it('Programs before Clubs while the space has a published program: opens the list on the front page', () => {
+    const links = headerLinks({ site: [], signedIn: false, studio: false, programs: true, clubs: true });
+    expect(links.map((l) => l.label)).toEqual(['Programs', 'Clubs', 'Community', 'Join free']);
+    expect(links[0]).toEqual({ label: 'Programs', href: '/#offers', under: '/programs' });
+  });
+
+  it('no Programs on the hub or in Studio', () => {
+    const labels = (at: { hub?: boolean; studio: boolean }) => headerLinks({ site, signedIn: true, programs: true, ...at }).map((l) => l.label);
+    expect(labels({ hub: true, studio: false })).not.toContain('Programs');
+    expect(labels({ studio: true })).not.toContain('Programs');
+  });
+
   it('Studio: Home and a way back to the site instead of site links', () => {
     expect(headerLinks({ site, signedIn: true, studio: true, sections })).toEqual([HOME, { label: 'View site', href: '/' }]);
   });

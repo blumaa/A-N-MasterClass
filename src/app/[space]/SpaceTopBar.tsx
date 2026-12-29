@@ -6,7 +6,6 @@
 // Staff get the preview switches (G38); during a preview, a banner with the way back.
 import { isHubSpace } from '@/config/platform';
 import { spaceMarks } from '@/features/branding/api/branding';
-import { openClubs } from '@/features/clubs/api/member';
 import { unreadDms } from '@/features/community/api/dms';
 import { unreadCount } from '@/features/community/api/notifications';
 import { sectionLinks } from '@/features/community/sections';
@@ -14,7 +13,7 @@ import { belongsToSpace, shutOut } from '@/lib/auth/belongs';
 import { sessionsEnabled } from '@/lib/auth/session';
 import type { Viewer } from '@/lib/auth/viewer';
 import { getRepo } from '@/lib/data/getRepo';
-import type { NavItem } from '@/lib/data/types';
+import type { NavItem, Product } from '@/lib/data/types';
 import { signInHref } from '@/lib/routes';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { sectionShell } from './sectionShell';
@@ -37,15 +36,16 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
   const repo = getRepo();
   const sessions = sessionsEnabled();
   const hub = isHubSpace(viewer.space);
-  const [marks, unread, dms, section, clubs, library] = await Promise.all([
+  const [marks, unread, dms, section, products, library] = await Promise.all([
     spaceMarks(repo, viewer.space.id),
     unreadCount(repo, viewer),
     viewer.profile ? unreadDms(repo, viewer, new Date()) : 0,
     viewer.profile && hub ? sectionShell(viewer.space.slug) : null,
-    site && !studio && !hub ? openClubs(repo, viewer.space.id) : [],
+    site && !studio && !hub ? repo.products(viewer.space.id) : [],
     site && !studio && !hub && viewer.space.libraryOn ? belongsToSpace(repo, viewer, new Date()) : false,
   ]);
   const nav = section?.shell.nav ?? null;
+  const offers = (kind: Product['kind']) => products.some((p) => p.kind === kind && p.status === 'published');
   const { viewAs } = viewer;
   const previews = viewAs || viewer.role !== null ? previewChoices(viewAs, hub) : [];
   const header = (
@@ -53,7 +53,7 @@ export async function SpaceTopBar({ viewer, site, studio = false }: Props) {
       spaceName={viewer.space.name}
       logoSrc={marks.logoPath ? siteImageSrc(marks.logoPath) : null}
       headerDisplay={marks.headerDisplay}
-      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub, clubs: clubs.length > 0, library, sections: nav ? sectionLinks(nav) : [] }) : null}
+      site={site ? headerLinks({ site, signedIn: Boolean(viewer.profile), studio, hub, programs: offers('program'), clubs: offers('club'), library, sections: nav ? sectionLinks(nav) : [] }) : null}
       account={
         viewer.profile
           ? {

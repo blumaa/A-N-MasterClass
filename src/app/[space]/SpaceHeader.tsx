@@ -16,6 +16,7 @@ import { activeNavHref } from '@/lib/nav/activeNav';
 import { Counted } from './Counted';
 import { NotificationBell } from './NotificationBell';
 import styles from './SpaceHeader.module.css';
+import type { MenuItem } from './topBarLinks';
 
 /** `messages`: envelope with the unread DM count; null when DMs are off (G30). */
 export type HeaderAccount = {
@@ -33,7 +34,7 @@ type Props = {
   /** logo: logo alone (name as alt); title: name alone; both: logo then name. No logo = name. */
   headerDisplay?: HeaderDisplay;
   /** null while the space is hidden from this viewer: name only. */
-  site: NavItem[] | null;
+  site: MenuItem[] | null;
   account: HeaderAccount | null;
   signInHref: string | null;
   signOut: ReactNode;
@@ -41,13 +42,15 @@ type Props = {
   viewAs?: ReactNode;
 };
 
-function Links({ items, className }: { items: NavItem[]; className: string }) {
-  const active = activeNavHref(usePathname(), items.map((i) => i.href));
+const pagesUnder = (item: MenuItem): string => item.under ?? item.href;
+
+function Links({ items, className }: { items: MenuItem[]; className: string }) {
+  const active = activeNavHref(usePathname(), items.map(pagesUnder));
   return (
     <>
       {items.map((item) => (
         <span key={`${item.href}|${item.label}`} className={className}>
-          <AppLink href={item.href} variant="plain" current={item.href === active}>
+          <AppLink href={item.href} variant="plain" current={pagesUnder(item) === active}>
             {item.label}
           </AppLink>
         </span>
@@ -68,9 +71,9 @@ function BrandMark({ spaceName, logoSrc, headerDisplay = 'logo' }: Pick<Props, '
 }
 
 /** Site links, then account links not already listed (phone sheet). */
-const merged = (site: NavItem[], account: NavItem[]): NavItem[] => [...site, ...account.filter((a) => !site.some((l) => l.href === a.href))];
+const merged = (site: MenuItem[], account: NavItem[]): MenuItem[] => [...site, ...account.filter((a) => !site.some((l) => l.href === a.href))];
 
-function PhoneMenu({ site, account, signInHref, signOut, viewAs }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: NavItem[] }) {
+function PhoneMenu({ site, account, signInHref, signOut, viewAs }: Omit<Props, 'spaceName' | 'logoSrc' | 'headerDisplay' | 'site'> & { site: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (

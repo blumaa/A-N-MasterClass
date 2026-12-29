@@ -219,9 +219,13 @@
   transform: rotate(2deg);
 }
 
+/* Line as wide as the title: a shorter one looks like it marks one word ("My" in "My groups"). */
+:global([data-look='personal']) .heading {
+  inline-size: fit-content;
+}
+
 :global([data-look='personal']) .heading::after {
   display: block;
-  inline-size: 56px;
   block-size: 4px;
   margin-block-start: 0.75rem;
   border-radius: 2px;

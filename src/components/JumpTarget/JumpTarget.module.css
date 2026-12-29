@@ -1,0 +1,4 @@
+/* Stop below the sticky header. */
+.target {
+  scroll-margin-block-start: calc(var(--space-header-h, 4rem) + 2rem);
+}

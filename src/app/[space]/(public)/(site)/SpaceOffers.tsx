@@ -1,5 +1,6 @@
 // What a space offers, on its own page (G35): "Yours" (everything the person has here), then "Also
 // available" (what they can still buy or join). Visitors see one list and Join free.
+import { JumpTarget } from '@/components/JumpTarget/JumpTarget';
 import { ProductCardGrid } from '@/components/ProductCard/ProductCard';
 import { ProductTiles } from '@/components/ProductTiles/ProductTiles';
 import { AppLink, ButtonLink } from '@/components/ui/links';
@@ -19,7 +20,7 @@ export function SpaceOffers({ data }: { data: SpaceOffersData }) {
   if (!hasYours && available.length === 0) return <EmptyState title="Nothing here yet" description="New programs, coaching and clubs show up here." />;
   const title = hasYours ? 'Also available' : 'Programs, coaching and clubs';
   return (
-    <div id={SPACE_OFFERS_ID}>
+    <JumpTarget id={SPACE_OFFERS_ID}>
       <Stack gap="section">
         {hasYours ? (
           <section aria-labelledby="space-yours">
@@ -58,6 +59,6 @@ export function SpaceOffers({ data }: { data: SpaceOffersData }) {
           </Stack>
         )}
       </Stack>
-    </div>
+    </JumpTarget>
   );
 }

@@ -34,6 +34,16 @@ describe('SpaceHeader', () => {
     path.now = '/';
   });
 
+  it('marks an entry whose pages live elsewhere: Programs lists on the front page', () => {
+    path.now = '/programs/first/step';
+    const programs = { label: 'Programs', href: '/#offers', under: '/programs' };
+    render(<SpaceHeader spaceName="Fiddle" site={[programs, ...site]} account={null} signInHref="/login" signOut={null} />);
+    const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Programs' });
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveAttribute('href', '/#offers');
+    path.now = '/';
+  });
+
   it('shows the space name and the site links', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={null} signInHref="/login" signOut={null} />);
     expect(screen.getByRole('link', { name: 'Fiddle' })).toHaveAttribute('href', '/');
