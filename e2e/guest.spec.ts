@@ -24,7 +24,7 @@ async function publishedFreeOffer(browser: Browser): Promise<string> {
 
 test('home page shows the site @mobile', async ({ page, isMobile }) => {
   await page.goto('/');
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Alexander' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Alexander', exact: true }).getByRole('link', { name: 'Alexander' })).toBeVisible();
   // Phones: header links sit behind the Menu button.
   if (isMobile) await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();

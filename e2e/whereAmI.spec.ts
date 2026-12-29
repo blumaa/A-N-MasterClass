@@ -21,7 +21,7 @@ test('a space names the area of each page @mobile', async ({ page }) => {
 
 test('the space menu opens the program list and marks Programs inside one', async ({ page }) => {
   await page.goto('/blog');
-  const entry = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Programs' });
+  const entry = page.getByRole('navigation', { name: 'Alexander', exact: true }).getByRole('link', { name: 'Programs' });
   await entry.click();
   await expect(page).toHaveURL(/\/#offers$/);
   const title = page.getByRole('heading', { name: 'Programs, coaching and clubs' });
@@ -31,6 +31,23 @@ test('the space menu opens the program list and marks Programs inside one', asyn
   await expect.poll(async () => (await title.boundingBox())!.y - (await bar.boundingBox())!.height).toBeGreaterThan(0);
   await page.goto('/programs/shibari-101');
   await expect(entry).toHaveAttribute('aria-current', 'page');
+});
+
+test('the top menu is the same in a space and on Home; the space has its own row', async ({ page }) => {
+  await signInAs(page, WHO.student);
+  const top = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  const own = page.getByRole('navigation', { name: 'Alexander', exact: true });
+  const brand = page.getByRole('banner').getByRole('link', { name: 'Discover Kinbaku' });
+  await page.goto('/clubs');
+  await expect(own.locator('[aria-current="page"]')).toHaveText('Clubs');
+  await expect(brand).toBeVisible();
+  const inSpace = await top.allTextContents();
+  expect(inSpace).toEqual(['Home', 'Discover', 'Community', 'Events', 'Members']);
+  await top.filter({ hasText: 'Home' }).click();
+  await expect(page).toHaveURL(/\/\/discover\.localhost:\d+\/home$/);
+  await expect(own).toHaveCount(0);
+  await expect(brand).toBeVisible();
+  expect(await top.allTextContents()).toEqual(inSpace);
 });
 
 test('an organization names the area and marks it in the menu', async ({ page }) => {

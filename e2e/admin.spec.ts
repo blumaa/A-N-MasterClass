@@ -82,7 +82,7 @@ test('navigation: add header link', async ({ page }) => {
   await page.getByRole('button', { name: 'Save navigation' }).click();
   await expectSaved(page);
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Alexander', exact: true }).getByRole('link', { name: label })).toBeVisible();
 });
 
 test('branding: change accent colour', async ({ page }) => {
