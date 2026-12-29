@@ -1,10 +1,11 @@
 // Studio > Coupons > one coupon: code, discount, limits, expiry, offers, on/off, report,
 // checkout links with the coupon applied, delete (G23).
 // Kajabi: https://help.kajabi.com/articles/sales/coupons/how-to-create-a-coupon
+import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { AppLink } from '@/components/ui/links';
 import { Checkbox, Field, Heading, Input, Stack, Text } from '@/components/ui/mds';
 import type { StudioCouponDetail } from '../../api/coupons';
-import { checkoutPath } from '../../paths';
+import { checkoutPath, studioCouponsHref } from '../../paths';
 import { CodeAndDiscount, CouponState } from './CouponFields';
 import { CouponReport } from './CouponReport';
 import { CouponForm } from './StudioForms';
@@ -20,10 +21,12 @@ export function CouponEditor({ detail, now, locale }: { detail: StudioCouponDeta
   const linkedOffers = offers.filter((o) => linked.has(o.id));
   return (
     <Stack gap="loose">
-      <div className={styles.actions}>
-        <CouponState coupon={coupon} now={now} />
-        <Text variant="note">{coupon.maxUses === null ? `Used ${uses} times` : `Used ${uses} of ${coupon.maxUses} times`}</Text>
-      </div>
+      <PageHeader
+        title={coupon.code}
+        crumbs={[{ label: 'Coupons', href: studioCouponsHref }]}
+        badges={<CouponState coupon={coupon} now={now} />}
+        description={coupon.maxUses === null ? `Used ${uses} times` : `Used ${uses} of ${coupon.maxUses} times`}
+      />
 
       <CouponForm fields={{ op: 'update', ...id }} submit="Save">
         <CodeAndDiscount coupon={coupon} />

@@ -20,6 +20,11 @@ const detail = (over = {}) => ({
 });
 
 describe('OfferEditor', () => {
+  it('has a trail back to the offers', () => {
+    render(<OfferEditor detail={detail()} />);
+    expect(screen.getByRole('link', { name: 'Offers' })).toHaveAttribute('href', '/studio/offers');
+  });
+
   it('prefills settings with the price as a decimal', () => {
     render(<OfferEditor detail={detail()} />);
     expect(screen.getByLabelText('Price')).toHaveValue('49.95');
@@ -39,7 +44,7 @@ describe('OfferEditor', () => {
 
   it('draft: offers publish, no checkout link', () => {
     render(<OfferEditor detail={detail()} />);
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Publish' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /checkout/i })).toBeNull();
   });
 
