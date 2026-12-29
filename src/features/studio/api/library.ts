@@ -14,6 +14,8 @@ export type LibraryItem = {
   id: string;
   kind: LibraryKind;
   title: string;
+  /** The content itself, to look at or play from the list. Null: a step or lesson. */
+  resource: Resource | null;
   /** Steps and lessons only. */
   status: PublishStatus | null;
   tags: string[];
@@ -48,7 +50,7 @@ export async function contentLibrary(repo: Repo, viewer: Viewer, filter: Library
   const used = countUses(uses);
   const count = (id: string) => used[id] ?? 0;
   const built = (type: 'steps' | 'lessons', kind: 'step' | 'lesson') => (s: Step): Entry => ({
-    item: { type, id: s.id, kind, title: s.title, status: s.status, tags: [], uses: count(s.id), shown: false },
+    item: { type, id: s.id, kind, title: s.title, resource: null, status: s.status, tags: [], uses: count(s.id), shown: false },
     words: wordsOfStep(s),
   });
   const entries: Entry[] = [
@@ -58,6 +60,7 @@ export async function contentLibrary(repo: Repo, viewer: Viewer, filter: Library
         id: r.id,
         kind: r.kind,
         title: r.title,
+        resource: r,
         status: null,
         tags: r.tags,
         uses: count(r.id),

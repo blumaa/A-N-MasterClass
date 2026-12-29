@@ -13,6 +13,10 @@ describe('landingOf', () => {
     expect(landingOf({ op: 'createLesson', title: 'A', programId: 'p1' }, 'l1', null)).toBeNull();
   });
 
+  it('stays in the list after an upload', () => {
+    expect(landingOf({ op: 'createResource', kind: 'audio', title: 'A', stepId: null, content: { filePath: 'x' } }, 'r1', null)).toBeNull();
+  });
+
   it('follows a Studio path only', () => {
     const del = { op: 'deleteContent', type: 'steps', id: 's1' } as const;
     expect(landingOf(del, undefined, '/studio/library')).toBe('/studio/library');

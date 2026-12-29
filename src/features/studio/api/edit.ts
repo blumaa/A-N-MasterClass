@@ -25,7 +25,7 @@ export type ContentCommand =
   | { op: 'createProgram'; title: string; slug: string }
   | { op: 'updateProgram'; programId: string; patch: ProductPatch }
   // Library items. A parent id also puts the new item at the end of that parent.
-  | { op: 'createResource'; kind: ResourceKind; title: string; stepId: string | null }
+  | { op: 'createResource'; kind: ResourceKind; title: string; stepId: string | null; content?: ResourcePatch }
   | { op: 'updateResource'; resourceId: string; patch: ResourcePatch }
   | { op: 'createStep'; title: string; lessonId: string | null }
   | { op: 'updateStep'; stepId: string; patch: StepPatch }
@@ -129,11 +129,13 @@ function spacesOf(repo: Repo, c: ContentCommand): Space[] {
   }
 }
 
-/** Saves a resource. A changed file path must be an upload in the library folder; an unchanged (older) one may stay. */
+/** A changed file path must be an upload in the library folder; an unchanged (older) one may stay. */
+function checkFile(viewer: Viewer, filePath: string | null | undefined, current: string | null): void {
+  if (filePath && filePath !== current && !isLibraryPath(filePath, viewer.space.id)) throw new ConstraintError('Upload the file again.');
+}
+
 async function saveResource(repo: Repo, viewer: Viewer, id: string, patch: ResourcePatch): Promise<void> {
-  if (patch.filePath && !isLibraryPath(patch.filePath, viewer.space.id)) {
-    if ((await repo.resource(id))?.filePath !== patch.filePath) throw new ConstraintError('Upload the file again.');
-  }
+  if (patch.filePath) checkFile(viewer, patch.filePath, (await repo.resource(id))?.filePath ?? null);
   await repo.updateResource(id, patch);
 }
 
@@ -163,7 +165,8 @@ async function run(repo: Repo, viewer: Viewer, c: ContentCommand): Promise<strin
     case 'updateProgram':
       return void (await repo.updateProduct(c.programId, c.patch));
     case 'createResource': {
-      const { id } = await repo.createResource({ spaceId, kind: c.kind, title: c.title });
+      checkFile(viewer, c.content?.filePath, null);
+      const { id } = await repo.createResource({ spaceId, kind: c.kind, title: c.title, ...c.content });
       if (c.stepId) await repo.addResource(c.stepId, id);
       return id;
     }

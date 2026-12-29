@@ -19,6 +19,7 @@ export const SAMPLE_IDS = {
   post: 'post-hub-hello',
   thread: 'dm-robin-alexander',
   offer: 'offer-shibari-101',
+  audio: 'res-breath-talk',
   /** Closed ten days ago; Kim is a member. */
   closed: 'space-banjo-circle',
 } as const;
@@ -26,12 +27,33 @@ export const SAMPLE_IDS = {
 export function seedSample(db: Db, now: Date = new Date()): Db {
   const at = (ms: number) => new Date(now.getTime() + ms);
   seedNewcomer(db);
+  seedAudio(db, at);
   seedShop(db, at);
   seedClub(db, at);
   seedTalk(db, at);
   seedHistory(db, at);
   seedClosed(db, at);
   return db;
+}
+
+/** In the Content library, in no step yet. */
+function seedAudio(db: Db, at: At): void {
+  db.resources.push({
+    id: SAMPLE_IDS.audio,
+    spaceId: SEED_IDS.alexander,
+    kind: 'audio',
+    title: 'Breathing before you tie',
+    text: null,
+    url: null,
+    vimeoId: null,
+    aspect: null,
+    filePath: 'alexander/library/breathing.wav',
+    fileSize: 64_044,
+    altText: null,
+    tags: ['breath'],
+    inLibrary: false,
+    createdAt: at(-1 * HOUR),
+  });
 }
 
 /** Triggers write these in the database. */

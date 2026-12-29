@@ -114,12 +114,21 @@ export function LinkRow({
   href,
   title,
   description,
+  leading,
   trailing,
+  actions,
 }: {
   href: string;
   title: ReactNode;
   description?: ReactNode;
+  /** Icon or small picture before the title. */
+  leading?: ReactNode;
+  /** Read-only facts; part of the link. */
   trailing?: ReactNode;
+  /** Controls beside the link. */
+  actions?: ReactNode;
 }) {
-  return <ListItem as={SiteLink} href={href} title={title} description={description} trailing={trailing} />;
+  return (
+    <ListItem as={SiteLink} href={href} title={title} description={description} leading={leading} trailing={trailing} actions={actions} />
+  );
 }

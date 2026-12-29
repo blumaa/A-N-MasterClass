@@ -8,6 +8,7 @@ const meta = preview.meta({ title: 'Journeys/8 Studio', ...screenMeta });
 export const Programs = meta.story(screen(`${SPACE}/studio`, ADMIN));
 export const OneProgram = meta.story(screen(`${SPACE}/studio/programs/shibari-101`, ADMIN));
 export const ContentLibrary = meta.story(screen(`${SPACE}/studio/library`, ADMIN));
+export const OneFile = meta.story(screen(`${SPACE}/studio/library/resources/${SAMPLE_IDS.audio}`, ADMIN));
 export const EditStep = meta.story(screen(`${SPACE}/studio/library/steps/step-intro`, ADMIN));
 export const Coaching = meta.story(screen(`${SPACE}/studio/coaching`, ADMIN));
 export const Clubs = meta.story(screen(`${SPACE}/studio/clubs`, ADMIN));

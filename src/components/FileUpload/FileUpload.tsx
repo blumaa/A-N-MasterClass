@@ -3,14 +3,12 @@
 // then puts the stored path and size into hidden inputs for the surrounding form to save.
 // The picker has no name, so the bytes never ride along with the Server Action.
 import { useEffect, useRef, useState } from 'react';
+import { useLeaveWarning } from '@/components/forms/useLeaveWarning';
 import { FileDrop, Text, UploadProgress, type UploadStatus } from '@/components/ui/mds';
 import { formatBytes } from '@/lib/format/bytes';
-import { putFile } from '@/lib/storage/putFile';
 import { UPLOAD_RULES, type UploadKind } from '@/lib/storage/requestUpload';
-import { requestUploadAction } from './actions';
+import { messageOf, UPLOAD_LABELS, uploadFile, type StoredFile } from './uploadFile';
 import styles from './FileUpload.module.css';
-
-export type StoredFile = { path: string; bytes: number };
 
 export type FileUploadProps = {
   kind: UploadKind;
@@ -24,16 +22,6 @@ export type FileUploadProps = {
 };
 
 type Upload = { file: File; status: UploadStatus; percent: number; error?: string; stored?: StoredFile };
-
-const LABELS = {
-  uploading: 'Uploading',
-  processing: 'Processing',
-  done: 'Uploaded',
-  error: 'Upload failed',
-  cancel: 'Cancel',
-  retry: 'Retry',
-  remove: 'Remove',
-};
 
 const baseName = (path: string) => path.split('/').at(-1) ?? path;
 
@@ -56,18 +44,17 @@ export function FileUpload({ kind, label, pathName, sizeName, current, saves = f
   async function send(file: File) {
     const update = (next: Partial<Upload>) => setUpload((u) => (u?.file === file ? { ...u, ...next } : u));
     setUpload({ file, status: 'uploading', percent: 0 });
-    const ticket = await requestUploadAction({ kind, fileName: file.name, sizeBytes: file.size });
-    if (!ticket.ok) return update({ status: 'error', error: ticket.message });
     try {
-      await putFile(ticket.uploadUrl, file, (percent) => update({ percent }));
-      update({ status: 'done', percent: 100, stored: { path: ticket.path, bytes: file.size } });
+      const stored = await uploadFile(kind, file, (percent) => update({ percent }));
+      update({ status: 'done', percent: 100, stored });
     } catch (error) {
-      update({ status: 'error', error: error instanceof Error ? error.message : String(error) });
+      update({ status: 'error', error: messageOf(error) });
     }
   }
 
   const saved = upload?.stored ?? current;
   const busy = upload?.status === 'uploading';
+  useLeaveWarning(busy);
   return (
     <div className={styles.upload}>
       <input ref={pathInput} type="hidden" name={pathName} value={saved?.path ?? ''} />
@@ -79,7 +66,7 @@ export function FileUpload({ kind, label, pathName, sizeName, current, saves = f
       {upload ? (
         <UploadProgress
           name={upload.file.name}
-          labels={LABELS}
+          labels={UPLOAD_LABELS}
           status={upload.status}
           value={upload.percent}
           error={upload.error}

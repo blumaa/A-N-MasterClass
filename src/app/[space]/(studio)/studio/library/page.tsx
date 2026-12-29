@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Stack } from '@/components/ui/mds';
 import { contentLibrary } from '@/features/studio/api/library';
 import { LibraryBrowser } from '@/features/studio/components/LibraryBrowser';
+import { NewContent } from '@/features/studio/components/NewContent';
 import { LIBRARY_KINDS } from '@/features/studio/contentKinds';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { contentFilterOf } from '@/lib/content/search';
@@ -20,7 +21,7 @@ export default async function StudioLibraryPage({ params, searchParams }: PagePr
   if (!library) notFound();
   return (
     <Stack gap="loose">
-      <PageHeader title="Content library" description="Everything you make lives here. Use it in as many programs as you like." />
+      <PageHeader title="Content library" description="Everything you make lives here. Use it in as many programs as you like." actions={<NewContent />} />
       <LibraryBrowser library={library} filter={filter} />
     </Stack>
   );

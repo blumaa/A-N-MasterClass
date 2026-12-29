@@ -23,12 +23,15 @@ export type UploadRule = {
   types?: string;
 };
 
-/** Per upload kind: size ceiling, file name rule (audio: .mp3). */
+/** Per upload kind: size ceiling, file name rule. */
 export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
   document: { maxBytes: RESOURCE_MAX_BYTES },
-  audio: { maxBytes: AUDIO_MAX_BYTES, accept: '.mp3,audio/mpeg', types: 'MP3 only' },
+  audio: { maxBytes: AUDIO_MAX_BYTES, accept: '.mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav', types: 'MP3, M4A or WAV' },
   picture: { maxBytes: SITE_IMAGE_MAX_BYTES, accept: SITE_IMAGE_ACCEPT, types: 'JPG, PNG or WebP' },
 };
+
+/** File names each kind takes. Every browser plays these audio types. */
+export const AUDIO_NAME = /\.(mp3|m4a|wav)$/i;
 
 export const NO_UPLOAD = 'You do not have permission to upload files.';
 const fail = (message: string): UploadTicket => ({ ok: false, message });
@@ -43,7 +46,7 @@ function fileProblem({ kind, fileName, sizeBytes }: UploadRequest): string | nul
   const { maxBytes } = UPLOAD_RULES[kind];
   if (sizeBytes < 1) return 'The file is empty.';
   if (sizeBytes > maxBytes) return `The file is too large (max ${formatBytes(maxBytes)}).`;
-  if (kind === 'audio' && !/\.mp3$/i.test(fileName)) return 'Audio must be an .mp3 file.';
+  if (kind === 'audio' && !AUDIO_NAME.test(fileName)) return 'Audio must be an MP3, M4A or WAV file.';
   return null;
 }
 

@@ -867,5 +867,5 @@ export type CalendarConnection = {
 // ---------------------------------------------------------------------------------------------
 // Content library audio (G38).
 
-/** One MP3 up to 250 MB. */
+/** One audio file up to 250 MB. */
 export const AUDIO_MAX_BYTES = 250 * 1024 * 1024;

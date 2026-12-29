@@ -8,7 +8,6 @@ import { FormError, optional, type FormReader as Reader } from '@/lib/forms/form
 import { quizOptionsOf } from '@/lib/programs/quiz';
 import { vimeoRefOf } from '@/lib/video/vimeo';
 import { MOVE_TABLES, type ContentCommand } from './api/edit';
-import { LIBRARY_KINDS } from './contentKinds';
 
 const DIRECTIONS: readonly Direction[] = ['up', 'down'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,10 +59,9 @@ function asTags(v: string): string[] {
 }
 
 /** Resource fields present in the form (ResourceFields). Part forms use the same names. */
-function resourcePatch(r: Reader): ResourcePatch {
+function resourceContent(r: Reader): ResourcePatch {
   const video = r.raw('video');
   return {
-    ...titleField(r),
     ...optional(r, 'text', parseDoc),
     ...optional(r, 'url', asText),
     ...(video === undefined ? {} : { vimeoId: video === '' ? null : asVimeoId(video) }),
@@ -74,21 +72,12 @@ function resourcePatch(r: Reader): ResourcePatch {
   };
 }
 
+const resourcePatch = (r: Reader): ResourcePatch => ({ ...titleField(r), ...resourceContent(r) });
 const stepPatch = (r: Reader): StepPatch => ({ ...titleField(r), ...optional(r, 'description', asText), ...statusField(r) });
 const parent = (r: Reader, name: string): string | null => r.raw(name) || null;
 
-/** "Make new" on the library page: one form, any kind, not placed anywhere yet. */
-function newItem(r: Reader): ContentCommand {
-  const kind = r.oneOf('kind', LIBRARY_KINDS);
-  const title = r.required('title');
-  if (kind === 'step') return { op: 'createStep', title, lessonId: null };
-  if (kind === 'lesson') return { op: 'createLesson', title, programId: null };
-  return { op: 'createResource', kind, title, stepId: null };
-}
-
-export const contentFromForm = parser<ContentCommand, 'createItem'>({
+export const contentFromForm = parser<ContentCommand>({
   switchMemberLibrary: (r) => ({ op: 'switchMemberLibrary', on: flag(r, 'on') }),
-  createItem: newItem,
   createProgram: (r) => ({ op: 'createProgram', ...titleAndSlug(r) }),
   updateProgram: (r) => ({
     op: 'updateProgram',
@@ -101,12 +90,16 @@ export const contentFromForm = parser<ContentCommand, 'createItem'>({
       ...coverField(r),
     },
   }),
-  createResource: (r) => ({
-    op: 'createResource',
-    kind: r.oneOf('kind', RESOURCE_KINDS),
-    title: r.required('title'),
-    stepId: parent(r, 'stepId'),
-  }),
+  createResource: (r) => {
+    const content = resourceContent(r);
+    return {
+      op: 'createResource',
+      kind: r.oneOf('kind', RESOURCE_KINDS),
+      title: r.required('title'),
+      stepId: parent(r, 'stepId'),
+      ...(isEmpty(content) ? {} : { content }),
+    };
+  },
   updateResource: (r) => ({ op: 'updateResource', resourceId: r.required('resourceId'), patch: resourcePatch(r) }),
   createStep: (r) => ({ op: 'createStep', title: r.required('title'), lessonId: parent(r, 'lessonId') }),
   updateStep: (r) => ({ op: 'updateStep', stepId: r.required('stepId'), patch: stepPatch(r) }),

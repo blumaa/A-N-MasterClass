@@ -105,8 +105,8 @@ export function readDayTimes(r: Reader): { startsAt: Date; endsAt: Date } {
   return { startsAt, endsAt };
 }
 
-export function parser<C extends { op: string }, Alias extends string = never>(table: Record<C['op'] | Alias, (r: Reader) => C>) {
-  const ops = Object.keys(table) as (C['op'] | Alias)[];
+export function parser<C extends { op: string }>(table: Record<C['op'], (r: Reader) => C>) {
+  const ops = Object.keys(table) as C['op'][];
   return (form: FormData): Parsed<C> => {
     const r = formReader(form);
     const parsed = parseForm(() => table[r.oneOf('op', ops)](r));
