@@ -39,4 +39,11 @@ describe('SpaceMenu', () => {
     render(<SpaceMenu name="Alexander" logoSrc="/logo.png" links={[]} />);
     expect(row().getByRole('link', { name: 'Alexander' }).querySelector('img')).toHaveAttribute('src', expect.stringContaining('logo.png'));
   });
+
+  it('name already in the row above: only the pages; no pages, no row', () => {
+    const { rerender } = render(<SpaceMenu name="Alexander" links={links} nameAbove />);
+    expect(row().getAllByRole('link').map((l) => l.textContent)).toEqual(['Blog', 'Programs']);
+    rerender(<SpaceMenu name="Alexander" links={[]} nameAbove />);
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
 });

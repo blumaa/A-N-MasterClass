@@ -3,8 +3,8 @@ import { isHubSpace } from '@/config/platform';
 import type { Repo } from '@/lib/data/repo';
 import type { Space, SpaceDomain } from '@/lib/data/types';
 
-/** host: main host of the space; null while it has none. */
-export type HostSpace = { slug: string; host: string | null };
+/** host: main host of the space; null while it has none. organizationSlug: its organization lives here too (G55). */
+export type HostSpace = { slug: string; host: string | null; organizationSlug?: string };
 
 type Tenant = Pick<Space, 'id' | 'organizationId' | 'slug'>;
 
@@ -20,7 +20,25 @@ export function mainHost(space: Tenant, primaryDomains: readonly SpaceDomain[]):
   return organization && !isFreeHost(organization) ? `${space.slug}.${organization}` : own;
 }
 
-type HostRepo = Pick<Repo, 'spaceByHost' | 'spaceBySlug' | 'primaryDomains'>;
+type SharedRepo = Pick<Repo, 'organizationSpaces'>;
+type HostRepo = SharedRepo & Pick<Repo, 'spaceByHost' | 'spaceBySlug' | 'spaceById' | 'primaryDomains'>;
+
+/** An organization without an address lives at the address of its only space that has one (G55). */
+async function sharedWith(repo: SharedRepo, organization: Tenant, domains: readonly SpaceDomain[]): Promise<{ spaceId: string; host: string } | null> {
+  if (mainHost(organization, domains)) return null;
+  const withHost = (await repo.organizationSpaces(organization.id)).flatMap((space) => {
+    const host = mainHost(space, domains);
+    return host ? [{ spaceId: space.id, host }] : [];
+  });
+  return withHost.length === 1 ? withHost[0]! : null;
+}
+
+/** Host a space or organization is reached on: its main host, else the one an organization shares (G55). */
+export async function addressHost(repo: SharedRepo, space: Tenant, domains: readonly SpaceDomain[]): Promise<string | null> {
+  const own = mainHost(space, domains);
+  if (own || !isHubSpace(space)) return own;
+  return (await sharedWith(repo, space, domains))?.host ?? null;
+}
 
 /** `<name>.<domain>`: a space of the organization that owns the domain. */
 async function spaceBelow(repo: HostRepo, host: string): Promise<Space | null> {
@@ -33,5 +51,10 @@ async function spaceBelow(repo: HostRepo, host: string): Promise<Space | null> {
 
 export async function hostSpace(repo: HostRepo, host: string): Promise<HostSpace | null> {
   const space = (await repo.spaceByHost(host)) ?? (await spaceBelow(repo, host));
-  return space && { slug: space.slug, host: mainHost(space, await repo.primaryDomains()) };
+  if (!space) return null;
+  const domains = await repo.primaryDomains();
+  const found = { slug: space.slug, host: mainHost(space, domains) };
+  const organization = isHubSpace(space) ? null : await repo.spaceById(space.organizationId);
+  const shared = organization && (await sharedWith(repo, organization, domains));
+  return organization && shared?.spaceId === space.id ? { ...found, organizationSlug: organization.slug } : found;
 }

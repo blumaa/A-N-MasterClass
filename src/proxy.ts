@@ -4,7 +4,7 @@ import { platformHost } from '@/config/platform';
 import { refreshSession } from '@/lib/supabase/proxySession';
 import { findHost } from '@/lib/tenancy/findHost';
 import { requestHost } from '@/lib/tenancy/requestHost';
-import { routeHost } from '@/lib/tenancy/routeHost';
+import { routeHost, SERVED_SPACE_HEADER, servedSlug } from '@/lib/tenancy/routeHost';
 
 const keepCookies = (response: NextResponse) => response;
 
@@ -27,7 +27,9 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = route.rewrite;
   // Forward the (possibly refreshed) request cookies to the rewritten route.
-  return withSession(NextResponse.rewrite(url, { request: { headers: request.headers } }));
+  const headers = new Headers(request.headers);
+  headers.set(SERVED_SPACE_HEADER, servedSlug(route));
+  return withSession(NextResponse.rewrite(url, { request: { headers } }));
 }
 
 export const config = {

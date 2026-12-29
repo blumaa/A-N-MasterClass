@@ -5,10 +5,11 @@ import { clubHref } from '@/features/clubs/paths';
 import { coachingHref } from '@/features/coaching/paths';
 import { unreadDms } from '@/features/community/api/dms';
 import { privateGroups } from '@/features/community/api/groups';
-import { unreadCount } from '@/features/community/api/notifications';
+import { siteUnread } from '@/features/community/api/notifications';
 import { communityIndexHref, messagesHref, notificationsHref } from '@/features/community/paths';
 import { availableIn } from '@/features/platform/api/catalog';
 import { Home } from '@/features/platform/components/Home';
+import { siteViewers } from '@/lib/auth/siteViewers';
 import { getRepo } from '@/lib/data/getRepo';
 import { homePath } from '@/lib/organizationPaths';
 import { siteImageSrc } from '@/lib/storage/siteImageSrc';
@@ -32,7 +33,7 @@ export default async function HomeRoute({ params }: PageProps<'/[space]/home'>) 
     privateGroups(repo, viewer, now),
     availableIn(repo, things.spaces.map((s) => s.space), { profileId, now, memberPath, imageSrc: siteImageSrc }),
     unreadDms(repo, viewer, now),
-    unreadCount(repo, viewer),
+    siteViewers(viewer).then((all) => siteUnread(repo, all)),
   ]);
   return (
     <HomePage current={homePath}>

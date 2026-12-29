@@ -12,3 +12,5 @@ const links = [
 
 export const Default = meta.story({ args: { name: 'Alexander', links } });
 export const NothingPublishedYet = meta.story({ args: { name: 'Alexander', links: [] } });
+/** Space and organization on one address (G55): the row above has the name already. */
+export const NameAbove = meta.story({ args: { name: 'Fiddle', links, nameAbove: true } });

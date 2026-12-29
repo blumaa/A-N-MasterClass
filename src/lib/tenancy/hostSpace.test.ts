@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createFakeRepo } from '@/lib/data/fake/fakeRepo';
 import { seedDb, SEED_IDS } from '@/lib/data/fake/seed';
 import { FIDDLE_IDS, seedFiddle } from '@/lib/data/fake/seedFiddle';
-import { hostSpace, mainHost } from './hostSpace';
+import { addressHost, hostSpace, mainHost } from './hostSpace';
 
 const setup = (...domains: [host: string, spaceId: string, isPrimary?: boolean][]) => {
   const repo = createFakeRepo(seedFiddle(seedDb()));
@@ -37,7 +37,7 @@ describe('mainHost', () => {
 
 describe('hostSpace', () => {
   it('finds the space of an attached host with its main host', async () => {
-    const repo = setup(['alex.vercel.app', ALEX], ['old.example', ALEX, false]);
+    const repo = setup(['alex.vercel.app', ALEX], ['old.example', ALEX, false], ['kinbaku.vercel.app', HUB]);
     expect(await hostSpace(repo, 'alex.vercel.app')).toEqual({ slug: 'alexander', host: 'alex.vercel.app' });
     expect(await hostSpace(repo, 'old.example')).toEqual({ slug: 'alexander', host: 'alex.vercel.app' });
     expect(await hostSpace(repo, 'nobody.example')).toBeNull();
@@ -58,5 +58,27 @@ describe('hostSpace', () => {
 
   it('a space domain carries no other spaces', async () => {
     expect(await hostSpace(setup(['alexander.com', ALEX]), 'natasha.alexander.com')).toBeNull();
+  });
+});
+
+describe('one address for organization and space (G55)', () => {
+  const FIDDLE = 'old-time-fiddle.vercel.app';
+
+  it('an organization without an address lives at its only space with one', async () => {
+    const repo = setup([FIDDLE, FIDDLE_IDS.space]);
+    expect(await hostSpace(repo, FIDDLE)).toEqual({ slug: 'fiddle', host: FIDDLE, organizationSlug: 'old-time-fiddle' });
+    const hub = (await repo.spaceById(FIDDLE_IDS.organization))!;
+    expect(await addressHost(repo, hub, await repo.primaryDomains())).toBe(FIDDLE);
+  });
+
+  it('ends when the organization gets its own address', async () => {
+    const repo = setup([FIDDLE, FIDDLE_IDS.space], ['fiddle-home.vercel.app', FIDDLE_IDS.organization]);
+    expect(await hostSpace(repo, FIDDLE)).toEqual({ slug: 'fiddle', host: FIDDLE });
+  });
+
+  it('two spaces with an address: none is shared', async () => {
+    const repo = setup(['alex.vercel.app', ALEX], ['natasha.vercel.app', SEED_IDS.natasha]);
+    expect(await hostSpace(repo, 'alex.vercel.app')).toEqual({ slug: 'alexander', host: 'alex.vercel.app' });
+    expect(await addressHost(repo, (await repo.spaceById(HUB))!, await repo.primaryDomains())).toBeNull();
   });
 });

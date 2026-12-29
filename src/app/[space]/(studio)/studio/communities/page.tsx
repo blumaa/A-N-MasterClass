@@ -7,6 +7,7 @@ import { studioCommunities, studioSpaceChannels } from '@/features/community/api
 import { CommunityList } from '@/features/community/components/CommunityList';
 import { SpaceChannelEditor } from '@/features/community/components/SpaceChannelEditor';
 import { currentViewer } from '@/lib/auth/currentViewer';
+import { siteViewers } from '@/lib/auth/siteViewers';
 import { getRepo } from '@/lib/data/getRepo';
 
 export const metadata: Metadata = { title: 'Community groups' };
@@ -15,10 +16,12 @@ export default async function StudioCommunitiesPage({ params }: PageProps<'/[spa
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
   const repo = getRepo();
-  const hub = isHubSpace(viewer.space);
+  // One address (G55): the organization's groups show here too.
+  const [site, shared] = await siteViewers(viewer);
+  const hub = shared ?? (isHubSpace(site.space) ? site : null);
   const [communities, space, organization] = await Promise.all([
-    hub ? studioCommunities(repo, viewer) : null,
-    hub ? null : studioSpaceChannels(repo, viewer),
+    hub ? studioCommunities(repo, hub) : null,
+    hub === site ? null : studioSpaceChannels(repo, site),
     repo.spaceById(viewer.space.organizationId),
   ]);
   if (!communities && !space) notFound();

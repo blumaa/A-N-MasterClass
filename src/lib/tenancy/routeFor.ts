@@ -1,5 +1,6 @@
 // Host resolution + path -> where the proxy sends the request. Pure.
 import type { HostSpace } from './hostSpace';
+import { isOrganizationPage } from './organizationPages';
 import type { HostResolution } from './resolveHost';
 import { isValidSlug, PLATFORM_SEGMENT } from './slug';
 
@@ -24,7 +25,9 @@ export function routeFor(resolution: HostResolution, pathname: string, found?: H
     case 'custom': {
       if (!found) return { notFound: true };
       const moved = found.host && found.host !== resolution.host ? { movedTo: found.host } : {};
-      return { ...space(found.slug, pathname), ...moved };
+      // Space and organization on one address (G55): the path says whose page it is.
+      const slug = found.organizationSlug && isOrganizationPage(pathname) ? found.organizationSlug : found.slug;
+      return { ...space(slug, pathname), ...moved };
     }
     case 'unknown':
       return { notFound: true };

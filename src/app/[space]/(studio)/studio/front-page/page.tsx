@@ -8,6 +8,7 @@ import { OwnFrontPage } from '@/features/platform/components/OwnFrontPage';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { openCommunityAt, studioHref } from '@/lib/routes';
+import { sharedAddress } from '@/lib/tenancy/sharedAddress';
 import { SectionHead } from '../SectionHead';
 
 export const metadata: Metadata = { title: 'Front page' };
@@ -20,8 +21,14 @@ export default async function StudioFrontPage({ params }: PageProps<'/[space]/st
     <Stack gap="loose">
       <SectionHead section="Space page" viewer={viewer} />
       <Text tone="secondary">
-        How your space shows on the front page it shares with other spaces. Name, logo and colours of that page:{' '}
-        <AppLink href={openCommunityAt(studioHref)}>shared Studio</AppLink>.
+        How your space shows on the front page it shares with other spaces.
+        {/* On one address with its organization (G55) there is no second Studio. */}
+        {(await sharedAddress()) ? null : (
+          <>
+            {' '}
+            Name, logo and colours of that page: <AppLink href={openCommunityAt(studioHref)}>shared Studio</AppLink>.
+          </>
+        )}
       </Text>
       <OwnFrontPage {...data} />
     </Stack>
