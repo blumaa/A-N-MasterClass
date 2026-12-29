@@ -3,8 +3,7 @@
   flex-direction: column;
   gap: var(--mds-space-6);
   padding: var(--mds-space-8) var(--mds-space-6) var(--mds-space-6);
-  background: var(--mds-surface-sunken);
-  border-top: 1px solid var(--mds-border-subtle);
+  border-block-start: 1px solid var(--mds-border-subtle);
 }
 
 .top,

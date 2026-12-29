@@ -3,6 +3,7 @@
 import { ALL_GROUP_FEATURES, type Product } from '../types';
 import type { Db } from './db';
 import { SEED_IDS } from './seed';
+import { seedLook } from './seedLook';
 import { seedMailbox } from './seedMailbox';
 
 const DAY = 86_400_000;
@@ -17,6 +18,8 @@ export const FIDDLE_IDS = {
   program: 'prod-fiddle-basics',
   club: 'prod-tune-club',
 } as const;
+
+const GREEN = { accent: '#2f6b4f', 'accent-soft': '#dcebe2', page: '#f8faf6', card: '#ffffff', hairline: '#dde4da', mid: '#6f7a70', ink: '#1f2a24' };
 
 export function seedFiddle(db: Db, now: Date = new Date()): Db {
   const ids = FIDDLE_IDS;
@@ -34,6 +37,7 @@ export function seedFiddle(db: Db, now: Date = new Date()): Db {
   }
   db.members.push({ spaceId: ids.space, profileId: ids.owner, role: 'owner' });
 
+  for (const spaceId of [ids.organization, ids.space]) seedLook(db, spaceId, 'tiles', GREEN);
   seedMailbox(db, ids.organization, 'fiddle-mail@example.test', now);
 
   const product = (p: Pick<Product, 'id' | 'spaceId' | 'kind' | 'slug' | 'title'> & Partial<Product>): Product => ({

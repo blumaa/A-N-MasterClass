@@ -3193,6 +3193,7 @@ export type Database = {
           font_body: string | null
           font_heading: string | null
           logo_path: string | null
+          look: string
           space_id: string
           updated_at: string
         }
@@ -3203,6 +3204,7 @@ export type Database = {
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null
+          look?: string
           space_id: string
           updated_at?: string
         }
@@ -3213,6 +3215,7 @@ export type Database = {
           font_body?: string | null
           font_heading?: string | null
           logo_path?: string | null
+          look?: string
           space_id?: string
           updated_at?: string
         }

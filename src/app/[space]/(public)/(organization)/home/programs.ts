@@ -1,19 +1,34 @@
 // Progress of the held programs, each read as the person in its own space.
 import { programOutline } from '@/features/programs/api/outline';
-import type { LibraryItem } from '@/features/programs/api/library';
+import { programHref, stepHref } from '@/features/programs/paths';
+import { percent } from '@/features/programs/progress';
 import type { MyProduct } from '@/features/platform/api/myThings';
+import type { HomeProgram } from '@/features/platform/homeProgram';
 import { viewerInSpace, type Viewer } from '@/lib/auth/viewer';
 import type { Repo } from '@/lib/data/repo';
-import type { Space } from '@/lib/data/types';
+import { openSpaceHref } from '@/lib/organizationPaths';
 
-export type HomeProgram = { space: Space; item: LibraryItem };
+type Options = { now: Date; imageSrc: (path: string) => string };
 
-export async function homePrograms(repo: Repo, viewer: Viewer, held: readonly MyProduct[], now: Date): Promise<HomeProgram[]> {
+export async function homePrograms(repo: Repo, viewer: Viewer, held: readonly MyProduct[], { now, imageSrc }: Options): Promise<HomeProgram[]> {
   const found = await Promise.all(
-    held.map(async ({ product, space }) => {
+    held.map(async ({ product, space }): Promise<HomeProgram | null> => {
       const there = await viewerInSpace(repo, viewer, space.id);
-      const item = there && (await programOutline(repo, there, product.slug, now));
-      return item ? { space, item } : null;
+      const outline = there && (await programOutline(repo, there, product.slug, now));
+      if (!outline) return null;
+      const { completed, total, continueStepId } = outline;
+      const finished = total > 0 && completed === total;
+      return {
+        id: product.id,
+        title: product.title,
+        space: space.name,
+        coverSrc: product.coverPath ? imageSrc(product.coverPath) : null,
+        completed,
+        total,
+        percent: percent(completed, total),
+        state: finished ? 'finished' : completed > 0 ? 'started' : 'new',
+        href: openSpaceHref(space.slug, continueStepId && !finished ? stepHref(product.slug, continueStepId) : programHref(product.slug)),
+      };
     }),
   );
   return found.filter((p) => p !== null);

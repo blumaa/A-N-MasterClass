@@ -13,7 +13,7 @@ const VIEWS = [
 export function HomePage({ current, children }: { current: string; children: ReactNode }) {
   return (
     <Stack gap="loose">
-      <PageHeader title="Home" description="Everything you have, from all spaces." />
+      <PageHeader title="Home" large description="Everything you have, from all spaces." />
       <LinkTabs label="View" tabs={VIEWS} current={current} />
       {children}
     </Stack>

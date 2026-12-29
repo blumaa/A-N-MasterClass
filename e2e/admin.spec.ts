@@ -303,7 +303,7 @@ test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   // Home (G35): from the top bar to the organization's address, and from there back to the meeting.
   await member.getByRole('banner').getByRole('link', { name: 'Home' }).click();
   await expect(member).toHaveURL(/\/\/discover\.localhost:\d+\/home$/);
-  await expect(member.getByRole('region', { name: 'My clubs' }).getByRole('link', { name: title })).toBeVisible();
+  await expect(member.getByRole('region', { name: /^(Also yours|Yours)$/ }).getByRole('link', { name: title })).toBeVisible();
   await member.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Calendar' }).click();
   await expect(member).toHaveURL(/\/home\/calendar$/);
   await member.goto(`${member.url()}?month=2030-01`);

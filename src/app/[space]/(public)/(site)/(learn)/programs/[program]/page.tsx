@@ -1,18 +1,17 @@
-// Program overview: progress, outline, Continue, certificate share link.
+// Program page: what it is, progress or price, lessons, certificate share link.
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { ButtonLink } from '@/components/ui/links';
-import { Heading, Stack, Text } from '@/components/ui/mds';
-import { OfferPanel } from '@/features/platform/components/OfferPanel';
+import { actionLabel } from '@/features/platform/components/CatalogCards';
 import { certificateShareToken } from '@/features/programs/api/certificateShare';
 import { programOutline } from '@/features/programs/api/outline';
 import { CertificateShare } from '@/features/programs/components/CertificateShare';
-import { ProgramOutline } from '@/features/programs/components/ProgramOutline';
-import { certificateShareHref, stepHref } from '@/features/programs/paths';
+import { ProgramOverview } from '@/features/programs/components/ProgramOverview';
+import { certificateShareHref } from '@/features/programs/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
+import { siteImageSrc } from '@/lib/storage/siteImageSrc';
 import { offerOf } from '@/app/[space]/offerOf';
 import { headersOrigin } from '@/lib/tenancy/origin';
 
@@ -47,24 +46,15 @@ export default async function ProgramPage({ params }: Props) {
   if (!data) notFound();
   const { viewer, outline, now } = data;
   const share = outline.certificateReady ? await shareUrl(data) : null;
-  const { program, hasAccess, continueStepId, completed } = outline;
-  const offer = hasAccess ? null : await offerOf(viewer, program.id, now);
+  const { program } = outline;
+  const offer = outline.hasAccess ? null : await offerOf(viewer, program.id, now);
   return (
-    <Stack gap="loose">
-      <Stack gap="tight">
-        <Heading level={1} variant="title">
-          {program.title}
-        </Heading>
-        {program.subtitle ? <Text tone="secondary">{program.subtitle}</Text> : null}
-      </Stack>
-      {hasAccess && continueStepId ? (
-        <div>
-          <ButtonLink href={stepHref(program.slug, continueStepId)}>{completed > 0 ? 'Continue' : 'Start'}</ButtonLink>
-        </div>
-      ) : null}
-      {hasAccess ? null : <OfferPanel offer={offer} gain="Opens every step below." />}
-      <ProgramOutline outline={outline} now={now} />
-      {outline.certificateReady ? <CertificateShare program={program.slug} url={share} /> : null}
-    </Stack>
+    <ProgramOverview
+      outline={outline}
+      now={now}
+      coverSrc={program.coverPath ? siteImageSrc(program.coverPath) : null}
+      offer={offer ? { price: offer.price, href: offer.buyHref, label: actionLabel(offer) } : null}
+      share={<CertificateShare program={program.slug} url={share} />}
+    />
   );
 }

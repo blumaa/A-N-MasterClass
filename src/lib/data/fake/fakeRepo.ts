@@ -1,5 +1,6 @@
 // Repo over in-memory tables. Enforces the same constraints as the SQL schema
 // (unique slug, one active grant, vimeo id digits, cascades) so fakes fail like Postgres.
+import { isLookId } from '@/tokens/looks';
 import { isAvatarPath, isSiteImagePath } from '@/lib/storage/siteImages';
 import { ALREADY_MEMBER, CERTIFICATES_PROGRAM_ONLY, ConstraintError, FILE_OUTSIDE_FOLDER, HOST_TAKEN, ONE_COMMUNITY, ONE_PRIMARY_DOMAIN } from '../errors';
 import { grantIsActive } from '../grants';
@@ -169,6 +170,7 @@ export function createFakeRepo(db: Db): FakeRepo {
       for (const path of [row.logoPath, row.faviconPath]) {
         if (path && !isSiteImagePath(path, row.spaceId)) throw new ConstraintError(FILE_OUTSIDE_FOLDER);
       }
+      if (!isLookId(row.look)) throw new ConstraintError('space_branding_look'); // SQL space_branding_look
       // SQL space_branding_header_display
       if (!(HEADER_DISPLAYS as readonly string[]).includes(row.headerDisplay)) throw new ConstraintError('space_branding_header_display');
       db.branding = [...db.branding.filter((b) => b.spaceId !== row.spaceId), row];

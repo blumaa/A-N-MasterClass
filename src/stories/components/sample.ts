@@ -22,6 +22,11 @@ export const NAV: NavItem[] = [
 /** No picture on file: components draw their placeholder. */
 export const imageSrc = (path: string): string => path;
 
+/** A real picture that needs no file: two flat hills. */
+export const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#c9b8a0"/><circle cx="850" cy="260" r="110" fill="#f3e6d0"/><path d="M0 560 420 300 900 800H0z" fill="#7a5a44"/><path d="M380 800 860 440l340 260v100z" fill="#4a352a"/></svg>',
+)}`;
+
 export const product = (over: Partial<Product> = {}): Product => ({
   id: 'prod-1',
   spaceId: 'space-1',

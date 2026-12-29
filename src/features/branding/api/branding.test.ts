@@ -28,7 +28,7 @@ const RED = { ...DEFAULT_BRAND, accent: '#a01010' };
 
 describe('spaceTheme (public read)', () => {
   it('is all defaults with no row', async () => {
-    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ colors: null, fontHeading: null, fontBody: null });
+    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ look: 'personal', colors: null, fontHeading: null, fontBody: null });
   });
 });
 
@@ -42,32 +42,55 @@ describe('studioBranding', () => {
 
 describe('saveBranding', () => {
   it('saves valid colours + fonts for an owner', async () => {
-    const r = await saveBranding(repo, await as(SEED_IDS.alexanderOwner), { colors: RED, fontHeading: 'lora', fontBody: null });
+    const r = await saveBranding(repo, await as(SEED_IDS.alexanderOwner), { look: 'personal', colors: RED, fontHeading: 'lora', fontBody: null });
     expect(r).toEqual({ ok: true });
-    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ colors: RED, fontHeading: 'lora', fontBody: null });
+    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ look: 'personal', colors: RED, fontHeading: 'lora', fontBody: null });
     // Other space untouched.
     expect((await spaceTheme(repo, SEED_IDS.natasha)).fontHeading).toBe('playfair-display');
   });
 
   it('forbids staff without branding.manage', async () => {
-    const r = await saveBranding(repo, await as(SEED_IDS.assistant), { colors: RED, fontHeading: null, fontBody: null });
+    const r = await saveBranding(repo, await as(SEED_IDS.assistant), { look: 'personal', colors: RED, fontHeading: null, fontBody: null });
     expect(r).toEqual({ ok: false, error: 'forbidden' });
   });
 
   it('refuses a brand that fails the contrast contract', async () => {
-    const r = await saveBranding(repo, await as(SEED_IDS.alexanderOwner), { colors: PALE_INK, fontHeading: null, fontBody: null });
+    const r = await saveBranding(repo, await as(SEED_IDS.alexanderOwner), { look: 'personal', colors: PALE_INK, fontHeading: null, fontBody: null });
     expect(r).toMatchObject({ ok: false, error: 'invalid' });
     expect(await repo.branding(SEED_IDS.alexander)).toBeNull();
   });
 
   it('refuses unknown fonts and non-hex colours', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
-    expect(await saveBranding(repo, owner, { colors: null, fontHeading: 'Comic Sans', fontBody: null })).toMatchObject({
+    expect(await saveBranding(repo, owner, { look: 'personal', colors: null, fontHeading: 'Comic Sans', fontBody: null })).toMatchObject({
       error: 'invalid',
     });
     expect(
-      await saveBranding(repo, owner, { colors: { ...DEFAULT_BRAND, ink: 'red' }, fontHeading: null, fontBody: null }),
+      await saveBranding(repo, owner, { look: 'personal', colors: { ...DEFAULT_BRAND, ink: 'red' }, fontHeading: null, fontBody: null }),
     ).toMatchObject({ error: 'invalid' });
+  });
+});
+
+describe('saveBranding: look', () => {
+  const OWN = { colors: null, fontHeading: null, fontBody: null };
+
+  it('saves the look', async () => {
+    const owner = await as(SEED_IDS.alexanderOwner);
+    expect(await saveBranding(repo, owner, { ...OWN, look: 'stage' })).toEqual({ ok: true });
+    expect((await spaceTheme(repo, SEED_IDS.alexander)).look).toBe('stage');
+  });
+
+  it('refuses a look that is not in the list', async () => {
+    const owner = await as(SEED_IDS.alexanderOwner);
+    expect(await saveBranding(repo, owner, { ...OWN, look: 'neon' })).toMatchObject({ ok: false, message: 'Pick a look from the list.' });
+  });
+
+  it('refuses a look in which own program colours are hard to read, and names the program', async () => {
+    const owner = await as(SEED_IDS.alexanderOwner);
+    const { title } = (await repo.product(SEED_IDS.program))!;
+    await repo.updateProduct(SEED_IDS.program, { themeOverride: { ...DEFAULT_BRAND, accent: '#2a1a14' } });
+    expect(await saveBranding(repo, owner, { ...OWN, look: 'poster' })).toMatchObject({ ok: false, message: expect.stringContaining(title) });
+    expect(await saveBranding(repo, owner, { ...OWN, look: 'personal' })).toEqual({ ok: true });
   });
 });
 
@@ -106,16 +129,16 @@ describe('brand marks (logo + favicon)', () => {
 
   it('save for branding.manage and keep colours + fonts', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
-    await saveBranding(repo, owner, { colors: RED, fontHeading: 'lora', fontBody: null });
+    await saveBranding(repo, owner, { look: 'personal', colors: RED, fontHeading: 'lora', fontBody: null });
     expect(await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: ICON, headerDisplay: 'logo' })).toEqual({ ok: true });
     expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: ICON, headerDisplay: 'logo' });
-    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ colors: RED, fontHeading: 'lora', fontBody: null });
+    expect(await spaceTheme(repo, SEED_IDS.alexander)).toEqual({ look: 'personal', colors: RED, fontHeading: 'lora', fontBody: null });
   });
 
   it('survive a later colour save', async () => {
     const owner = await as(SEED_IDS.alexanderOwner);
     await saveBrandMarks(repo, owner, { logoPath: LOGO, faviconPath: null, headerDisplay: 'both' });
-    await saveBranding(repo, owner, { colors: RED, fontHeading: null, fontBody: null });
+    await saveBranding(repo, owner, { look: 'personal', colors: RED, fontHeading: null, fontBody: null });
     expect(await spaceMarks(repo, SEED_IDS.alexander)).toEqual({ logoPath: LOGO, faviconPath: null, headerDisplay: 'both' });
   });
 

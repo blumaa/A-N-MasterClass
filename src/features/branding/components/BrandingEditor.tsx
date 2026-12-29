@@ -1,25 +1,29 @@
 'use client';
-// Brand colours (+ fonts for a space) with a live preview and the contrast proof.
+// Brand colours (+ look and fonts for a space) with a live preview and the contrast proof.
 // The same check runs again in the DAL on save; here it only gives instant feedback.
 import { useFormAction } from '@/components/forms/useFormAction';
 import { useState, type CSSProperties } from 'react';
 import { Button, Card, CardBody, Field, Heading, Input, Select, Stack, Text, useToast } from '@/components/ui/mds';
-import { FONT_IDS, fontLabel, fontStack, type FontId } from '@/lib/fonts/catalog';
+import { FONT_IDS, fontLabel, type FontId } from '@/lib/fonts/catalog';
 import { BRAND_INPUTS, type BrandInput } from '@/tokens/brandInputs';
+import type { LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import type { BrandingState } from '../actions';
 import { contrastFailures, readableColors } from '../contrast';
 import { colorField } from '../formInput';
 import { BRAND_LABELS, failureColours } from '../labels';
 import { previewVars } from '../preview';
+import { LookPicker } from './LookPicker';
 import styles from './BrandingEditor.module.css';
 
 type Fonts = { heading: FontId | null; body: FontId | null };
 
 type Props = {
   action: (prev: BrandingState, form: FormData) => Promise<BrandingState>;
+  /** The space's look. Text must stay readable in it. */
+  look: LookId;
   colors: BrandColors;
-  /** Space branding edits fonts; a program override (productId) edits colours only. */
+  /** Space branding edits look and fonts; a program override (productId) edits colours only. */
   fonts?: Fonts;
   productId?: string;
 };
@@ -28,7 +32,7 @@ function FontSelect({ label, name, value, onChange }: { label: string; name: str
   return (
     <Field label={label}>
       <Select name={name} value={value ?? ''} onChange={(e) => onChange((e.target.value || null) as FontId | null)}>
-        <option value="">Default</option>
+        <option value="">From the look</option>
         {FONT_IDS.map((id) => (
           <option key={id} value={id}>
             {fontLabel(id)}
@@ -42,32 +46,31 @@ function FontSelect({ label, name, value, onChange }: { label: string; name: str
 /** Remounts when the saved values change (after save/reset + refresh), so the fields show
  *  what is stored, not the last local edit. */
 export function BrandingEditor(props: Props) {
-  return <Editor key={JSON.stringify([props.colors, props.fonts])} {...props} />;
+  return <Editor key={JSON.stringify([props.look, props.colors, props.fonts])} {...props} />;
 }
 
-function Editor({ action, colors: initial, fonts: initialFonts, productId }: Props) {
+function Editor({ action, look: initialLook, colors: initial, fonts: initialFonts, productId }: Props) {
   const { toast } = useToast();
   const { state, pending, form } = useFormAction(async (prev: BrandingState, form: FormData) => {
     const next = await action(prev, form);
     if (next?.saved) toast({ title: next.message, tone: 'success' });
     return next;
   }, null);
+  const [look, setLook] = useState(initialLook);
   const [colors, setColors] = useState(initial);
   const [changed, setChanged] = useState<BrandInput | undefined>(undefined);
   const [fonts, setFonts] = useState(initialFonts);
-  const failures = contrastFailures(colors);
-  const fix = failures.length ? readableColors(colors, changed) : null;
+  const failures = contrastFailures(colors, look);
+  const fix = failures.length ? readableColors(colors, look, changed) : null;
 
-  const preview = {
-    ...previewVars(colors),
-    ...(fonts?.heading ? { '--mds-font-display': fontStack(fonts.heading) } : {}),
-    ...(fonts?.body ? { '--mds-font-body': fontStack(fonts.body) } : {}),
-  } as CSSProperties;
+  const ownFonts = { fontHeading: fonts?.heading ?? null, fontBody: fonts?.body ?? null };
+  const preview = previewVars({ look, colors, ...ownFonts }) as CSSProperties;
 
   return (
     <div className={styles.layout}>
       <form {...form} className={styles.form}>
         {productId ? <input type="hidden" name="productId" value={productId} /> : null}
+        {fonts ? <LookPicker value={look} onChange={setLook} colors={colors} fonts={ownFonts} /> : null}
         <div className={styles.colors}>
           {BRAND_INPUTS.map((input) => (
             <Field key={input} label={BRAND_LABELS[input]}>

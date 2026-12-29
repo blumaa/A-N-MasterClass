@@ -61,6 +61,7 @@ describe('programCertificate (G26)', () => {
     await repo.updateProduct(SEED_IDS.program, { certificates: true });
     await repo.saveBranding({
       spaceId: SEED_IDS.alexander,
+      look: 'calm',
       colors: null,
       fontHeading: 'fraunces',
       fontBody: 'source-sans-3',

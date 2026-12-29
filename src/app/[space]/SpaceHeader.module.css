@@ -8,8 +8,7 @@
   gap: var(--mds-space-4);
   min-block-size: var(--space-header-h, 4rem);
   padding: var(--mds-space-3) var(--mds-space-6);
-  background: var(--mds-surface-page);
-  border-bottom: 1px solid var(--mds-border-subtle);
+  border-block-end: 1px solid var(--mds-border-subtle);
 }
 
 .brand {
@@ -17,6 +16,21 @@
   font-size: var(--mds-text-xl);
   font-weight: 600;
   color: var(--mds-text-primary);
+}
+
+/* Tiles: filled bar, no line. Poster: thick printed line. */
+:global([data-look='tiles']) .header {
+  border-block-end: 0;
+}
+
+:global([data-look='poster']) .header {
+  border-block-end: var(--look-line);
+}
+
+:global([data-look='stage']) .brand {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 
 /* Logo and name side by side ("Both"). */

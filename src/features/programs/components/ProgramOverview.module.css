@@ -1,0 +1,177 @@
+/* Sits right under the site header and stays there. */
+.bar {
+  position: sticky;
+  inset-block-start: var(--space-header-h, 0);
+  z-index: 5;
+  margin-block-start: calc(-1 * var(--page-pad, 0px));
+  margin-inline: calc(50% - 50vw);
+  padding-block: 0.5rem;
+  padding-inline: calc(50vw - 50%);
+  border-block-end: 1px solid var(--mds-border-subtle);
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mds-space-6);
+  min-block-size: 2.25rem;
+}
+
+.barTitle {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parts {
+  display: flex;
+  gap: var(--mds-space-6);
+}
+
+.lessons {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.lesson {
+  border: var(--look-line);
+  border-radius: min(var(--look-corner), 1.75rem);
+  background: var(--mds-surface-card);
+  box-shadow: var(--look-shadow);
+}
+
+.lesson summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.85rem 2rem;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+}
+
+.lesson summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson summary:focus-visible {
+  outline: 3px solid var(--mds-accent);
+  outline-offset: 3px;
+}
+
+.lesson h3 {
+  margin: 0;
+  font: inherit;
+}
+
+.lesson[open] h3 {
+  color: var(--mds-text-accent);
+  font-family: var(--mds-font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.lesson[open] summary {
+  padding-block-start: 1.5rem;
+}
+
+.count {
+  font-size: 0.9rem;
+}
+
+.inside {
+  padding: 0 2rem 1.75rem;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-block: 0.35rem;
+  font-size: 1.1rem;
+}
+
+.mark {
+  flex: none;
+  inline-size: 1.25em;
+}
+
+.certificate {
+  display: grid;
+  gap: var(--mds-space-4);
+  justify-items: start;
+}
+
+/* Tiles: closed lessons are short pills, the open one a wide card. */
+:global([data-look='tiles']) .lesson {
+  background: var(--look-sand);
+}
+
+:global([data-look='tiles']) .lesson[open] {
+  border-radius: var(--look-corner);
+  background: var(--mds-surface-card);
+}
+
+:global([data-look='calm']) .lessons {
+  gap: 0;
+  inline-size: min(45rem, 100%);
+  margin-inline: auto;
+}
+
+:global([data-look='calm']) .lesson {
+  border-width: 0 0 1px;
+  background: none;
+}
+
+:global([data-look='calm']) .lesson summary {
+  padding: 1.25rem 0;
+}
+
+:global([data-look='calm']) .lesson[open] h3 {
+  font-weight: 400;
+}
+
+:global([data-look='calm']) .inside {
+  padding-inline: 0;
+}
+
+:global([data-look='stage']) .lessons {
+  gap: 6px;
+}
+
+:global([data-look='stage']) .lesson {
+  background: var(--mds-surface-raised);
+}
+
+:global([data-look='poster']) .bar {
+  border-block-end: var(--look-line);
+}
+
+@media (width < 48rem) {
+  .parts {
+    display: none;
+  }
+
+  .lesson summary,
+  .inside {
+    padding-inline: 1.25rem;
+  }
+
+  :global([data-look='calm']) .lesson summary,
+  :global([data-look='calm']) .inside {
+    padding-inline: 0;
+  }
+}

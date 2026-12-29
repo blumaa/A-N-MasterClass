@@ -12,6 +12,7 @@ import type {
   SpaceBranding,
   SpaceProfile,
 } from '@/lib/data/types';
+import type { LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 import { toDate, toDateOrNull, type Row } from './context';
 
@@ -60,6 +61,7 @@ export const toMember = (r: Row<'space_members'>): Member => ({
 
 export const toBranding = (r: Row<'space_branding'>): SpaceBranding => ({
   spaceId: r.space_id,
+  look: r.look as LookId,
   colors: r.colors as BrandColors | null,
   fontHeading: r.font_heading as FontId | null,
   fontBody: r.font_body as FontId | null,

@@ -1,13 +1,15 @@
-// Home (G35), list view: next dates, then programs, coaching, clubs, private groups and spaces of every
-// space, last what they could still join there. Links are hand-offs: each opens on its own space, signed in there.
-import type { ReactNode } from 'react';
-import { ProductCard, ProductCardGrid } from '@/components/ProductCard/ProductCard';
-import { AppLink, ButtonLink, LinkRow } from '@/components/ui/links';
-import { Badge, EmptyState, Heading, ListGroup, Stack, Text } from '@/components/ui/mds';
+// Home (G35), list view, in the look of the organization's own space: big tile = program to go on with,
+// beside it the next date and what is unread; below the rest of what the person has. Links are hand-offs:
+// each opens on its own space, signed in there.
+import { Row, Rows, Section } from '@/components/Look/Block';
+import { Mosaic, Tile, TileAction, TileLink, TileNote, TileNumber, TilePicture, TileProgress, TileTitle, type TileTone } from '@/components/Look/Tile';
+import { AppLink, ButtonLink } from '@/components/ui/links';
+import { EmptyState, Stack } from '@/components/ui/mds';
 import { frontPageHref, homeCalendarHref, openSpaceHref } from '@/lib/organizationPaths';
 import { zonedText } from '@/lib/time/zonedText';
 import type { CatalogItem } from '../api/catalog';
-import type { MyKind, MyProduct, MyThings } from '../api/myThings';
+import type { MyKind, MyThings } from '../api/myThings';
+import { programToGoOn, type HomeProgram } from '../homeProgram';
 import { CatalogCards } from './CatalogCards';
 
 /** Meeting of a joined club or a coaching session. `of`: the club or coaching. going null = no RSVP. */
@@ -27,24 +29,22 @@ export type HomeDate = {
 /** Private community group. of: the space or club it belongs to. */
 export type HomeGroup = { id: string; title: string; of: string; href: string };
 
+/** Counts of the top bar, spelled out. */
+type HomeUnread = { messages: number; updates: number; messagesHref: string; updatesHref: string };
+
 /** Rows before the list points at the calendar. */
 export const NEXT_DATES = 8;
 
-/** Programs come as ready cards (progress lives in the programs feature). */
 type HomeKind = Exclude<MyKind, 'program'>;
-
-const KIND: Record<HomeDate['kind'], string> = { club: 'Club', coaching: 'Coaching' };
-const SECTIONS: readonly { kind: HomeKind; title: string }[] = [
-  { kind: 'coaching', title: 'My coaching' },
-  { kind: 'club', title: 'My clubs' },
-];
+const KIND: Record<HomeKind, string> = { club: 'Club', coaching: 'Coaching' };
+const KINDS: readonly HomeKind[] = ['coaching', 'club'];
 
 type Props = {
   things: MyThings;
   dates: HomeDate[];
   viewerZone: string | null;
-  /** Cards of the held programs with progress; null = none. */
-  programs: ReactNode;
+  programs: HomeProgram[];
+  unread: HomeUnread;
   groups: HomeGroup[];
   /** Not bought or joined yet, in the person's spaces. */
   more: CatalogItem[];
@@ -54,7 +54,7 @@ type Props = {
   imageSrc: (path: string) => string;
 };
 
-export function Home({ things, dates, viewerZone, programs, groups, more, communityHref, memberPath, imageSrc }: Props) {
+export function Home({ things, dates, viewerZone, programs, unread, groups, more, communityHref, memberPath, imageSrc }: Props) {
   if (things.spaces.length === 0 && groups.length === 0) {
     return (
       <EmptyState
@@ -69,88 +69,147 @@ export function Home({ things, dates, viewerZone, programs, groups, more, commun
       />
     );
   }
+  const now = programToGoOn(programs);
+  const rest: Thing[] = [
+    ...programs.filter((p) => p !== now).map((p) => ({ id: p.id, kind: 'Program', title: p.title, space: p.space, href: p.href, coverSrc: p.coverSrc, note: stepsText(p) })),
+    ...KINDS.flatMap((kind) =>
+      things.products[kind].map(({ product, space }) => ({
+        id: product.id,
+        kind: KIND[kind],
+        title: product.title,
+        space: space.name,
+        href: openSpaceHref(space.slug, memberPath[kind](product.slug)),
+        coverSrc: product.coverPath ? imageSrc(product.coverPath) : null,
+      })),
+    ),
+  ];
   return (
-    <Stack gap="section">
-      <Section title="Coming up">
-        {dates.length === 0 ? (
-          <Text tone="muted">No dates coming up.</Text>
-        ) : (
-          <ListGroup aria-label="Coming up">
-            {dates.slice(0, NEXT_DATES).map((d) => (
-              <LinkRow key={d.key} href={d.href} title={d.title} description={rowText(d, viewerZone)} trailing={<Badge tone="neutral">{KIND[d.kind]}</Badge>} />
+    <div>
+      <Mosaic label="Now">
+        {now ? <ProgramNow program={now} /> : null}
+        <NextDate date={dates[0]} viewerZone={viewerZone} />
+        <Unread count={unread.messages} one="new message" many="new messages" href={unread.messagesHref} tone="light" />
+        <Unread count={unread.updates} one="update" many="updates" href={unread.updatesHref} tone="soft" />
+      </Mosaic>
+      {rest.length > 0 ? (
+        <Section title={now ? 'Also yours' : 'Yours'}>
+          <Mosaic label={now ? 'Also yours' : 'Yours'}>
+            {rest.map((thing, i) => (
+              <ThingTile key={thing.id} thing={thing} tone={TONES[i % TONES.length]} />
             ))}
-          </ListGroup>
-        )}
-        {dates.length > NEXT_DATES ? <AppLink href={homeCalendarHref}>See all in the calendar</AppLink> : null}
-      </Section>
-      {programs ? (
-        <Section title="My programs">
-          <ProductCardGrid label="My programs">{programs}</ProductCardGrid>
+          </Mosaic>
         </Section>
       ) : null}
-      {SECTIONS.map(({ kind, title }) => {
-        const items = things.products[kind];
-        return items.length === 0 ? null : (
-          <Section key={kind} title={title}>
-            <ProductCardGrid label={title}>
-              {items.map((item) => (
-                <ThingCard key={item.product.id} item={item} path={memberPath[kind](item.product.slug)} imageSrc={imageSrc} />
+      {dates.length > 0 ? (
+        <Section title="Coming up">
+          <Stack gap="base">
+            <Rows label="Coming up">
+              {dates.slice(0, NEXT_DATES).map((d) => (
+                <Row key={d.key} href={d.href} title={d.title}>
+                  {rowText(d, viewerZone)}
+                </Row>
               ))}
-            </ProductCardGrid>
-          </Section>
-        );
-      })}
+            </Rows>
+            {dates.length > NEXT_DATES ? <AppLink href={homeCalendarHref}>See all in the calendar</AppLink> : null}
+          </Stack>
+        </Section>
+      ) : null}
       {groups.length > 0 ? (
         <Section title="My groups">
-          <ListGroup aria-label="My groups">
+          <Rows label="My groups">
             {groups.map((g) => (
-              <LinkRow key={g.id} href={g.href} title={g.title} description={g.of} />
+              <Row key={g.id} href={g.href} title={g.title}>
+                {g.of}
+              </Row>
             ))}
-          </ListGroup>
+          </Rows>
         </Section>
       ) : null}
-      <Section title="My spaces">
-        <ListGroup aria-label="My spaces">
-          {things.spaces.map(({ space, address }) => (
-            <LinkRow key={space.id} href={openSpaceHref(space.slug, '/')} title={space.name} description={new URL(address).host} />
-          ))}
-        </ListGroup>
-      </Section>
+      {things.spaces.length > 0 ? (
+        <Section title="My spaces">
+          <Rows label="My spaces">
+            {things.spaces.map(({ space, address }) => (
+              <Row key={space.id} href={openSpaceHref(space.slug, '/')} title={space.name}>
+                {new URL(address).host}
+              </Row>
+            ))}
+          </Rows>
+        </Section>
+      ) : null}
       {more.length > 0 ? (
         <Section title="More from your spaces">
           <CatalogCards mixed label="More from your spaces" items={more} />
         </Section>
       ) : null}
-    </Stack>
+    </div>
   );
 }
+
+const TONES: readonly TileTone[] = ['soft', 'light', 'clay'];
+type Thing = { id: string; kind: string; title: string; space: string; href: string; coverSrc: string | null; note?: string };
+
+const stepsText = ({ completed, total }: HomeProgram): string => (total === 0 ? 'No steps yet' : `${completed} of ${total} steps`);
+const ACTIONS: Record<HomeProgram['state'], string> = { new: 'Start', started: 'Continue', finished: 'Open' };
+
+function ProgramNow({ program }: { program: HomeProgram }) {
+  return (
+    <Tile size="big" tone="deep">
+      <TilePicture src={program.coverSrc} />
+      <TileTitle level={2}>{program.title}</TileTitle>
+      <p>{`${program.space} · ${stepsText(program)}`}</p>
+      <TileProgress value={program.percent} label={`${program.title} progress`} valueText={stepsText(program)} />
+      <TileAction>
+        <ButtonLink href={program.href} size="lg">
+          {ACTIONS[program.state]}
+        </ButtonLink>
+      </TileAction>
+    </Tile>
+  );
+}
+
+function NextDate({ date, viewerZone }: { date: HomeDate | undefined; viewerZone: string | null }) {
+  return (
+    <Tile size="wide" tone="clay">
+      {date ? (
+        <>
+          <TileNote>{`Next: ${zonedText([date.startsAt], viewerZone, date.timeZone).local}`}</TileNote>
+          <TileTitle level={2} href={date.href}>
+            {date.title}
+          </TileTitle>
+          <p>{`${date.of}, ${date.space}`}</p>
+        </>
+      ) : (
+        <TileTitle level={2}>No dates coming up</TileTitle>
+      )}
+    </Tile>
+  );
+}
+
+function Unread({ count, one, many, href, tone }: { count: number; one: string; many: string; href: string; tone: TileTone }) {
+  return (
+    <Tile tone={tone}>
+      <TileLink href={href}>
+        <TileNumber>{count}</TileNumber> {count === 1 ? one : many}
+      </TileLink>
+    </Tile>
+  );
+}
+
+function ThingTile({ thing, tone }: { thing: Thing; tone: TileTone }) {
+  return (
+    <Tile size="third" tone={tone}>
+      <TilePicture src={thing.coverSrc} />
+      <TileNote>{`${thing.kind} · ${thing.space}`}</TileNote>
+      <TileTitle level={3} href={thing.href}>
+        {thing.title}
+      </TileTitle>
+      {thing.note ? <p>{thing.note}</p> : null}
+    </Tile>
+  );
+}
+
+const localTime = (d: HomeDate, viewerZone: string | null): string => zonedText([d.startsAt, d.endsAt], viewerZone, d.timeZone).local;
 
 function rowText(d: HomeDate, viewerZone: string | null): string {
-  const time = zonedText([d.startsAt, d.endsAt], viewerZone, d.timeZone);
-  return [time.local, `${d.of}, ${d.space}`, d.going === null ? null : d.going ? 'You are going' : 'No RSVP yet'].filter(Boolean).join(' · ');
-}
-
-function ThingCard({ item: { product, space }, path, imageSrc }: { item: MyProduct; path: string; imageSrc: Props['imageSrc'] }) {
-  return (
-    <ProductCard
-      title={product.title}
-      subtitle={space.name}
-      coverSrc={product.coverPath ? imageSrc(product.coverPath) : undefined}
-      href={openSpaceHref(space.slug, path)}
-      headingLevel={3}
-    />
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          {title}
-        </Heading>
-        {children}
-      </Stack>
-    </section>
-  );
+  return [localTime(d, viewerZone), `${d.of}, ${d.space}`, d.going === null ? null : d.going ? 'You are going' : 'No RSVP yet'].filter(Boolean).join(' · ');
 }

@@ -256,6 +256,7 @@ export function createCoreRepo({ db, admin }: RepoCtx): CoreRepo {
           .upsert(
             {
               space_id: b.spaceId,
+              look: b.look,
               colors: b.colors,
               font_heading: b.fontHeading,
               font_body: b.fontBody,

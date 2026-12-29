@@ -42,6 +42,7 @@ import { ATTACHMENT_TYPES, COMMUNITY_MAX_BYTES, POST_PHOTOS_MAX } from '@/lib/st
 import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/tenancy/slug';
 import { EMOJI_MAX_LENGTH } from '@/lib/text/emoji';
 import { BRAND_INPUTS } from '@/tokens/brandInputs';
+import { LOOK_IDS } from '@/tokens/looks';
 import { VIMEO_REF } from '@/lib/video/vimeo';
 
 const MIGRATIONS = join(process.cwd(), 'supabase/migrations');
@@ -91,12 +92,13 @@ describe('SQL mirrors: branding', () => {
     expect(list?.split(',').map((s) => s.trim().replace(/'/g, ''))).toEqual([...BRAND_INPUTS]);
   });
 
+  it('look check equals LOOK_IDS', () => {
+    expect(list(/space_branding_look check \(look in \(([^)]+)\)\)/)).toEqual([...LOOK_IDS]);
+  });
+
   it('font checks equal FONT_IDS', () => {
-    const lists = [...sql.matchAll(/font_(?:heading|body) text check \(font_\w+ in \(([^)]+)\)\)/g)].map((m) =>
-      m[1].split(',').map((s) => s.trim().replace(/'/g, '')),
-    );
-    expect(lists).toHaveLength(2);
-    for (const list of lists) expect(list).toEqual([...FONT_IDS]);
+    expect(list(/space_branding_font_heading_check check \(font_heading in \(([^)]+)\)\)/)).toEqual([...FONT_IDS]);
+    expect(list(/space_branding_font_body_check check \(font_body in \(([^)]+)\)\)/)).toEqual([...FONT_IDS]);
   });
 });
 

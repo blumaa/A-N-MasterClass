@@ -30,7 +30,7 @@ const loadBy = cache(async (space: string, program: string) => {
   const viewer = await currentViewer(space);
   if (!viewer) return null;
   const [data, theme] = await Promise.all([curriculum(getRepo(), viewer, program), spaceTheme(getRepo(), viewer.space.id)]);
-  return data && { ...data, spaceColors: theme.colors ?? DEFAULT_BRAND };
+  return data && { ...data, look: theme.look, spaceColors: theme.colors ?? DEFAULT_BRAND };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -61,6 +61,7 @@ export default async function StudioProgramPage({ params }: Props) {
         <Text tone="secondary">Override the space colours on this program&apos;s pages only.</Text>
         <BrandingEditor
           action={saveProgramThemeAction}
+          look={data.look}
           colors={data.program.themeOverride ?? data.spaceColors}
           productId={data.program.id}
         />

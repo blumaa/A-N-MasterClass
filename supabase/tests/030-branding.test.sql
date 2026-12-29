@@ -1,6 +1,6 @@
 -- space_branding: public read, branding.manage write, colour shape guard.
 begin;
-select plan(8);
+select plan(10);
 select tests.one_organization();
 
 do $$
@@ -22,6 +22,8 @@ select ok(not public.is_brand_colors('{"accent":"red;}"}'), 'partial / non-hex s
 select tests.authenticate_as('owner');
 select lives_ok($$ insert into public.space_branding (space_id, font_heading)
   values ('11111111-1111-4111-8111-111111111111', 'lora') $$, 'owner saves branding');
+select lives_ok($$ update public.space_branding set look = 'stage', font_body = 'archivo' $$, 'owner picks a look');
+select throws_ok($$ update public.space_branding set look = 'neon' $$, '23514', null, 'unknown look refused');
 select throws_ok($$ update public.space_branding set font_body = 'comic-sans' $$, '23514', null, 'unknown font refused');
 select throws_ok($$ update public.space_branding set colors = '{"ink":"#000"}' $$, '23514', null, 'bad colours refused');
 

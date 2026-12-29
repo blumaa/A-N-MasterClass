@@ -4,7 +4,17 @@ import { FONT_IDS, fontVar } from './catalog';
 // next/font is compiled by Next; in tests each loader echoes its options.
 vi.mock('next/font/google', () => {
   const loader = (opts: { variable: string }) => ({ variable: `class${opts.variable}`, options: opts });
-  return { Inter: loader, DM_Sans: loader, Source_Sans_3: loader, Lora: loader, Playfair_Display: loader, Fraunces: loader };
+  return {
+    Inter: loader,
+    DM_Sans: loader,
+    Source_Sans_3: loader,
+    Lora: loader,
+    Playfair_Display: loader,
+    Fraunces: loader,
+    Poppins: loader,
+    Archivo: loader,
+    Zilla_Slab: loader,
+  };
 });
 
 describe('nextFonts', () => {

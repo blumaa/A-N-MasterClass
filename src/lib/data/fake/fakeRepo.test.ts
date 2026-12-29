@@ -98,7 +98,7 @@ describe('grants', () => {
   });
 });
 
-const NO_BRAND = { colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null, headerDisplay: 'logo' as const };
+const NO_BRAND = { look: 'personal' as const, colors: null, fontHeading: null, fontBody: null, logoPath: null, faviconPath: null, headerDisplay: 'logo' as const };
 
 describe('branding', () => {
   it('has no row until saved, then upserts one row per space', async () => {

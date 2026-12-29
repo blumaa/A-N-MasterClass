@@ -1,4 +1,4 @@
-// Studio > Space page > Look: colours, fonts, header, logo, icon (G15: branding.manage; site title: settings.manage).
+// Studio > Space page > Look: look, colours, fonts, header, logo, icon (G15: branding.manage; site title: settings.manage).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Heading, Stack, Text } from '@/components/ui/mds';
@@ -23,9 +23,10 @@ export default async function StudioBrandingPage({ params }: PageProps<'/[space]
   return (
     <Stack gap="loose">
       <SectionHead section="Space page" viewer={viewer} />
-      <Text tone="secondary">Seven colours drive every surface. Text must stay readable, so hard-to-read combinations cannot be saved.</Text>
+      <Text tone="secondary">The look sets letters, corners and layout. Seven colours paint it. Text must stay readable, so hard-to-read combinations cannot be saved.</Text>
       <BrandingEditor
         action={saveBrandingAction}
+        look={theme.look}
         colors={theme.colors ?? DEFAULT_BRAND}
         fonts={{ heading: theme.fontHeading, body: theme.fontBody }}
       />

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
 import { messagesHref } from '@/features/community/paths';
 import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
+import { surface } from '@/components/Look/surface';
 import { Button, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { HeaderDisplay, NavItem } from '@/lib/data/types';
 import { Counted } from './Counted';
@@ -97,7 +98,7 @@ function PhoneMenu({ site, account, signInHref, signOut, viewAs }: Omit<Props, '
 export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, signInHref, signOut, viewAs }: Props) {
   if (!site) {
     return (
-      <header className={styles.header}>
+      <header className={surface('head', styles.header)}>
         <Text as="span" className={styles.brand}>
           <BrandMark spaceName={spaceName} logoSrc={logoSrc} headerDisplay={headerDisplay} />
         </Text>
@@ -105,7 +106,7 @@ export function SpaceHeader({ spaceName, logoSrc, headerDisplay, site, account, 
     );
   }
   return (
-    <header className={styles.header}>
+    <header className={surface('head', styles.header)}>
       <span className={styles.brand}>
         <AppLink href="/" variant="plain">
           <BrandMark spaceName={spaceName} logoSrc={logoSrc} headerDisplay={headerDisplay} />

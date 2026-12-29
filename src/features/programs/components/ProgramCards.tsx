@@ -10,19 +10,16 @@ type Props = {
   items: LibraryItem[];
   imageSrc: (path: string) => string;
   headingLevel?: 2 | 3;
-  /** Home shows programs of several spaces: name the space, and link through the hand-off. */
-  subtitle?: string;
-  linkTo?: (path: string) => string;
 };
 
-export function ProgramCards({ items, imageSrc, headingLevel = 2, subtitle, linkTo = (path) => path }: Props) {
+export function ProgramCards({ items, imageSrc, headingLevel = 2 }: Props) {
   return items.map(({ program, completed, total, continueStepId }) => {
     const pct = percent(completed, total);
     return (
       <ProductCard
         key={program.id}
         title={program.title}
-        subtitle={subtitle ?? program.subtitle}
+        subtitle={program.subtitle}
         coverSrc={program.coverPath ? imageSrc(program.coverPath) : undefined}
         kind="Program"
         headingLevel={headingLevel}
@@ -30,7 +27,7 @@ export function ProgramCards({ items, imageSrc, headingLevel = 2, subtitle, link
         <ProgressBar value={pct} label={`${program.title} progress`} valueText={`${completed} of ${total} steps complete`} />
         <Text variant="note" tone="muted">{`${completed} of ${total} steps · ${pct}%`}</Text>
         <div>
-          <ButtonLink href={linkTo(continueStepId ? stepHref(program.slug, continueStepId) : programHref(program.slug))}>
+          <ButtonLink href={continueStepId ? stepHref(program.slug, continueStepId) : programHref(program.slug)}>
             {completed > 0 ? 'Continue' : 'Start'}
           </ButtonLink>
         </div>

@@ -12,8 +12,10 @@ describe('homePrograms', () => {
     const hub = (await resolveViewer(repo, 'discover', SEED_IDS.student))!;
     const space = (await repo.spaces()).find((s) => s.slug === 'alexander')!;
     const product = (await repo.productBySlug(space.id, 'shibari-101'))!;
-    const found = await homePrograms(repo, hub, [{ product, space }, { product: { ...product, slug: 'gone' }, space }], NOW);
+    const found = await homePrograms(repo, hub, [{ product, space }, { product: { ...product, slug: 'gone' }, space }], { now: NOW, imageSrc: (p) => p });
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ space: { slug: 'alexander' }, item: { hasAccess: true, program: { slug: 'shibari-101' } } });
+    expect(found[0]!.total).toBeGreaterThan(0);
+    expect(found[0]!.href).toContain('/open/alexander');
+    expect(found[0]).toMatchObject({ id: product.id, space: space.name, coverSrc: null });
   });
 });

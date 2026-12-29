@@ -4,6 +4,7 @@ import type { Page } from '@/lib/data/types';
 import type { SiteSection } from '@/lib/site/sections';
 import type { Db } from './db';
 import { SEED_IDS } from './seed';
+import { seedLook } from './seedLook';
 
 const DAY = 86_400_000;
 
@@ -105,6 +106,7 @@ export function seedSite(db: Db, now: Date = new Date()): Db {
       .filter((p) => p.published && p.publishedAt)
       .map((p) => ({ id: `ver-${p.id}`, pageId: p.id, sections: p.published!, publishedAt: p.publishedAt! })),
   );
+  seedLook(db, ids.alexander, 'calm');
   db.siteNav.push(
     { spaceId: ids.alexander, header: [{ label: 'Blog', href: '/blog' }], footer: [{ label: 'Blog', href: '/blog' }] },
     { spaceId: ids.natasha, header: [], footer: [] },

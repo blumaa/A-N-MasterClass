@@ -261,9 +261,10 @@ export function seedDb(now: Date = new Date()): Db {
     status: 'published',
   });
 
-  // Natasha gets her own look so the two dev spaces visibly differ; Alexander keeps defaults.
+  // The dev spaces visibly differ: Natasha has her own colours and letters.
   db.branding.push({
     spaceId: ids.natasha,
+    look: 'personal',
     colors: {
       accent: '#2f6b4f',
       'accent-soft': '#dcebe2',

@@ -10,6 +10,8 @@ type Crumb = { label: string; href?: string };
 
 type Props = {
   title: string;
+  /** Page with large section titles (Look/Block). */
+  large?: boolean;
   /** Trail above the title, root first. The current page is added as the last step. */
   crumbs?: Crumb[];
   description?: ReactNode;
@@ -19,13 +21,13 @@ type Props = {
   actions?: ReactNode;
 };
 
-export function PageHeader({ title, crumbs, description, badges, actions }: Props) {
+export function PageHeader({ title, large = false, crumbs, description, badges, actions }: Props) {
   return (
     <header className={styles.header}>
       {crumbs ? <Breadcrumb label="Breadcrumb" linkAs={NextLink} items={[...crumbs, { label: title }]} /> : null}
       <div className={styles.top}>
         <div className={styles.titleRow}>
-          <Heading level={1} variant="title">
+          <Heading level={1} variant={large ? 'display' : 'title'}>
             {title}
           </Heading>
           {badges}

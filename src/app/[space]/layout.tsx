@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ViewerZoneScript } from "@/components/ViewerZoneScript/ViewerZoneScript";
 import { spaceMarks, spaceTheme } from "@/features/branding/api/branding";
 import { ThemeStyle } from "@/features/branding/components/ThemeStyle";
-import { themeCss } from "@/features/branding/theme";
+import { spaceCss } from "@/features/branding/theme";
 import { currentViewer } from "@/lib/auth/currentViewer";
 import { getRepo } from "@/lib/data/getRepo";
 import { pushPublicKey } from "@/lib/push/getPushSender";
@@ -40,8 +40,8 @@ export default async function SpaceLayout({
   const pushKey = pushPublicKey();
   const theme = await spaceTheme(getRepo(), viewer.space.id);
   return (
-    <div className={styles.shell}>
-      <ThemeStyle css={themeCss(theme, "space")} />
+    <div className={styles.shell} data-look={theme.look}>
+      <ThemeStyle css={spaceCss(theme)} />
       <ViewerZoneScript />
       {pushKey ? (
         <>

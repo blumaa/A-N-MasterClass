@@ -4,6 +4,7 @@ import type { Currency } from '@/lib/commerce/money';
 import type { FontId } from '@/lib/fonts/catalog';
 import type { PublishStatus } from '@/lib/programs/access';
 import type { SiteSection } from '@/lib/site/sections';
+import type { LookId } from '@/tokens/looks';
 import type { BrandColors } from '@/tokens/resolveBrand';
 
 export type { Currency, PublishStatus, Role };
@@ -58,6 +59,7 @@ export type HeaderDisplay = (typeof HEADER_DISPLAYS)[number];
 
 export type SpaceBranding = {
   spaceId: string;
+  look: LookId;
   colors: BrandColors | null;
   fontHeading: FontId | null;
   fontBody: FontId | null;

@@ -1,0 +1,336 @@
+/* Page blocks of a look: full-width hero, titled section, rows, closing band. Used inside the site's
+   padded container, so bleeding blocks pull out to the window edge and pad back in. */
+.bleed {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}
+
+.hero {
+  overflow: hidden;
+}
+
+.heroRow {
+  display: grid;
+  align-items: center;
+  min-block-size: 22rem;
+}
+
+.heroRow[data-picture] {
+  grid-template-columns: 1fr 1.1fr;
+  gap: 3rem;
+  min-block-size: 33rem;
+}
+
+.heroText {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  min-inline-size: 0;
+  padding-block: 3rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--mds-font-display);
+  font-size: clamp(2.4rem, 5vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.lead {
+  max-inline-size: 38rem;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.heroPicture {
+  position: relative;
+  align-self: stretch;
+  min-block-size: 20rem;
+}
+
+.image {
+  object-fit: cover;
+}
+
+.section {
+  padding-block-start: 4.5rem;
+  scroll-margin-block-start: calc(var(--space-header-h, 0px) + 2rem);
+}
+
+.heading {
+  margin: 0 0 1.75rem;
+  font-family: var(--mds-font-display);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.rows {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 0.85rem 2rem;
+  border: var(--look-line);
+  border-radius: min(var(--look-corner), 1.75rem);
+  background: var(--mds-surface-card);
+  box-shadow: var(--look-shadow);
+}
+
+.rowLink {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:has(.rowLink:focus-visible) {
+  outline: 3px solid var(--mds-accent);
+  outline-offset: 3px;
+}
+
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-block-start: 4.5rem;
+  padding: 2.75rem;
+  border: var(--look-line);
+  border-radius: var(--look-corner);
+  box-shadow: var(--look-shadow);
+}
+
+.bandTitle {
+  margin: 0;
+  font-family: var(--mds-font-display);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.band p {
+  margin: 0;
+}
+
+:global([data-look='tiles']) .hero {
+  background: linear-gradient(105deg, var(--surface-bg) 35%, color-mix(in oklab, var(--surface-bg), var(--mds-accent) 55%));
+}
+
+:global([data-look='tiles']) .heroPicture {
+  margin-block: 2.5rem;
+  overflow: hidden;
+  border-radius: var(--look-corner);
+}
+
+/* Calm and stage: words over the picture. */
+:global([data-look='calm']) .heroRow[data-picture],
+:global([data-look='stage']) .heroRow[data-picture] {
+  position: relative;
+  grid-template-columns: 1fr;
+}
+
+:global([data-look='calm']) .heroPicture,
+:global([data-look='stage']) .heroPicture {
+  position: absolute;
+  min-block-size: 0;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+}
+
+:global([data-look='calm']) .heroPicture {
+  opacity: 0.2;
+}
+
+:global([data-look='stage']) .heroPicture {
+  opacity: 0.3;
+}
+
+:global([data-look='calm']) .heroText {
+  justify-items: center;
+  text-align: center;
+}
+
+:global([data-look='calm']) .heroTitle {
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 400;
+}
+
+:global([data-look='calm']) .heading {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  text-align: center;
+}
+
+:global([data-look='calm']) .rows {
+  gap: 0;
+}
+
+:global([data-look='calm']) .row {
+  padding: 1.25rem 0;
+  border-width: 0 0 1px;
+  background: none;
+}
+
+:global([data-look='calm']) .band {
+  flex-direction: column;
+  border: 0;
+  text-align: center;
+}
+
+:global([data-look='calm']) .bandTitle {
+  font-weight: 400;
+}
+
+:global([data-look='personal']) .heroPicture {
+  overflow: hidden;
+  margin-block: 3.5rem;
+  border: 12px solid var(--mds-surface-card);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px rgb(var(--mds-shadow-rgb) / 0.18);
+  transform: rotate(2deg);
+}
+
+:global([data-look='personal']) .heading::after {
+  display: block;
+  inline-size: 56px;
+  block-size: 4px;
+  margin-block-start: 0.75rem;
+  border-radius: 2px;
+  background: var(--mds-accent);
+  content: '';
+}
+
+:global([data-look='stage']) .heroRow {
+  align-items: end;
+}
+
+:global([data-look='stage']) .heroTitle {
+  font-size: clamp(3.2rem, 12vw, 9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+:global([data-look='stage']) .heading,
+:global([data-look='stage']) .bandTitle {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+:global([data-look='stage']) .heading {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+:global([data-look='stage']) .rows {
+  gap: 6px;
+}
+
+:global([data-look='stage']) .row {
+  background: var(--mds-surface-raised);
+}
+
+:global([data-look='poster']) .hero {
+  border-block-end: var(--look-line);
+}
+
+:global([data-look='poster']) .heroPicture {
+  margin-block: 2.5rem;
+  border: var(--look-line);
+  box-shadow: var(--look-shadow);
+}
+
+:global([data-look='poster']) .heroTitle {
+  font-size: clamp(3.2rem, 7vw, 5.2rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+:global([data-look='poster']) .heading {
+  padding-block-end: 0.6rem;
+  border-block-end: var(--look-line);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 700;
+}
+
+:global([data-look='poster']) .bandTitle {
+  font-weight: 700;
+}
+
+:global([data-look='poster']) .rows {
+  gap: 1.1rem;
+}
+
+@media (width < 48rem) {
+  .heroRow {
+    min-block-size: 0;
+  }
+
+  .heroRow[data-picture] {
+    grid-template-columns: 1fr;
+    gap: 0;
+    min-block-size: 0;
+  }
+
+  .heroPicture {
+    min-block-size: 16rem;
+  }
+
+  .heroRow[data-picture] .heroText {
+    padding-block-end: 1.5rem;
+  }
+
+  :global([data-look='calm']) .heroRow,
+  :global([data-look='stage']) .heroRow {
+    min-block-size: 30rem;
+  }
+
+  :global([data-look='tiles']) .heroPicture,
+  :global([data-look='personal']) .heroPicture,
+  :global([data-look='poster']) .heroPicture {
+    margin-block: 0 2.5rem;
+  }
+
+  .section {
+    padding-block-start: 3rem;
+  }
+
+  .row {
+    padding-inline: 1.25rem;
+  }
+
+  .band {
+    margin-block-start: 3rem;
+    padding: 1.75rem;
+  }
+}

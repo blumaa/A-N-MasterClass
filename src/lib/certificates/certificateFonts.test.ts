@@ -17,12 +17,4 @@ describe('certificateFonts', () => {
     expect(fontFile('lora', 700)).toMatch(/lora-700\.ttf$/);
     expect(fontFile('inter', 400)).toMatch(/inter-400\.ttf$/);
   });
-
-  it('defaults to Lora headings and Inter body like the MDS serif and sans defaults', async () => {
-    const [defaults, explicit] = await Promise.all([
-      certificateFonts({ heading: null, body: null }),
-      certificateFonts({ heading: 'lora', body: 'inter' }),
-    ]);
-    expect(defaults).toEqual(explicit);
-  });
 });

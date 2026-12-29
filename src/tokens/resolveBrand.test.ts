@@ -7,7 +7,7 @@ import { mixOklab, parseColor, toHex } from '@/lib/color/color';
 import { BRAND_GRAPH } from './brandGraph.generated';
 import { BRAND_INPUTS } from './brandInputs';
 import { parseBrandCss } from './parseBrandCss';
-import { DEFAULT_BRAND, resolveBrand } from './resolveBrand';
+import { DEFAULT_BRAND, resolveBrand, SCHEMES } from './resolveBrand';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -25,7 +25,7 @@ describe('DEFAULT_BRAND', () => {
 });
 
 describe('resolveBrand', () => {
-  const light = resolveBrand(DEFAULT_BRAND, 'light');
+  const light = resolveBrand(DEFAULT_BRAND, SCHEMES.light);
 
   it('follows var() chains to the input', () => {
     expect(toHex(light('--mds-text-primary'))).toBe('#2f2a24');
@@ -33,7 +33,7 @@ describe('resolveBrand', () => {
   });
 
   it('evaluates color-mix against the given inputs', () => {
-    const ink = resolveBrand({ ...DEFAULT_BRAND, ink: '#000000', mid: '#ffffff' }, 'light');
+    const ink = resolveBrand({ ...DEFAULT_BRAND, ink: '#000000', mid: '#ffffff' }, SCHEMES.light);
     // color-mix(in oklab, var(--brand-mid), var(--brand-ink) 60%) = 60% toward black
     const expected = mixOklab(parseColor('#ffffff')!, parseColor('#000000')!, 0.6);
     expect(toHex(ink('--br-ink-600'))).toBe(toHex(expected));
@@ -45,7 +45,7 @@ describe('resolveBrand', () => {
   });
 
   it('uses the dark re-point when the scheme is dark', () => {
-    const dark = resolveBrand(DEFAULT_BRAND, 'dark');
+    const dark = resolveBrand(DEFAULT_BRAND, SCHEMES.dark);
     expect(toHex(dark('--mds-text-primary'))).toBe('#fdfaf1');
     expect(toHex(dark('--mds-text-primary'))).not.toBe(toHex(light('--mds-text-primary')));
   });

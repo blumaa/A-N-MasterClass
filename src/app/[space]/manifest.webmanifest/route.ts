@@ -11,7 +11,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<'/[space]/manifes
   const space = await repo.spaceBySlug((await ctx.params).space);
   if (!space) return new Response(null, { status: 404 });
   const [theme, marks] = await Promise.all([spaceTheme(repo, space.id), spaceMarks(repo, space.id)]);
-  return Response.json(spaceManifest(space.name, theme.colors, spaceIconSrc(marks)), {
+  return Response.json(spaceManifest(space.name, theme, spaceIconSrc(marks)), {
     headers: { 'Content-Type': 'application/manifest+json' },
   });
 }

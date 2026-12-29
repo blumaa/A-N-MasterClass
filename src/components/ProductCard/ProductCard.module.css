@@ -15,7 +15,18 @@
   border: 1px solid var(--mds-border-subtle);
   border-radius: var(--mds-radius-card);
   background: var(--mds-surface-card);
+  box-shadow: var(--look-shadow, none);
   transition: transform 150ms ease, border-color 150ms ease;
+}
+
+/* Poster: thick line like every other block of that look. */
+:global([data-look='poster']) .card {
+  border: var(--look-line);
+}
+
+/* Filled tiles need no line. */
+:global([data-look='tiles']) .card {
+  border-color: transparent;
 }
 
 .card[data-linked]:hover {
