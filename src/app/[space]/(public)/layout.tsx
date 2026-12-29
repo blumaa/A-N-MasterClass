@@ -9,6 +9,7 @@ import { currentViewer } from '@/lib/auth/currentViewer';
 import { canSeeSpace } from '@/lib/auth/belongs';
 import { getRepo } from '@/lib/data/getRepo';
 import styles from './layout.module.css';
+import { PlaceTrail } from './PlaceTrail';
 import { SpaceTopBar } from '../SpaceTopBar';
 
 export default async function PublicLayout({ children, params }: LayoutProps<'/[space]'>) {
@@ -19,6 +20,7 @@ export default async function PublicLayout({ children, params }: LayoutProps<'/[
   return (
     <>
       <SpaceTopBar viewer={viewer} site={chrome ? chrome.header : null} />
+      {chrome ? <PlaceTrail site={viewer.space.name} links={[...chrome.header, ...chrome.footer, ...chrome.legal]} /> : null}
       <div className={styles.page}>
         <Container width="wide">
           <main className={styles.main}>{children}</main>

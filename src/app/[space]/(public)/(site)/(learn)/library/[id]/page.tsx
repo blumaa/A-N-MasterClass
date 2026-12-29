@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ResourceBlock } from '@/components/ResourceBlock/ResourceBlock';
 import { Stack } from '@/components/ui/mds';
 import { memberResource } from '@/features/library/api/memberLibrary';
-import { libraryFileHref, libraryHref } from '@/features/library/paths';
+import { libraryFileHref } from '@/features/library/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -33,7 +33,7 @@ export default async function LibraryItemPage({ params }: Props) {
   if (!resource) notFound();
   return (
     <Stack gap="loose">
-      <PageHeader title={resource.title} crumbs={[{ label: 'Library', href: libraryHref }]} />
+      <PageHeader title={resource.title} />
       <ResourceBlock resource={resource} title={null} href={libraryFileHref(resource.id)} />
     </Stack>
   );

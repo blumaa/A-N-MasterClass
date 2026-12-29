@@ -4,6 +4,7 @@
 // opens a sheet with everything else.
 // The layout decides which links a viewer gets; this only arranges them.
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { AppLink, ButtonLink, IconLink } from '@/components/ui/links';
 import { messagesHref } from '@/features/community/paths';
@@ -11,6 +12,7 @@ import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
 import { surface } from '@/components/Look/surface';
 import { Button, Sheet, SheetBody, SheetHeader, Text } from '@/components/ui/mds';
 import type { HeaderDisplay, NavItem } from '@/lib/data/types';
+import { activeNavHref } from '@/lib/nav/activeNav';
 import { Counted } from './Counted';
 import { NotificationBell } from './NotificationBell';
 import styles from './SpaceHeader.module.css';
@@ -40,11 +42,12 @@ type Props = {
 };
 
 function Links({ items, className }: { items: NavItem[]; className: string }) {
+  const active = activeNavHref(usePathname(), items.map((i) => i.href));
   return (
     <>
       {items.map((item) => (
         <span key={`${item.href}|${item.label}`} className={className}>
-          <AppLink href={item.href} variant="plain">
+          <AppLink href={item.href} variant="plain" current={item.href === active}>
             {item.label}
           </AppLink>
         </span>

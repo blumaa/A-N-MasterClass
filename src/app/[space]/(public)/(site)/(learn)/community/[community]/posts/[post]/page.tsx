@@ -42,7 +42,7 @@ const loadBy = cache(async (space: string, community: string, post: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);
-  return data ? { title: `${data.page.post.author.name} · ${data.page.community.title}` } : {};
+  return data ? { title: `Post by ${data.page.post.author.name} · Community` } : {};
 }
 
 export default async function PostRoute({ params }: Props) {

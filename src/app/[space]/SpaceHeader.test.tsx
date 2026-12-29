@@ -19,7 +19,21 @@ const member = {
 };
 const signOut = <button type="submit">Sign out</button>;
 
+const path = vi.hoisted(() => ({ now: '/' }));
+vi.mock('next/navigation', () => ({ usePathname: () => path.now }));
+
 describe('SpaceHeader', () => {
+  it('marks the link of the page the reader is on, also deeper inside', () => {
+    path.now = '/about/team';
+    render(<SpaceHeader spaceName="Fiddle" site={site} account={member} signInHref={null} signOut={signOut} />);
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+    expect(nav.getByRole('link', { name: 'Course' })).not.toHaveAttribute('aria-current');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+    path.now = '/';
+  });
+
   it('shows the space name and the site links', () => {
     render(<SpaceHeader spaceName="Fiddle" site={site} account={null} signInHref="/login" signOut={null} />);
     expect(screen.getByRole('link', { name: 'Fiddle' })).toHaveAttribute('href', '/');

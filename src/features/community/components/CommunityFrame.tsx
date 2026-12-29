@@ -1,9 +1,10 @@
 // Community shell (forum only, G30): channel nav beside the content; on phones the nav sits behind a
-// button named after the community. The frame owns the community realtime listener.
+// "Groups" button. Title: Community, on every page of it. The frame owns the community realtime listener.
 import type { ReactNode } from 'react';
 import { Faces, type FaceMap } from '@/components/Face/Face';
 import { LiveRefresh } from '@/components/LiveRefresh/LiveRefresh';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
+import { Heading, Stack } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
 import { liveTopic } from '@/lib/realtime/topics';
 import type { ChannelSection } from '../api/channelSections';
@@ -32,14 +33,19 @@ const NO_FACES: FaceMap = {};
 
 export function CommunityFrame({ community, sections, activeId, signedIn, live = NONE, faces = NO_FACES, banner = null, children }: Props) {
   return (
-    <SectionLayout label={community.title} nav={<ChannelNav title={community.title} community={community.slug} sections={sections} activeId={activeId} />}>
-      {signedIn ? <LiveRefresh topics={[liveTopic.community(community.id), ...live]} /> : null}
-      <Faces photos={faces}>
-        <div className={styles.page}>
-          {banner}
-          {children}
-        </div>
-      </Faces>
-    </SectionLayout>
+    <Stack gap="base">
+      <Heading level={1} variant="display">
+        Community
+      </Heading>
+      <SectionLayout label="Groups" nav={<ChannelNav title={community.title} community={community.slug} sections={sections} activeId={activeId} />}>
+        {signedIn ? <LiveRefresh topics={[liveTopic.community(community.id), ...live]} /> : null}
+        <Faces photos={faces}>
+          <div className={styles.page}>
+            {banner}
+            {children}
+          </div>
+        </Faces>
+      </SectionLayout>
+    </Stack>
   );
 }

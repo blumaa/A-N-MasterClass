@@ -17,7 +17,7 @@ import type { SpaceOffersData } from './spaceOffersData';
 export function SpaceOffers({ data }: { data: SpaceOffersData }) {
   const { yours, hasYours, available, signedIn } = data;
   if (!hasYours && available.length === 0) return <EmptyState title="Nothing here yet" description="New programs, coaching and clubs show up here." />;
-  const title = hasYours ? 'Also available' : 'What you can join';
+  const title = hasYours ? 'Also available' : 'Programs, coaching and clubs';
   return (
     <div id={SPACE_OFFERS_ID}>
       <Stack gap="section">
@@ -25,7 +25,7 @@ export function SpaceOffers({ data }: { data: SpaceOffersData }) {
           <section aria-labelledby="space-yours">
             <Stack gap="base">
               <Heading level={2} id="space-yours" variant="title">
-                Yours
+                Your programs, coaching and clubs
               </Heading>
               <ProductCardGrid label="Yours">
                 <ProgramCards items={yours.programs} imageSrc={siteImageSrc} headingLevel={3} />

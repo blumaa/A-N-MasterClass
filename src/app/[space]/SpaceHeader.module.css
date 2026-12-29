@@ -69,6 +69,15 @@
   color: var(--mds-text-primary);
 }
 
+/* Where the reader is. Same mark in the bar and in the menus, in every look. */
+.item :global([aria-current='page']),
+.row :global([aria-current='page']) {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+}
+
 .narrow {
   display: none;
 }
