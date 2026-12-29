@@ -4,8 +4,8 @@ import { redirect } from 'next/navigation';
 import { dataSource } from '@/config/dataSource';
 import { isHubSpace } from '@/config/platform';
 import { actionViewer } from '@/lib/auth/actionViewer';
-import { landing } from '@/lib/auth/landing';
 import { endSession, passwordSignIn, sessionProfileId, setPassword } from '@/lib/auth/session';
+import { siteLanding } from '@/lib/auth/siteViewers';
 import { setViewAs } from '@/lib/auth/viewAs';
 import { getServiceRepo } from '@/lib/data/getRepo';
 import { safeNext, signInHref } from '@/lib/routes';
@@ -17,9 +17,9 @@ export type AuthFormState = { message: string } | null;
 
 /** Where the person goes on this host: `next`, else Home; a name first when they have none here. */
 async function goOn(form: FormData, profileId: string): Promise<string> {
-  const space = (await actionViewer())?.space;
-  const next = safeNext(form.get('next')) ?? homeHref(space !== undefined && isHubSpace(space));
-  return space ? landing(getServiceRepo(), space, profileId, next) : next;
+  const viewer = await actionViewer();
+  const next = safeNext(form.get('next')) ?? homeHref(viewer !== null && isHubSpace(viewer.space));
+  return viewer ? siteLanding(getServiceRepo(), viewer, profileId, next) : next;
 }
 
 const WRONG = 'That email and password do not match.';

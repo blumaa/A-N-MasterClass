@@ -36,6 +36,12 @@ describe('routeFor', () => {
     expect(routeFor({ kind: 'custom', host: 'x.de' }, '/', { slug: 'natasha', host: null })).toEqual({ rewrite: '/natasha' });
   });
 
+  it('one address for space and organization: the path picks (G55)', () => {
+    const found = { slug: 'fiddle', host: 'x.de', organizationSlug: 'old-time-fiddle' };
+    expect(routeFor({ kind: 'custom', host: 'x.de' }, '/community/a', found)).toEqual({ rewrite: '/old-time-fiddle/community/a' });
+    expect(routeFor({ kind: 'custom', host: 'x.de' }, '/', found)).toEqual({ rewrite: '/fiddle' });
+  });
+
   it('custom host without a space, or unknown host, is not found', () => {
     expect(routeFor({ kind: 'custom', host: 'x.de' }, '/a', null)).toEqual({ notFound: true });
     expect(routeFor({ kind: 'unknown' }, '/')).toEqual({ notFound: true });

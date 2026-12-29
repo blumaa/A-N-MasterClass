@@ -63,7 +63,9 @@ export type TabbedSection = 'Space page' | 'People' | 'Sales';
 /** `key`: the section whatever it is called here. */
 export type StudioNavItem = NavItem & { key: string; tabs: NavItem[] };
 
-export function studioNav({ role, space }: Pick<Viewer, 'role' | 'space'>): StudioNavItem[] {
+type NavViewer = Pick<Viewer, 'role' | 'space'>;
+
+export function studioNav({ role, space }: NavViewer): StudioNavItem[] {
   if (!role) return [];
   const hub = isHubSpace(space);
   const here = ({ only }: Pick<Section, 'only'>) => !only || (only === 'hub') === hub;
@@ -72,4 +74,16 @@ export function studioNav({ role, space }: Pick<Viewer, 'role' | 'space'>): Stud
     const tabs = pages.filter((p) => here(p) && can(role, p.cap)).map((p) => ({ label: p.label, href: p.href }));
     return tabs[0] ? [{ key: label, label: (hub && hubLabel) || label, href: tabs[0].href, tabs }] : [];
   });
+}
+
+/** Sections of the organization that show in the Studio of a space on the same address (G55). */
+const SHARED_SECTIONS = ['Community groups', 'Spaces', 'Email'];
+
+/** One Studio per address: the space's sections, then what its organization adds. History stays last. */
+export function siteStudioNav([site, organization]: readonly [NavViewer, NavViewer?]): StudioNavItem[] {
+  const own = studioNav(site);
+  if (!organization) return own;
+  const added = studioNav(organization).filter((s) => SHARED_SECTIONS.includes(s.key) && !own.some((o) => o.key === s.key));
+  const isHistory = (s: StudioNavItem) => s.key === 'History';
+  return [...own.filter((s) => !isHistory(s)), ...added, ...own.filter(isHistory)];
 }

@@ -3,10 +3,11 @@
 // Member writes (posts, comments, reactions) need the programs StepGate and live in app/.
 import { refresh } from 'next/cache';
 import { actionViewer } from '@/lib/auth/actionViewer';
+import { siteViewers } from '@/lib/auth/siteViewers';
 import { failureMessage } from '@/lib/data/commandResult';
 import { getRepo } from '@/lib/data/getRepo';
 import { drainSoon } from '@/lib/storage/cleanup';
-import { markAllRead } from './api/notifications';
+import { markSiteRead } from './api/notifications';
 import { savePushTypes } from './api/pushSettings';
 import { editCommunity } from './api/studio';
 import { studioCommunityCommandFromForm } from './commandFromForm';
@@ -32,7 +33,7 @@ export async function editCommunityAction(_prev: EditState, form: FormData): Pro
 export async function markAllReadAction(): Promise<EditState> {
   const viewer = await actionViewer();
   if (!viewer) return { message: 'Sign in to see notifications.' };
-  await markAllRead(getRepo(), viewer, new Date());
+  await markSiteRead(getRepo(), await siteViewers(viewer), new Date());
   refresh();
   return null;
 }

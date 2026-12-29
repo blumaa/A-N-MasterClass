@@ -19,4 +19,11 @@ describe('organizationSite', () => {
     expect(await organizationSite(repo, 'https://x.vercel.app', FIDDLE_IDS.organization)).toBeNull();
     expect(await organizationSite(repo, 'http://localhost:3000', 'nope')).toBeNull();
   });
+
+  it('shares the address of its only space with one (G55); a platform with subdomains gives it its own', async () => {
+    const shared = createFakeRepo(seedFiddle(seedDb(new Date('2026-12-27T12:00:00Z'))));
+    shared.db.spaceDomains = [{ host: 'fiddle.vercel.app', spaceId: FIDDLE_IDS.space, isPrimary: true }];
+    expect((await organizationSite(shared, 'https://x.vercel.app', FIDDLE_IDS.organization))?.origin).toBe('https://fiddle.vercel.app');
+    expect((await organizationSite(shared, 'http://localhost:3000', FIDDLE_IDS.organization))?.origin).toBe('http://old-time-fiddle.localhost:3000');
+  });
 });

@@ -40,17 +40,18 @@ export const toProfile = (r: Row<'profiles'>): Profile => ({
   isPlatformAdmin: r.is_platform_admin,
 });
 
-export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({
-  organizationId: r.organization_id,
+const toPerson = (r: Row<'person_profiles'>): Omit<PersonProfile, 'organizationId'> => ({
   profileId: r.profile_id,
   displayName: r.display_name,
   avatarPath: r.avatar_path,
   bio: r.bio,
 });
 
+export const toPersonProfile = (r: Row<'person_profiles'>): PersonProfile => ({ organizationId: r.organization_id, ...toPerson(r) });
+
 export const toSpaceProfile = (r: { space_id: string; person_profiles: Row<'person_profiles'> }): SpaceProfile => ({
   spaceId: r.space_id,
-  ...toPersonProfile(r.person_profiles),
+  ...toPerson(r.person_profiles),
 });
 
 export const toMember = (r: Row<'space_members'>): Member => ({

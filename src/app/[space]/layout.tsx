@@ -7,6 +7,7 @@ import { spaceMarks, spaceTheme } from "@/features/branding/api/branding";
 import { ThemeStyle } from "@/features/branding/components/ThemeStyle";
 import { spaceCss } from "@/features/branding/theme";
 import { currentViewer } from "@/lib/auth/currentViewer";
+import { siteViewer } from "@/lib/auth/siteViewers";
 import { getRepo } from "@/lib/data/getRepo";
 import { pushPublicKey } from "@/lib/push/getPushSender";
 import styles from "./layout.module.css";
@@ -19,12 +20,13 @@ export async function generateMetadata({
 }: LayoutProps<"/[space]">): Promise<Metadata> {
   const viewer = await currentViewer((await params).space);
   if (!viewer) return {};
-  const uploaded = spaceIconSrc(await spaceMarks(getRepo(), viewer.space.id));
+  const { space } = await siteViewer(viewer);
+  const uploaded = spaceIconSrc(await spaceMarks(getRepo(), space.id));
   const icon = uploaded ?? "/brand-icon.svg";
   return {
     title: {
-      default: viewer.space.name,
-      template: `%s · ${viewer.space.name}`,
+      default: space.name,
+      template: `%s · ${space.name}`,
     },
     manifest: "/manifest.webmanifest",
     icons: { icon, apple: uploaded ?? undefined },
@@ -38,7 +40,7 @@ export default async function SpaceLayout({
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
   const pushKey = pushPublicKey();
-  const theme = await spaceTheme(getRepo(), viewer.space.id);
+  const theme = await spaceTheme(getRepo(), (await siteViewer(viewer)).space.id);
   return (
     <div className={styles.shell} data-look={theme.look}>
       <ThemeStyle css={spaceCss(theme)} />

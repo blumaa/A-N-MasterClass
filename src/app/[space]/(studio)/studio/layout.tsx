@@ -5,16 +5,17 @@ import { notFound, redirect } from 'next/navigation';
 import { AppNav } from '@/components/AppNav/AppNav';
 import { SectionLayout } from '@/components/SectionLayout/SectionLayout';
 import { currentViewer } from '@/lib/auth/currentViewer';
+import { siteViewers } from '@/lib/auth/siteViewers';
 import { signInFor, studioHref } from '@/lib/routes';
 import { SpaceTopBar } from '../../SpaceTopBar';
-import { studioNav } from './nav';
+import { siteStudioNav } from './nav';
 
 export default async function StudioLayout({ children, params }: LayoutProps<'/[space]/studio'>) {
   const viewer = await currentViewer((await params).space);
   if (!viewer) notFound();
   // Signed out (each domain has its own sign-in): sign in, then back to Studio.
   if (!viewer.profile) redirect(signInFor(studioHref));
-  const nav = studioNav(viewer);
+  const nav = siteStudioNav(await siteViewers(viewer));
   if (nav.length === 0) notFound();
   return (
     <>

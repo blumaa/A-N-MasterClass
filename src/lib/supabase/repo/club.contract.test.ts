@@ -93,7 +93,10 @@ describe.skipIf(!contractEnabled)('club repo (Supabase contract)', () => {
     const offer = await commerce.createOffer({ spaceId: clubSpace, slug: 'paid-club', title: 'Paid club', priceCents: 1000, currency: 'EUR' });
     await commerce.setOfferItems(offer.id, [{ productId: paid.id, accessGroupId: null }]);
     await commerce.updateOffer(offer.id, { status: 'published' });
-    await expect(repo.joinClub(paid.id, member)).rejects.toThrow(CLUB_PAID);
+    // The rule is for members; the service client may do more.
+    const memberDb = await fx.signIn('member', member);
+    const asMember = createClubRepo({ db: async () => memberDb, admin: () => fx.admin });
+    await expect(asMember.joinClub(paid.id, member)).rejects.toThrow(CLUB_PAID);
     await expect(repo.deleteClub(paid.id)).rejects.toThrow(CLUB_IN_USE);
 
     const grant = await core.createGrant({ productId: paid.id, profileId: member, source: 'manual' });

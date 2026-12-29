@@ -99,6 +99,23 @@ export async function markAllRead(repo: Repo, viewer: Viewer, now: Date): Promis
   if (viewer.profile) await repo.markNotificationsRead(viewer.space.id, viewer.profile.id, now);
 }
 
+/** The same over every site on one address (G55). */
+type Viewers = readonly (Viewer | undefined)[];
+const present = (viewers: Viewers): Viewer[] => viewers.filter((v) => v !== undefined);
+
+export async function siteFeed(repo: Repo, viewers: Viewers, now: Date, limit = FEED_LIMIT): Promise<NotificationItem[]> {
+  const feeds = await Promise.all(present(viewers).map((v) => notificationFeed(repo, v, now, limit)));
+  return feeds.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
+}
+
+export async function siteUnread(repo: Repo, viewers: Viewers): Promise<number> {
+  return (await Promise.all(present(viewers).map((v) => unreadCount(repo, v)))).reduce((sum, n) => sum + n, 0);
+}
+
+export async function markSiteRead(repo: Repo, viewers: Viewers, now: Date): Promise<void> {
+  await Promise.all(present(viewers).map((v) => markAllRead(repo, v, now)));
+}
+
 export type StepThread = { comments: CommentNode[]; canComment: boolean; moderate: boolean };
 
 /** Lesson comments (polymorphic target 'step'). Null when the step is not open to the viewer. */

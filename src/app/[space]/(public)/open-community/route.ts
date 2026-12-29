@@ -6,11 +6,13 @@ import { isHubSpace } from '@/config/platform';
 import { communityIndexHref } from '@/features/community/paths';
 import { hubHandoffUrl } from '@/features/platform/api/handoff';
 import { currentViewer } from '@/lib/auth/currentViewer';
+import { siteLanding } from '@/lib/auth/siteViewers';
 import { getServiceRepo } from '@/lib/data/getRepo';
 import { pageLoadOnly } from '@/lib/pageLoadOnly';
 import { safeNext } from '@/lib/routes';
 import { organizationSite } from '@/lib/tenancy/organizationSite';
 import { requestPlatformOrigin } from '@/lib/tenancy/requestPlatformOrigin';
+import { sharedAddress } from '@/lib/tenancy/sharedAddress';
 
 export async function GET(req: Request, ctx: RouteContext<'/[space]/open-community'>) {
   const routerFetch = pageLoadOnly(req);
@@ -20,6 +22,8 @@ export async function GET(req: Request, ctx: RouteContext<'/[space]/open-communi
   const next = safeNext(new URL(req.url).searchParams.get('next')) ?? communityIndexHref;
   if (isHubSpace(viewer.space)) redirect(next);
   const service = getServiceRepo();
+  // Same address, same session (G55): no token needed.
+  if (await sharedAddress()) redirect(viewer.profile ? await siteLanding(service, viewer, viewer.profile.id, next) : next);
   const hub = await organizationSite(service, await requestPlatformOrigin(), viewer.space.organizationId);
   if (!hub) notFound();
   const url = viewer.profile && (await hubHandoffUrl(service, hub.origin, viewer.space.organizationId, viewer.profile.id, new Date(), next));

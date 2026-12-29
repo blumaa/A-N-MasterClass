@@ -11,7 +11,7 @@ import { claimPath, safeNext, setPasswordFor, setPasswordHref } from '@/lib/rout
 import { PaymentProviderError } from '@/lib/payments/provider';
 import { spaceProvider } from '@/lib/payments/spaceProvider';
 import { completeCheckout, previewCoupon, startCheckout, type CouponPreview } from './api/checkout';
-import { claimAccount } from '@/lib/auth/claimAccount';
+import { claimHere } from '@/lib/auth/siteViewers';
 import type { FulfilResult } from './api/fulfil';
 import { activateSubscription, cancelOwnSubscription, type ActivateResult, type CancelOutcome } from './api/subscriptions';
 import { mailBuyer } from './mailBuyer';
@@ -124,7 +124,7 @@ export async function claimAccountAction(form: FormData): Promise<void> {
   const token = String(form.get('token') ?? '');
   const next = safeNext(form.get('next'));
   const viewer = await actionViewer();
-  const profileId = viewer ? await claimAccount(getServiceRepo(), viewer.space.id, token, new Date()) : null;
+  const profileId = viewer ? await claimHere(getServiceRepo(), viewer, token, new Date()) : null;
   if (!profileId) redirect(`${claimPath(token)}?error=1${next ? `&next=${encodeURIComponent(next)}` : ''}`);
   await startSession(profileId);
   redirect(next ? setPasswordFor(next) : setPasswordHref);

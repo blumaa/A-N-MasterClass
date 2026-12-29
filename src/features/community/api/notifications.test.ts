@@ -3,7 +3,7 @@ import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { communityCommand, type StepGate } from './commands';
-import { describeNotifications, markAllRead, notificationFeed, stepThread, unreadCount } from './notifications';
+import { describeNotifications, markAllRead, markSiteRead, notificationFeed, siteFeed, siteUnread, stepThread, unreadCount } from './notifications';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const open: StepGate = async () => true;
@@ -129,5 +129,22 @@ describe('stepThread', () => {
     expect(thread?.comments.map((c) => [c.body, c.canDelete])).toEqual([['question', true]]);
     expect(thread?.canComment).toBe(true);
     expect((await stepThread(repo, await as(null), 'step-intro', open))?.canComment).toBe(false);
+  });
+});
+
+describe('two sites on one address (G55)', () => {
+  it('one feed, one count, one mark-all-read', async () => {
+    await studentPostWithOwnerComment();
+    const student = await as(SEED_IDS.student);
+    const elsewhere = (await resolveViewer(repo, 'natasha', SEED_IDS.student))!;
+    const [mine] = repo.db.notifications.filter((n) => n.recipientId === SEED_IDS.student);
+    repo.db.notifications.push({ ...mine!, id: 'later', spaceId: elsewhere.space.id, createdAt: new Date(NOW.getTime() + 1000) });
+    const both = [student, elsewhere];
+    expect((await siteFeed(repo, both, NOW)).map((n) => n.id)).toEqual(['later', mine!.id]);
+    expect(await siteFeed(repo, both, NOW, 1)).toHaveLength(1);
+    expect(await siteUnread(repo, both)).toBe(2);
+    await markSiteRead(repo, both, NOW);
+    expect(await siteUnread(repo, both)).toBe(0);
+    expect(await siteFeed(repo, [student, undefined], NOW)).toHaveLength(1);
   });
 });
