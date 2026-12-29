@@ -6,7 +6,6 @@ import { resource } from './testResource';
 
 vi.mock('../actions', () => ({ editContentAction: vi.fn() }));
 vi.mock('@/components/FileUpload/actions', () => ({ requestUploadAction: vi.fn() }));
-vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
 
 const part = (over: Partial<Part> = {}): Part => ({ id: 'p1', stepId: 's1', position: 0, title: null, passPercent: null, resource: resource(), ...over });
 const show = (over: Partial<Resource>, uses = 1) => render(<PartEditor part={part({ resource: resource(over) })} first last uses={uses} />);
@@ -28,9 +27,9 @@ describe('PartEditor file blocks', () => {
     expect(screen.getByText('Audio')).toBeInTheDocument();
   });
 
-  it('previews the picture through the Studio file route and asks for its description', () => {
-    show({ kind: 'picture', filePath: 'sp/library/x-tie.jpg', altText: 'A hip harness' });
-    expect(screen.getByRole('img', { name: 'Image preview' })).toHaveAttribute('src', '/studio/library/resources/r1/file');
+  it('keeps the current picture and asks for its description', () => {
+    const { container } = show({ kind: 'picture', filePath: 'sp/library/x-tie.jpg', altText: 'A hip harness' });
+    expect(hidden(container, 'filePath')?.value).toBe('sp/library/x-tie.jpg');
     expect(screen.getByLabelText(/Picture description/)).toHaveValue('A hip harness');
   });
 });

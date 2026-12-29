@@ -2,7 +2,7 @@
 // Studio file field: picks a file, gets a signed upload ticket, sends the bytes straight to Storage,
 // then puts the stored path and size into hidden inputs for the surrounding form to save.
 // The picker has no name, so the bytes never ride along with the Server Action.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileDrop, Text, UploadProgress, type UploadStatus } from '@/components/ui/mds';
 import { formatBytes } from '@/lib/format/bytes';
 import { putFile } from '@/lib/storage/putFile';
@@ -19,6 +19,8 @@ export type FileUploadProps = {
   pathName: string;
   sizeName: string;
   current?: StoredFile;
+  /** Submits the surrounding form once the file is stored, so an upload is never lost for want of a Save. */
+  saves?: boolean;
 };
 
 type Upload = { file: File; status: UploadStatus; percent: number; error?: string; stored?: StoredFile };
@@ -41,8 +43,15 @@ function hint(kind: UploadKind): string {
   return types ? `${types}. ${size}` : size;
 }
 
-export function FileUpload({ kind, label, pathName, sizeName, current }: FileUploadProps) {
+export function FileUpload({ kind, label, pathName, sizeName, current, saves = false }: FileUploadProps) {
   const [upload, setUpload] = useState<Upload | null>(null);
+  const pathInput = useRef<HTMLInputElement>(null);
+
+  // After the commit: the hidden inputs hold the new path by then.
+  const stored = upload?.stored;
+  useEffect(() => {
+    if (saves && stored) pathInput.current?.form?.requestSubmit();
+  }, [saves, stored]);
 
   async function send(file: File) {
     const update = (next: Partial<Upload>) => setUpload((u) => (u?.file === file ? { ...u, ...next } : u));
@@ -61,7 +70,7 @@ export function FileUpload({ kind, label, pathName, sizeName, current }: FileUpl
   const busy = upload?.status === 'uploading';
   return (
     <div className={styles.upload}>
-      <input type="hidden" name={pathName} value={saved?.path ?? ''} />
+      <input ref={pathInput} type="hidden" name={pathName} value={saved?.path ?? ''} />
       <input type="hidden" name={sizeName} value={saved ? String(saved.bytes) : ''} />
       {current ? (
         <Text tone="muted" variant="note">{`Current file: ${baseName(current.path)} · ${formatBytes(current.bytes)}`}</Text>

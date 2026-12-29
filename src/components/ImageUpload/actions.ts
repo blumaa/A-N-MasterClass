@@ -1,10 +1,10 @@
 'use server';
-// Upload ticket for images. Space from Host (actionViewer). Site images + avatars: public bucket,
-// checks in requestSiteImageUpload. Library pictures: private library folder, checks in requestUpload.
+// Upload ticket for site images and avatars (public bucket). Space from Host (actionViewer).
+// Checks in requestSiteImageUpload. Library pictures go through FileUpload.
 import { randomUUID } from 'node:crypto';
 import { actionViewer } from '@/lib/auth/actionViewer';
 import { getFileStore } from '@/lib/storage/getFileStore';
-import { requestUpload, type UploadTicket } from '@/lib/storage/requestUpload';
+import type { UploadTicket } from '@/lib/storage/requestUpload';
 import {
   NO_IMAGE_UPLOAD,
   requestAvatarUpload,
@@ -12,16 +12,11 @@ import {
   type SiteImageRequest,
 } from '@/lib/storage/requestSiteImageUpload';
 
-/** `library` = the space's content library (private). */
-export type ImageTarget = 'site' | 'avatar' | 'library';
+export type ImageTarget = 'site' | 'avatar';
 
 export async function requestImageUploadAction(target: ImageTarget, req: SiteImageRequest): Promise<UploadTicket> {
   const viewer = await actionViewer();
   if (!viewer) return { ok: false, message: NO_IMAGE_UPLOAD };
-  if (target === 'library') {
-    const ticket = { kind: 'picture' as const, fileName: req?.fileName, sizeBytes: req?.sizeBytes };
-    return requestUpload(getFileStore(), viewer, ticket, randomUUID);
-  }
   const request = target === 'avatar' ? requestAvatarUpload : requestSiteImageUpload;
   return request(getFileStore('site'), viewer, req, randomUUID);
 }
