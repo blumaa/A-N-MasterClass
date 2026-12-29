@@ -1,7 +1,7 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/lib/data/types';
-import { ClubHead, ClubList, ClubMembers, ClubSettings } from './StudioClubs';
+import { ClubHead, ClubList, ClubMembers, ClubSettings, NewClub } from './StudioClubs';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/studio/clubs/c1/members', useRouter: () => ({}) }));
 vi.mock('../actions', () => ({ editClubsAction: vi.fn() }));
@@ -16,12 +16,21 @@ describe('ClubList', () => {
     expect(list.getByRole('link', { name: /Book club/ })).toHaveAttribute('href', '/studio/clubs/c1');
     expect(list.getByText('Free · 1 member')).toBeInTheDocument();
     expect(list.getByText('€10.00 · 3 members')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create club' })).toBeInTheDocument();
   });
 
   it('says when there are none', () => {
     render(<ClubList clubs={[]} />);
     expect(screen.getByText('No clubs yet')).toBeInTheDocument();
+  });
+});
+
+describe('NewClub', () => {
+  it('asks only for a title and says it is free', () => {
+    render(<NewClub />);
+    fireEvent.click(screen.getByRole('button', { name: 'New club' }));
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByText(/free to join/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create club' })).toBeInTheDocument();
   });
 });
 

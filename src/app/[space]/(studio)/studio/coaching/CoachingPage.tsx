@@ -1,7 +1,9 @@
-// Studio > Coaching: title + section tabs over each tab page. Editors (one product, one
-// session, new group session) sit outside this group with a back link instead.
-import { Heading, Stack } from '@/components/ui/mds';
+// Studio > Coaching: title, create button and tabs over each tab page. Editors (one product, one
+// session, new group session) have a trail instead.
+import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
+import { Stack } from '@/components/ui/mds';
 import {
   studioCoachingAvailabilityHref,
   studioCoachingHref,
@@ -16,13 +18,11 @@ const TABS = [
   { href: studioCoachingSettingsHref, label: 'Settings' },
 ];
 
-export default function CoachingTabsLayout({ children }: LayoutProps<'/[space]/studio/coaching'>) {
+export function CoachingPage({ action, children }: { action?: ReactNode; children: ReactNode }) {
   return (
     <Stack gap="loose">
       <Stack gap="base">
-        <Heading level={1} variant="title">
-          Coaching
-        </Heading>
+        <PageHeader title="Coaching" actions={action} />
         <SectionTabs label="Coaching" tabs={TABS} />
       </Stack>
       {children}

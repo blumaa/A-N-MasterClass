@@ -1,12 +1,13 @@
 // Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club in
 // tabs: ClubHead (title, draft notice, link to its automatic group) over Meetings (community feature,
 // composed by the page), ClubMembers, Email (ClubEmailForm) and ClubSettings.
+import { DialogButton } from '@/components/Dialog/DialogButton';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ButtonLink, LinkRow } from '@/components/ui/links';
-import { EmptyState, Field, Heading, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
+import { EmptyState, Field, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
 import type { ClubPerson, ClubSummary } from '../api/studio';
 import { studioClubEmailHref, studioClubHref, studioClubMembersHref, studioClubsHref, studioClubSettingsHref } from '../paths';
@@ -14,41 +15,32 @@ import { ClubForm } from './forms';
 
 const memberLabel = (n: number): string => (n === 1 ? '1 member' : `${n} members`);
 
-export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
+export function NewClub() {
   return (
-    <Stack gap="loose">
-      {clubs.length === 0 ? (
-        <EmptyState title="No clubs yet" description="Create your first club below." />
-      ) : (
-        <ListGroup aria-label="Clubs">
-          {clubs.map(({ club, memberCount, price }) => (
-            <LinkRow
-              key={club.id}
-              href={studioClubHref(club.id)}
-              title={club.title}
-              description={`${price} · ${memberLabel(memberCount)}`}
-              trailing={<PublishStatusBadge status={club.status} />}
-            />
-          ))}
-        </ListGroup>
-      )}
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          New club
-        </Heading>
-        <Text variant="note" tone="muted">
-          A club is free to join. To charge for it, put it in an offer under Sales.
-        </Text>
-        <ClubForm fields={{ op: 'createClub' }} submit="Create club" done="Created">
-          <Field label="Title">
-            <Input name="title" required />
-          </Field>
-          <Field label="URL slug" hint="Leave blank to use the title.">
-            <Input name="slug" pattern="[a-z0-9-]*" />
-          </Field>
-        </ClubForm>
-      </Stack>
-    </Stack>
+    <DialogButton label="New club">
+      <ClubForm fields={{ op: 'createClub' }} submit="Create club" done="Created">
+        <Field label="Title" hint="A club is free to join. To charge for it, put it in an offer under Sales.">
+          <Input name="title" required />
+        </Field>
+      </ClubForm>
+    </DialogButton>
+  );
+}
+
+export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
+  if (clubs.length === 0) return <EmptyState title="No clubs yet" description="A club has members, meetings and its own community group." />;
+  return (
+    <ListGroup aria-label="Clubs">
+      {clubs.map(({ club, memberCount, price }) => (
+        <LinkRow
+          key={club.id}
+          href={studioClubHref(club.id)}
+          title={club.title}
+          description={`${price} · ${memberLabel(memberCount)}`}
+          trailing={<PublishStatusBadge status={club.status} />}
+        />
+      ))}
+    </ListGroup>
   );
 }
 

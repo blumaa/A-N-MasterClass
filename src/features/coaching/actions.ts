@@ -17,7 +17,7 @@ import { calendarPortFor } from './api/googleCalendar';
 import { disconnectCalendar, startConnect } from './api/googleConnect';
 import { editCoaching } from './api/studio';
 import { bookingCommandFromForm, coachingCommandFromForm } from './coachingFromForm';
-import { googleConnectPath, studioCoachingSettingsHref } from './paths';
+import { googleConnectPath, studioCoachingProductHref, studioCoachingSettingsHref, studioSessionHref } from './paths';
 
 export type CoachingState = { message: string } | null;
 
@@ -39,6 +39,9 @@ export async function editCoachingAction(_prev: CoachingState, form: FormData): 
   const result = await editCoaching(repo, viewer, port, parsed.command, new Date());
   if (!result.ok) return { message: failureMessage(result, NO_EDIT) };
   drainSoon();
+  // A new product or session opens at once: the next thing to do is on its page.
+  if (result.id && parsed.command.op === 'createProgram') redirect(studioCoachingProductHref(result.id));
+  if (result.id && parsed.command.op === 'createSession') redirect(studioSessionHref(result.id));
   refresh();
   return null;
 }
