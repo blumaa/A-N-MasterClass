@@ -2,9 +2,11 @@
 import 'server-only';
 import { dataSource } from '@/config/dataSource';
 import { supabasePublic } from '@/config/supabase';
+import { samplePhotoSrc } from '@/lib/data/fake/samplePhotoSrc';
 import { FAKE_FILES_ORIGIN } from './fileStore';
 import { siteImageUrl } from './siteImages';
 
 export function siteImageSrc(path: string): string {
-  return siteImageUrl(path, dataSource() === 'supabase' ? supabasePublic().url : FAKE_FILES_ORIGIN);
+  if (dataSource() === 'supabase') return siteImageUrl(path, supabasePublic().url);
+  return samplePhotoSrc(path) ?? siteImageUrl(path, FAKE_FILES_ORIGIN);
 }
