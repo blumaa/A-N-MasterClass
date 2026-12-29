@@ -30,6 +30,14 @@ describe('Dialog', () => {
     await gone();
   });
 
+  it('does not ask once the form cleared itself', async () => {
+    open();
+    type('Title');
+    fireEvent.reset(screen.getByLabelText('Title').closest('form')!);
+    close();
+    await gone();
+  });
+
   it('asks before it throws typed text away', async () => {
     open();
     type('Title');

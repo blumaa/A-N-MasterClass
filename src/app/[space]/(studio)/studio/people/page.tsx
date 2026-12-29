@@ -1,7 +1,8 @@
 // Studio > People: contacts, add a person with an offer (customers.manage).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { DialogButton } from '@/components/Dialog/DialogButton';
+import { Stack } from '@/components/ui/mds';
 import { studioPeople } from '@/features/people/api/people';
 import { AddPersonForm } from '@/features/people/components/AddPersonForm';
 import { PeopleTable } from '@/features/people/components/PeopleTable';
@@ -17,14 +18,16 @@ export default async function StudioPeoplePage({ params }: PageProps<'/[space]/s
   if (!viewer || !view) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="People" viewer={viewer} />
+      <SectionHead
+        section="People"
+        viewer={viewer}
+        action={
+          <DialogButton label="Add person">
+            <AddPersonForm offers={view.offers} />
+          </DialogButton>
+        }
+      />
       <PeopleTable rows={view.people} locale={viewer.space.locale} />
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          Add a person
-        </Heading>
-        <AddPersonForm offers={view.offers} />
-      </Stack>
     </Stack>
   );
 }

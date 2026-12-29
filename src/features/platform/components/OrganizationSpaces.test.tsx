@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SpaceStatus } from '@/lib/data/types';
 import type { OrganizationSpace } from '../api/ownSpaces';
-import { OrganizationSpaces } from './OrganizationSpaces';
+import { NewSpace, OrganizationSpaces } from './OrganizationSpaces';
 
 vi.mock('../ownSpaceActions', () => ({ ownSpaceAction: vi.fn() }));
 
@@ -44,10 +44,11 @@ describe('spaces of an organization in its Studio (G48)', () => {
   });
 
   it('a new space needs a name; a platform admin makes them on the platform', () => {
-    const { rerender } = render(<OrganizationSpaces spaces={[]} canCreate />);
+    render(<OrganizationSpaces spaces={[]} canCreate={false} />);
+    expect(screen.getByText(/platform admin area/)).toBeInTheDocument();
+    render(<NewSpace />);
+    fireEvent.click(screen.getByRole('button', { name: 'New space' }));
     expect(screen.getByLabelText('Space name')).toBeRequired();
     expect(screen.getByRole('button', { name: 'Create space' })).toBeInTheDocument();
-    rerender(<OrganizationSpaces spaces={[]} canCreate={false} />);
-    expect(screen.queryByRole('button', { name: 'Create space' })).toBeNull();
   });
 });

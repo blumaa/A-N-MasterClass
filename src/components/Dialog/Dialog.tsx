@@ -1,6 +1,7 @@
 'use client';
 // Dialog with a title and a close button. Content mounts when it opens, so forms start fresh each time.
 // Closing with typed text in it asks first; a form that saved closes it without a question.
+// A form that clears itself but stays open (it shows a sign-in link) has nothing left to lose.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLeaveWarning } from '@/components/forms/useLeaveWarning';
 import { Button, ConfirmDialog, Icon, Inline, Modal, ModalBody, ModalHeader } from '@/components/ui/mds';
@@ -34,7 +35,7 @@ function OpenDialog({ onClose, title, children }: Omit<Props, 'open'>) {
           </Inline>
         </ModalHeader>
         <ModalBody>
-          <div onInput={track} onDrop={() => setChanged(true)}>
+          <div onInput={track} onDrop={() => setChanged(true)} onReset={() => setChanged(false)}>
             <DialogCloseProvider value={onClose}>{children}</DialogCloseProvider>
           </div>
         </ModalBody>

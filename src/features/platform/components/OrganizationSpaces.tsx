@@ -2,8 +2,9 @@
 // Studio of an organization > Spaces (G48): its spaces. Own ones: into their Studio, publish, hide.
 // A space without a web address waits for the platform team before it can open.
 import { ActionForm } from '@/components/ActionForm/ActionForm';
+import { DialogButton } from '@/components/Dialog/DialogButton';
 import { ButtonLink } from '@/components/ui/links';
-import { Badge, Field, Input, Stack, Text } from '@/components/ui/mds';
+import { Badge, EmptyState, Field, Input, Stack, Text } from '@/components/ui/mds';
 import type { Space } from '@/lib/data/types';
 import { openSpaceHref } from '@/lib/organizationPaths';
 import { studioHref } from '@/lib/routes';
@@ -59,30 +60,30 @@ function SpaceCard({ entry: { space, address, own } }: { entry: OrganizationSpac
   );
 }
 
-function NewSpace() {
+export function NewSpace() {
   return (
-    <Section title="New space" description="You run it. It starts as a draft: only you and the people you invite see it until you publish it.">
+    <DialogButton label="New space">
       <ActionForm action={ownSpaceAction} fields={{ op: 'create' }} submit="Create space" done="Space created">
-        <div className={styles.row}>
-          <Field label="Space name">
-            <Input name="name" required />
-          </Field>
-          <Field label="Short name" hint="For its web address: lowercase letters, digits, hyphens. Blank = made from the name.">
-            <Input name="slug" />
-          </Field>
-        </div>
+        <Text tone="secondary">You run it. It starts as a draft: only you and the people you invite see it until you publish it.</Text>
+        <Field label="Space name">
+          <Input name="name" required />
+        </Field>
+        <Field label="Short name" hint="For its web address: lowercase letters, digits, hyphens. Blank = made from the name.">
+          <Input name="slug" />
+        </Field>
       </ActionForm>
-    </Section>
+    </DialogButton>
   );
 }
 
 export function OrganizationSpaces({ spaces, canCreate }: Spaces) {
   return (
     <Stack gap="base">
+      {spaces.length === 0 ? <EmptyState title="No spaces yet" description="A space is one teacher's own site: programs, coaching, clubs and sales." /> : null}
       {spaces.map((entry) => (
         <SpaceCard key={entry.space.id} entry={entry} />
       ))}
-      {canCreate ? <NewSpace /> : <Text tone="secondary">Add spaces in the platform admin area.</Text>}
+      {canCreate ? null : <Text tone="secondary">Add spaces in the platform admin area.</Text>}
     </Stack>
   );
 }
