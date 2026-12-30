@@ -355,7 +355,7 @@ export interface Repo extends ContentRepo {
   pages(spaceId: string): Promise<Page[]>;
   page(id: string): Promise<Page | null>;
   pageBySlug(spaceId: string, kind: PageKind, slug: string): Promise<Page | null>;
-  /** Visitor reads (view published_pages): published pages only, no draft. Ordered by title. */
+  /** Visitor reads (view published_pages): published pages only, no draft; no posts while the blog is off. Ordered by title. */
   publishedPages(spaceId: string): Promise<PublishedPage[]>;
   publishedPage(spaceId: string, kind: PageKind, slug: string): Promise<PublishedPage | null>;
   createPage(input: NewPage): Promise<Page>;
@@ -365,10 +365,10 @@ export interface Repo extends ContentRepo {
   deletePage(id: string): Promise<void>;
   pageVersions(pageId: string): Promise<PageVersion[]>;
   addPageVersion(input: NewPageVersion): Promise<PageVersion>;
-  /** None saved = empty nav. */
+  /** None saved = empty nav, blog on. */
   siteNav(spaceId: string): Promise<SiteNav>;
-  /** Upsert on space_id. */
-  saveSiteNav(nav: SiteNav): Promise<SiteNav>;
+  /** Upsert on space_id; what is left out stays as it is. */
+  saveSiteNav(patch: Pick<SiteNav, 'spaceId'> & Partial<SiteNav>): Promise<SiteNav>;
 
   // commerce: offers (ordered by title)
   offers(spaceId: string): Promise<Offer[]>;

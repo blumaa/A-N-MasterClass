@@ -25,9 +25,10 @@ export async function chatAction(_prev: ChatState, form: FormData): Promise<Chat
   const result = await chatCommand(repo, viewer, command, new Date());
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (command.op === 'startDm' && result.id) {
     redirect(dmHref(result.id));
   }
-  refresh();
   return null;
 }

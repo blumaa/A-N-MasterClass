@@ -113,17 +113,20 @@ export function createSiteRepo({ db }: RepoCtx): SiteRepo {
 
     async siteNav(spaceId) {
       const row = unwrapMaybe(await (await db()).from('site_nav').select('*').eq('space_id', spaceId).maybeSingle());
-      return row ? toSiteNav(row) : { spaceId, header: [], footer: [] };
+      return row ? toSiteNav(row) : { spaceId, header: [], footer: [], blogOn: true };
     },
-    async saveSiteNav(nav) {
+    async saveSiteNav(patch) {
       const row = unwrap(
         await (await db())
           .from('site_nav')
           .upsert(
             {
-              space_id: nav.spaceId,
-              header: nav.header as unknown as Json,
-              footer: nav.footer as unknown as Json,
+              space_id: patch.spaceId,
+              ...defined({
+                header: patch.header as unknown as Json | undefined,
+                footer: patch.footer as unknown as Json | undefined,
+                blog_on: patch.blogOn,
+              }),
               updated_at: new Date().toISOString(),
             },
             { onConflict: 'space_id' },

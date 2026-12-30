@@ -28,7 +28,7 @@ export function OfferLinks({ detail }: { detail: StudioOfferDetail }) {
   const { offer, others } = detail;
   return (
     <Stack gap="base">
-      <Heading level={2} variant="subtitle">
+      <Heading level={3} variant="subtitle">
         Order bump and upsell
       </Heading>
       <OfferForm fields={{ op: 'setLinks', offerId: offer.id }} submit="Save bump and upsell">

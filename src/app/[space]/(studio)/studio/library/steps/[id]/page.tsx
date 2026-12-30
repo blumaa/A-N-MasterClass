@@ -6,7 +6,6 @@ import { Stack } from '@/components/ui/mds';
 import { libraryStep } from '@/features/studio/api/library';
 import { ItemHead } from '@/features/studio/components/ItemHead';
 import { StepEditor } from '@/features/studio/components/StepEditor';
-import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -33,7 +32,7 @@ export default async function StudioLibraryStepPage({ params }: Props) {
   if (!data) notFound();
   return (
     <Stack gap="loose">
-      <ItemHead type="steps" item={data.step} crumbs={[{ label: 'Content library', href: studioLibraryHref }]} />
+      <ItemHead type="steps" item={data.step} />
       <StepEditor data={data} />
     </Stack>
   );

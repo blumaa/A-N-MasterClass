@@ -24,7 +24,8 @@ export async function editContentAction(_prev: EditState, form: FormData): Promi
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
   const landing = landingOf(parsed.command, result.id, form.get('redirectTo'));
-  if (landing) redirect(landing);
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
   refresh();
+  if (landing) redirect(landing);
   return null;
 }

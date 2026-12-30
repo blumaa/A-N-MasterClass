@@ -4,7 +4,7 @@ import type { Direction } from '@/lib/data/repo';
 import { LEGAL_KINDS, PAGE_KINDS, type LegalKind, type NavItem } from '@/lib/data/types';
 import { formReader, parseForm, type FormReader as Reader } from '@/lib/forms/formReader';
 import { SECTION_KINDS } from '@/lib/site/sections';
-import { titleAndSlug } from '@/lib/forms/commands';
+import { flag, titleAndSlug } from '@/lib/forms/commands';
 import type { SiteCommand } from './api/site';
 
 export type Parsed = { ok: true; command: SiteCommand } | { ok: false; message: string };
@@ -24,6 +24,7 @@ const OPS: readonly SiteCommand['op'][] = [
   'unpublish',
   'restoreVersion',
   'saveNav',
+  'showBlog',
 ];
 
 const ROW = /^([a-z]+)\.(\d+)\.([A-Za-z]+)$/;
@@ -88,6 +89,8 @@ function parse(form: FormData): SiteCommand {
       return { op, pageId: pageId(), versionId: r.required('versionId') };
     case 'saveNav':
       return { op, header: nav(form, 'header'), footer: nav(form, 'footer') };
+    case 'showBlog':
+      return { op, on: flag(r, 'on') };
     case 'deletePage':
     case 'publish':
     case 'unpublish':

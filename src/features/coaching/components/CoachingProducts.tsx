@@ -1,15 +1,15 @@
 // Studio > Coaching > Products: list + create (same shape as Studio > Programs), and the one
 // product editor: product fields, then how its sessions work.
 import { DialogButton } from '@/components/Dialog/DialogButton';
+import { ListBrowser } from '@/components/ListBrowser/ListBrowser';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
-import { LinkRow } from '@/components/ui/links';
-import { EmptyState, Field, Heading, Input, ListGroup, Radio, Stack } from '@/components/ui/mds';
+import { Field, Heading, Input, Radio, Stack } from '@/components/ui/mds';
 import { COACHING_KINDS, type CoachingKind, type CoachingProgram, type Product } from '@/lib/data/types';
 import type { StudioCoaching } from '../api/studio';
 import { durationLabel } from '../display';
-import { studioCoachingHref, studioCoachingProductHref, studioCoachingProductsHref } from '../paths';
+import { studioCoachingProductHref } from '../paths';
 import { CoachingForm } from './forms';
 import { PresetSelect } from './PresetSelect';
 import styles from './studio.module.css';
@@ -26,7 +26,7 @@ const summary = (p: CoachingProgram): string =>
     .filter(Boolean)
     .join(' · ');
 
-export function NewCoachingProduct() {
+function NewCoachingProduct() {
   return (
     <DialogButton label="New coaching product">
       <CoachingForm fields={{ op: 'createProgram' }} submit="Create coaching product" done="Created">
@@ -39,20 +39,14 @@ export function NewCoachingProduct() {
 }
 
 export function CoachingProducts({ products }: { products: StudioCoaching['products'] }) {
-  if (products.length === 0) return <EmptyState title="No coaching products yet" description="A coaching product is a set of 1:1 or group sessions that you sell." />;
-  return (
-    <ListGroup aria-label="Coaching products">
-      {products.map(({ product: p, program }) => (
-        <LinkRow
-          key={p.id}
-          href={studioCoachingProductHref(p.id)}
-          title={p.title}
-          description={summary(program)}
-          trailing={<PublishStatusBadge status={p.status} />}
-        />
-      ))}
-    </ListGroup>
-  );
+  const rows = products.map(({ product: p, program }) => ({
+    href: studioCoachingProductHref(p.id),
+    title: p.title,
+    description: summary(program),
+    trailing: <PublishStatusBadge status={p.status} />,
+  }));
+  const empty = { title: 'No coaching products yet', description: 'A coaching product is a set of 1:1 or group sessions that you sell.' };
+  return <ListBrowser label="Search your coaching products" sections={[{ value: 'products', label: 'Coaching products', action: <NewCoachingProduct />, rows, empty }]} />;
 }
 
 type EditorProps = { product: Product; program: CoachingProgram; imageSrc: ImageSrc };
@@ -62,17 +56,14 @@ export function CoachingProductEditor({ product, program, imageSrc }: EditorProp
     <Stack gap="loose">
       <PageHeader
         title={product.title}
-        crumbs={[
-          { label: 'Coaching', href: studioCoachingHref },
-          { label: 'Products', href: studioCoachingProductsHref },
-        ]}
+        level={2}
         badges={<PublishStatusBadge status={product.status} />}
       />
       <CoachingForm fields={{ op: 'updateProduct', productId: product.id }} submit="Save details">
         <ProductFields product={product} imageSrc={imageSrc} />
       </CoachingForm>
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Sessions
         </Heading>
         <CoachingForm fields={{ op: 'saveProgram', productId: product.id }} submit="Save sessions">

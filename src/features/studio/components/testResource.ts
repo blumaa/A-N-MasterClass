@@ -1,5 +1,6 @@
-// Test data: one library resource.
+// Test data: one library resource, one row of the Content library.
 import type { Resource } from '@/lib/data/types';
+import type { LibraryItem } from '../api/library';
 
 export const resource = (over: Partial<Resource> = {}): Resource => ({
   id: 'r1',
@@ -16,5 +17,19 @@ export const resource = (over: Partial<Resource> = {}): Resource => ({
   tags: [],
   inLibrary: false,
   createdAt: new Date('2026-12-01T00:00:00Z'),
+  ...over,
+});
+
+export const libraryItem = (over: Partial<LibraryItem> = {}): LibraryItem => ({
+  type: 'resources',
+  id: 'r1',
+  kind: 'text',
+  title: 'Safety',
+  resource: null,
+  status: null,
+  tags: [],
+  uses: 0,
+  shown: false,
+  words: over.title ?? 'Safety',
   ...over,
 });

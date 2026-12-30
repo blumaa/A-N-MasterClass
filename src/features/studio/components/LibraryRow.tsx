@@ -14,7 +14,7 @@ import { isEmptyResource, ResourcePreview } from './ResourcePreview';
 const PLAYS = ['audio', 'video'];
 
 const usesText = (uses: number): string => (uses === 0 ? 'Not used' : `Used in ${uses} ${uses === 1 ? 'place' : 'places'}`);
-const describe = (i: LibraryItem): string => [LIBRARY_KIND_LABELS[i.kind], usesText(i.uses), ...i.tags].join(' · ');
+const describe = (i: LibraryItem): string => [...(i.type === 'resources' ? [LIBRARY_KIND_LABELS[i.kind]] : []), usesText(i.uses), ...i.tags].join(' · ');
 
 function Preview({ item }: { item: LibraryItem }) {
   if (!item.resource) return null;
@@ -37,6 +37,7 @@ function more({ type, id, title, uses, shown }: LibraryItem): ActionMenuItem[] {
 export function LibraryRow({ item }: { item: LibraryItem }) {
   return (
     <LinkRow
+      pane
       href={studioContentHref(item.type, item.id)}
       leading={<Icon name={LIBRARY_KIND_ICONS[item.kind]} />}
       title={item.title}

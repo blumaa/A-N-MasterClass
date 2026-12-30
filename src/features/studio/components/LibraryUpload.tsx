@@ -8,6 +8,7 @@ import { FileDrop, Stack, UploadProgress, useToast } from '@/components/ui/mds';
 import { formOf } from '@/lib/forms/formOf';
 import { editContentAction } from '../actions';
 import { newFile } from '../newFile';
+import { studioLibraryHref } from '../paths';
 
 type Entry = { id: number; file: File; percent: number; error?: string; /** The file itself is the problem: no retry. */ refused?: boolean };
 
@@ -15,7 +16,8 @@ export function LibraryUpload({ stepId = '', label = 'Drop files here, or choose
   const [entries, setEntries] = useState<Entry[]>([]);
   const nextId = useRef(0);
   const { toast } = useToast();
-  useLeaveWarning(entries.some((e) => !e.error));
+  // In the library list it lives on while items open beside it.
+  useLeaveWarning(entries.some((e) => !e.error), { keptUnder: stepId ? undefined : studioLibraryHref });
 
   const update = (id: number, change: Partial<Entry>) => setEntries((all) => all.map((e) => (e.id === id ? { ...e, ...change } : e)));
   const drop = (id: number) => setEntries((all) => all.filter((e) => e.id !== id));

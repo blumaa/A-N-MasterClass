@@ -108,8 +108,8 @@ export function seedSite(db: Db, now: Date = new Date()): Db {
   );
   seedLook(db, ids.alexander, 'calm');
   db.siteNav.push(
-    { spaceId: ids.alexander, header: [{ label: 'Blog', href: '/blog' }], footer: [{ label: 'Blog', href: '/blog' }] },
-    { spaceId: ids.natasha, header: [], footer: [] },
+    { spaceId: ids.alexander, header: [{ label: 'Blog', href: '/blog' }], footer: [{ label: 'Blog', href: '/blog' }], blogOn: true },
+    { spaceId: ids.natasha, header: [], footer: [], blogOn: true },
   );
   return db;
 }

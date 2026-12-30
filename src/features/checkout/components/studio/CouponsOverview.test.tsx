@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { NewCoupon, CouponsOverview } from './CouponsOverview';
+import { CouponsOverview } from './CouponsOverview';
 import { coupon } from './fixtures';
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/studio/coupons' }));
 vi.mock('../../studioActions', () => ({ editOfferAction: vi.fn(), editCouponAction: vi.fn(), savePaymentsAction: vi.fn() }));
 
 const NOW = new Date('2026-11-12T12:00:00Z');
@@ -28,7 +29,6 @@ describe('CouponsOverview', () => {
   it('makes a new one in a dialog, says what it is when there are none', () => {
     render(<CouponsOverview coupons={[]} locale="en" now={NOW} />);
     expect(screen.getByText('No coupons yet')).toBeInTheDocument();
-    render(<NewCoupon />);
     fireEvent.click(screen.getByRole('button', { name: 'New coupon' }));
     expect(screen.getByLabelText('Code')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create coupon' })).toBeInTheDocument();

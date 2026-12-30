@@ -35,11 +35,14 @@
 }
 
 .step {
+  composes: paneRow from '../../../components/ui/links.module.css';
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mds-space-2, 0.5rem);
-  padding-block: var(--mds-space-2, 0.5rem);
+  padding: var(--mds-space-2, 0.5rem);
+  /* Colour of the open row needs air around the text; text stays in line with the lesson name. */
+  margin-inline: calc(-1 * var(--mds-space-2, 0.5rem));
   border-block-start: 1px solid var(--mds-border-subtle, currentColor);
 }
 

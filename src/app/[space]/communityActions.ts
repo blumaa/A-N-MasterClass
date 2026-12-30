@@ -28,9 +28,10 @@ export async function communityAction(_prev: CommunityState, form: FormData): Pr
   const result = await communityCommand(repo, viewer, parsed.command, now, (stepId) => stepOpen(repo, viewer, stepId, now));
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
   drainSoon();
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   // Deleting the post you are reading: go back to its community.
   const back = form.get('redirectTo');
   if (typeof back === 'string' && back.startsWith('/community/')) redirect(back);
-  refresh();
   return null;
 }

@@ -134,12 +134,14 @@ describe.skipIf(!contractEnabled)('site repo (Supabase contract)', () => {
   });
 
   it('nav: empty when none saved, upsert replaces', async () => {
-    expect(await repo.siteNav(spaceId)).toEqual({ spaceId, header: [], footer: [] });
-    const first = { spaceId, header: [{ label: 'Home', href: '/' }], footer: [] };
+    expect(await repo.siteNav(spaceId)).toEqual({ spaceId, header: [], footer: [], blogOn: true });
+    const first = { spaceId, header: [{ label: 'Home', href: '/' }], footer: [], blogOn: true };
     expect(await repo.saveSiteNav(first)).toEqual(first);
-    const second = { spaceId, header: [], footer: [{ label: 'Imprint', href: 'https://example.com/i' }] };
+    const second = { spaceId, header: [], footer: [{ label: 'Imprint', href: 'https://example.com/i' }], blogOn: true };
     expect(await repo.saveSiteNav(second)).toEqual(second);
     expect(await repo.siteNav(spaceId)).toEqual(second);
+    expect(await repo.saveSiteNav({ spaceId, blogOn: false })).toEqual({ ...second, blogOn: false });
+    expect(await repo.saveSiteNav({ spaceId, blogOn: true })).toEqual(second);
   });
 
   it('nav: rejects an unsafe href', async () => {

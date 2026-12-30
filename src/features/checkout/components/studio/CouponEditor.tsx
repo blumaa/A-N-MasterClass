@@ -1,11 +1,13 @@
 // Studio > Coupons > one coupon: code, discount, limits, expiry, offers, on/off, report,
 // checkout links with the coupon applied, delete (G23).
 // Kajabi: https://help.kajabi.com/articles/sales/coupons/how-to-create-a-coupon
+import { ActionMenu } from '@/components/ActionMenu/ActionMenu';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { AppLink } from '@/components/ui/links';
 import { Checkbox, Field, Heading, Input, Stack, Text } from '@/components/ui/mds';
 import type { StudioCouponDetail } from '../../api/coupons';
-import { checkoutPath, studioCouponsHref } from '../../paths';
+import { checkoutPath } from '../../paths';
+import { editCouponAction } from '../../studioActions';
 import { CodeAndDiscount, CouponState } from './CouponFields';
 import { CouponReport } from './CouponReport';
 import { CouponForm } from './StudioForms';
@@ -23,9 +25,22 @@ export function CouponEditor({ detail, now, locale }: { detail: StudioCouponDeta
     <Stack gap="loose">
       <PageHeader
         title={coupon.code}
-        crumbs={[{ label: 'Coupons', href: studioCouponsHref }]}
+        level={2}
         badges={<CouponState coupon={coupon} now={now} />}
         description={coupon.maxUses === null ? `Used ${uses} times` : `Used ${uses} of ${coupon.maxUses} times`}
+        actions={
+          <ActionMenu
+            label={`More for ${coupon.code}`}
+            action={editCouponAction}
+            items={[
+              {
+                label: 'Delete coupon',
+                fields: { op: 'delete', ...id },
+                confirm: { title: `Delete “${coupon.code}”?`, description: 'A used coupon cannot be deleted. Turn it off instead.' },
+              },
+            ]}
+          />
+        }
       />
 
       <CouponForm fields={{ op: 'update', ...id }} submit="Save">
@@ -50,7 +65,7 @@ export function CouponEditor({ detail, now, locale }: { detail: StudioCouponDeta
       </CouponForm>
 
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Checkout links
         </Heading>
         <Text variant="note">These links open the checkout with the coupon already applied. Buyers can still remove it.</Text>
@@ -66,16 +81,6 @@ export function CouponEditor({ detail, now, locale }: { detail: StudioCouponDeta
       </Stack>
 
       <CouponReport report={report} locale={locale} />
-
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          Delete
-        </Heading>
-        <Text variant="note">A used coupon cannot be deleted. Turn it off instead.</Text>
-        <div className={styles.actions}>
-          <CouponForm fields={{ op: 'delete', ...id }} submit="Delete coupon" variant="danger" confirm={{ title: `Delete “${coupon.code}”?` }} />
-        </div>
-      </Stack>
     </Stack>
   );
 }

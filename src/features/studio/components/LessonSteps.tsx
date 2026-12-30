@@ -23,7 +23,7 @@ export function LessonSteps({ lessonId, steps, librarySteps, stepHref }: Props) 
             <li key={id} className={styles.step}>
               <Icon name="step" />
               <span className={styles.name}>
-                <AppLink href={stepHref(step.id)}>{step.title}</AppLink>
+                <AppLink pane href={stepHref(step.id)}>{step.title}</AppLink>
               </span>
               {step.status === 'draft' ? <PublishStatusBadge status={step.status} /> : null}
               <span className={styles.tools}>

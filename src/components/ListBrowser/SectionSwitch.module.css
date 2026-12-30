@@ -1,0 +1,6 @@
+/* One column (phone, tablet): each segment is as high as a finger needs. */
+@media (max-width: 1099.98px) {
+  .sections {
+    --mds-control-h-md: calc(var(--mds-tap-min) + 2 * var(--mds-pad-segment));
+  }
+}

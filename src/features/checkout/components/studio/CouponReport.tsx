@@ -20,7 +20,7 @@ export function CouponReport({ report, locale }: { report: Report; locale: strin
   ];
   return (
     <Stack gap="base">
-      <Heading level={2} variant="subtitle">
+      <Heading level={3} variant="subtitle">
         Report
       </Heading>
       <dl className={styles.stats}>

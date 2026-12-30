@@ -1,21 +1,24 @@
 // Studio > Clubs (G32): list + create (same shape as Studio > Coaching > Products), and one club in
 // tabs: ClubHead (title, draft notice, link to its automatic group) over Meetings (community feature,
 // composed by the page), ClubMembers, Email (ClubEmailForm) and ClubSettings.
+import { ActionMenu } from '@/components/ActionMenu/ActionMenu';
 import { DialogButton } from '@/components/Dialog/DialogButton';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
+import { ListBrowser } from '@/components/ListBrowser/ListBrowser';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
-import { ButtonLink, LinkRow } from '@/components/ui/links';
+import { ButtonLink } from '@/components/ui/links';
 import { EmptyState, Field, Input, ListGroup, ListItem, Stack, Text } from '@/components/ui/mds';
 import type { Product } from '@/lib/data/types';
 import type { ClubPerson, ClubSummary } from '../api/studio';
-import { studioClubEmailHref, studioClubHref, studioClubMembersHref, studioClubsHref, studioClubSettingsHref } from '../paths';
+import { studioClubEmailHref, studioClubHref, studioClubMembersHref, studioClubSettingsHref } from '../paths';
+import { editClubsAction } from '../actions';
 import { ClubForm } from './forms';
 
 const memberLabel = (n: number): string => (n === 1 ? '1 member' : `${n} members`);
 
-export function NewClub() {
+function NewClub() {
   return (
     <DialogButton label="New club">
       <ClubForm fields={{ op: 'createClub' }} submit="Create club" done="Created">
@@ -28,20 +31,14 @@ export function NewClub() {
 }
 
 export function ClubList({ clubs }: { clubs: ClubSummary[] }) {
-  if (clubs.length === 0) return <EmptyState title="No clubs yet" description="A club has members, meetings and its own community group." />;
-  return (
-    <ListGroup aria-label="Clubs">
-      {clubs.map(({ club, memberCount, price }) => (
-        <LinkRow
-          key={club.id}
-          href={studioClubHref(club.id)}
-          title={club.title}
-          description={`${price} · ${memberLabel(memberCount)}`}
-          trailing={<PublishStatusBadge status={club.status} />}
-        />
-      ))}
-    </ListGroup>
-  );
+  const rows = clubs.map(({ club, memberCount, price }) => ({
+    href: studioClubHref(club.id),
+    title: club.title,
+    description: `${price} · ${memberLabel(memberCount)}`,
+    trailing: <PublishStatusBadge status={club.status} />,
+  }));
+  const empty = { title: 'No clubs yet', description: 'A club has members, meetings and its own community group.' };
+  return <ListBrowser label="Search your clubs" sections={[{ value: 'clubs', label: 'Clubs', action: <NewClub />, rows, empty }]} />;
 }
 
 export function ClubMembers({ clubId, members, locale }: { clubId: string; members: ClubPerson[]; locale: string }) {
@@ -75,14 +72,28 @@ export function ClubHead({ club, channelHref }: { club: Product; channelHref: st
     <Stack gap="base">
       <PageHeader
         title={club.title}
-        crumbs={[{ label: 'Clubs', href: studioClubsHref }]}
+        level={2}
         badges={<PublishStatusBadge status={club.status} />}
         actions={
-          channelHref ? (
-            <ButtonLink href={channelHref} variant="secondary" size="sm">
-              Open club group
-            </ButtonLink>
-          ) : null
+          <>
+            {channelHref ? (
+              <ButtonLink href={channelHref} variant="secondary" size="sm">
+                Open club group
+              </ButtonLink>
+            ) : null}
+            <ActionMenu
+              label={`More for ${club.title}`}
+              action={editClubsAction}
+              items={[
+                {
+                  label: 'Delete club',
+                  fields: { op: 'deleteClub', productId: club.id },
+                  confirm: { title: `Delete "${club.title}"?`, description: 'Its members, meetings and group with all posts are deleted too.' },
+                  done: 'Deleted',
+                },
+              ]}
+            />
+          </>
         }
       />
       {club.status === 'draft' ? (
@@ -112,18 +123,8 @@ export function ClubHead({ club, channelHref }: { club: Product; channelHref: st
 
 export function ClubSettings({ club, imageSrc }: { club: Product; imageSrc: ImageSrc }) {
   return (
-    <Stack gap="loose">
-      <ClubForm fields={{ op: 'updateProduct', productId: club.id }} submit="Save details">
-        <ProductFields product={club} imageSrc={imageSrc} />
-      </ClubForm>
-      <ClubForm
-        inline
-        variant="danger"
-        submit="Delete club"
-        done="Deleted"
-        confirm={{ title: `Delete "${club.title}"?`, description: 'Its members, meetings and group with all posts are deleted too.' }}
-        fields={{ op: 'deleteClub', productId: club.id }}
-      />
-    </Stack>
+    <ClubForm fields={{ op: 'updateProduct', productId: club.id }} submit="Save details">
+      <ProductFields product={club} imageSrc={imageSrc} />
+    </ClubForm>
   );
 }

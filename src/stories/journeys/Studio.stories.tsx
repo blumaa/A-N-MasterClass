@@ -1,4 +1,5 @@
 import preview from '#storybook/preview';
+import { SEED_IDS } from '@/lib/data/fake/seed';
 import { SAMPLE_IDS } from '@/lib/data/fake/seedSample';
 import { screen, screenMeta } from '../screen/screenStory';
 import { ADMIN, HUB, SPACE } from './addresses';
@@ -7,12 +8,15 @@ const meta = preview.meta({ title: 'Journeys/8 Studio', ...screenMeta });
 
 export const Programs = meta.story(screen(`${SPACE}/studio`, ADMIN));
 export const OneProgram = meta.story(screen(`${SPACE}/studio/programs/shibari-101`, ADMIN));
+export const OneProgramStep = meta.story(screen(`${SPACE}/studio/programs/shibari-101/steps/step-intro`, ADMIN));
 export const ProgramSettings = meta.story(screen(`${SPACE}/studio/programs/shibari-101/settings`, ADMIN));
 export const ProgramColours = meta.story(screen(`${SPACE}/studio/programs/shibari-101/colours`, ADMIN));
 export const ContentLibrary = meta.story(screen(`${SPACE}/studio/library`, ADMIN));
 export const OneFile = meta.story(screen(`${SPACE}/studio/library/resources/${SAMPLE_IDS.audio}`, ADMIN));
 export const EditStep = meta.story(screen(`${SPACE}/studio/library/steps/step-intro`, ADMIN));
 export const Coaching = meta.story(screen(`${SPACE}/studio/coaching`, ADMIN));
+export const CoachingProducts = meta.story(screen(`${SPACE}/studio/coaching/products`, ADMIN));
+export const OneCoachingProduct = meta.story(screen(`${SPACE}/studio/coaching/products/${SEED_IDS.coaching}`, ADMIN));
 export const Clubs = meta.story(screen(`${SPACE}/studio/clubs`, ADMIN));
 export const OneClub = meta.story(screen(`${SPACE}/studio/clubs/${SAMPLE_IDS.club}`, ADMIN));
 export const ClubEmail = meta.story(screen(`${SPACE}/studio/clubs/${SAMPLE_IDS.club}/email`, ADMIN));
@@ -22,8 +26,12 @@ export const EditPage = meta.story(screen(`${SPACE}/studio/site/pages/page-alexa
 export const Look = meta.story(screen(`${SPACE}/studio/branding`, ADMIN));
 export const FrontPage = meta.story(screen(`${SPACE}/studio/front-page`, ADMIN));
 export const People = meta.story(screen(`${SPACE}/studio/people`, ADMIN));
+export const OnePerson = meta.story(screen(`${SPACE}/studio/people/${SEED_IDS.student}`, ADMIN));
 export const Team = meta.story(screen(`${SPACE}/studio/team`, ADMIN));
 export const Sales = meta.story(screen(`${SPACE}/studio/offers`, ADMIN));
+export const OneOffer = meta.story(screen(`${SPACE}/studio/offers/${SAMPLE_IDS.offer}`, ADMIN));
+export const Coupons = meta.story(screen(`${SPACE}/studio/coupons`, ADMIN));
+export const OneCoupon = meta.story(screen(`${SPACE}/studio/coupons/${SAMPLE_IDS.coupon}`, ADMIN));
 export const Payments = meta.story(screen(`${SPACE}/studio/payments`, ADMIN));
 export const SharedStudio = meta.story(screen(`${HUB}/studio/communities`, ADMIN));
 export const Spaces = meta.story(screen(`${HUB}/studio/spaces`, ADMIN));

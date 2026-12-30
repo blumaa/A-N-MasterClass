@@ -28,9 +28,10 @@ export async function editClubsAction(_prev: ActionState, form: FormData): Promi
   const result = await editClubs(getRepo(), viewer, command);
   if (!result.ok) return { message: failureMessage(result, NO_EDIT) };
   drainSoon();
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (command.op === 'createClub' && result.id) redirect(studioClubHref(result.id));
   if (command.op === 'deleteClub') redirect(studioClubsHref);
-  refresh();
   return null;
 }
 

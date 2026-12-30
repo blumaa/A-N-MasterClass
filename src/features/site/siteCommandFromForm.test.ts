@@ -69,6 +69,11 @@ describe('siteCommandFromForm', () => {
     });
   });
 
+  it('reads the blog switch', () => {
+    expect(siteCommandFromForm(form({ op: 'showBlog', on: 'true' }))).toEqual({ ok: true, command: { op: 'showBlog', on: true } });
+    expect(siteCommandFromForm(form({ op: 'showBlog', on: 'false' }))).toEqual({ ok: true, command: { op: 'showBlog', on: false } });
+  });
+
   it('refuses unknown ops and section kinds', () => {
     expect(siteCommandFromForm(form({ op: 'nope' })).ok).toBe(false);
     expect(siteCommandFromForm(form({ op: 'addSection', pageId: 'p', kind: 'marquee' })).ok).toBe(false);

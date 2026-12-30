@@ -6,7 +6,6 @@ import { Stack } from '@/components/ui/mds';
 import { libraryLesson } from '@/features/studio/api/library';
 import { ItemHead } from '@/features/studio/components/ItemHead';
 import { LessonEditor } from '@/features/studio/components/LessonEditor';
-import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -33,7 +32,7 @@ export default async function StudioLibraryLessonPage({ params }: Props) {
   if (!data) notFound();
   return (
     <Stack gap="loose">
-      <ItemHead type="lessons" item={data.lesson} crumbs={[{ label: 'Content library', href: studioLibraryHref }]} />
+      <ItemHead type="lessons" item={data.lesson} />
       <LessonEditor data={data} />
     </Stack>
   );

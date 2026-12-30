@@ -250,7 +250,7 @@ describe('public reads', () => {
     await withText(b);
     await run({ op: 'publish', pageId: b });
     await create('Draft', 'draft', 'post');
-    expect((await blogPosts(repo, SEED_IDS.alexander)).map((p) => p.slug)).toEqual(['new', 'old']);
+    expect((await blogPosts(repo, SEED_IDS.alexander))!.map((p) => p.slug)).toEqual(['new', 'old']);
     expect(await publicPost(repo, SEED_IDS.alexander, 'draft')).toBeNull();
     expect((await publicPost(repo, SEED_IDS.alexander, 'old'))?.page.title).toBe('Old');
     expect(await publicPost(repo, SEED_IDS.natasha, 'old')).toBeNull();
@@ -266,6 +266,40 @@ describe('public reads', () => {
     expect(chrome.header).toEqual([{ label: 'About', href: '/about' }]);
     expect(chrome.legal.map((l) => l.label)).toEqual(['Legal notice', 'Privacy policy', 'Terms']);
     expect(chrome.legal[0]!.href).toBe('/imprint');
+  });
+
+  it('blog off: no blog, no posts, no blog links; on again brings all back', async () => {
+    const space = SEED_IDS.alexander;
+    const header = [{ label: 'About', href: '/about' }, { label: 'Blog', href: '/blog' }];
+    await run({ op: 'saveNav', header, footer: [{ label: 'First', href: '/blog/hello' }] });
+    const id = await create('Hello', 'hello', 'post');
+    await withText(id);
+    await run({ op: 'publish', pageId: id });
+
+    expect(await run({ op: 'showBlog', on: false })).toEqual({ ok: true });
+    expect(await blogPosts(repo, space)).toBeNull();
+    expect(await publicPost(repo, space, 'hello')).toBeNull();
+    expect(await siteChrome(repo, space)).toMatchObject({ header: [header[0]], footer: [] });
+    expect(await studioSite(repo, await owner())).toMatchObject({ blog: { on: false, linked: true }, header });
+    expect(await studioPage(repo, await owner(), id)).toMatchObject({ visible: false });
+
+    // Saving the menu leaves the switch alone.
+    await run({ op: 'saveNav', header, footer: [] });
+    expect(await blogPosts(repo, space)).toBeNull();
+
+    await run({ op: 'showBlog', on: true });
+    expect((await blogPosts(repo, space))!.map((p) => p.slug)).toContain('hello');
+    expect((await siteChrome(repo, space)).header).toEqual(header);
+    expect(await studioPage(repo, await owner(), id)).toMatchObject({ visible: true });
+  });
+
+  it('only site editors switch the blog', async () => {
+    expect(await run({ op: 'showBlog', on: false }, await as(null))).toMatchObject({ error: 'forbidden' });
+  });
+
+  it('tells studio when no menu links the blog', async () => {
+    await run({ op: 'saveNav', header: [], footer: [] });
+    expect((await studioSite(repo, await owner()))!.blog).toEqual({ on: true, linked: false });
   });
 
   it('gives studio the legal gaps', async () => {

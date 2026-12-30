@@ -45,4 +45,5 @@ export const toSiteNav = (r: Row<'site_nav'>): SiteNav => ({
   spaceId: r.space_id,
   header: r.header as unknown as NavItem[],
   footer: r.footer as unknown as NavItem[],
+  blogOn: r.blog_on,
 });

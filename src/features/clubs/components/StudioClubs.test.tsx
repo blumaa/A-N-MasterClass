@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/lib/data/types';
-import { ClubHead, ClubList, ClubMembers, ClubSettings, NewClub } from './StudioClubs';
+import { ClubHead, ClubList, ClubMembers, ClubSettings } from './StudioClubs';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/studio/clubs/c1/members', useRouter: () => ({}) }));
 vi.mock('../actions', () => ({ editClubsAction: vi.fn() }));
@@ -26,7 +26,7 @@ describe('ClubList', () => {
 
 describe('NewClub', () => {
   it('asks only for a title and says it is free', () => {
-    render(<NewClub />);
+    render(<ClubList clubs={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'New club' }));
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     expect(screen.getByText(/free to join/)).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('ClubHead', () => {
 
   it('draft: says members cannot see it and offers Publish', () => {
     head();
-    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Book club' })).toBeInTheDocument();
     expect(screen.getByText(/Only staff see this club/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish club' })).toBeInTheDocument();
   });
@@ -49,6 +49,13 @@ describe('ClubHead', () => {
     head({ status: 'published' });
     expect(screen.queryByText(/Only staff see this club/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publish club' })).toBeNull();
+  });
+
+  it('keeps delete in the menu and asks first', async () => {
+    head();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Book club' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete club' }));
+    expect(await screen.findByText('Delete "Book club"?')).toBeInTheDocument();
   });
 
   it('has a tab per page, the open one current', () => {
@@ -87,9 +94,8 @@ describe('ClubMembers', () => {
 });
 
 describe('ClubSettings', () => {
-  it('edits details and offers delete', () => {
+  it('edits details', () => {
     render(<ClubSettings club={club} imageSrc={String} />);
     expect(screen.getByDisplayValue('Book club')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete club' })).toBeInTheDocument();
   });
 });

@@ -22,9 +22,10 @@ export async function editSiteAction(_prev: SiteEditState, form: FormData): Prom
   const { command } = parsed;
   const result = await editSite(getRepo(), viewer, command, new Date());
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (command.op === 'createPage' && result.id) redirect(studioPageHref(result.id));
   if (command.op === 'deletePage') redirect(studioSiteHref);
   // TODO(supabase): revalidateTag for the space's public pages once ISR is on (pages render dynamically now).
-  refresh();
   return null;
 }

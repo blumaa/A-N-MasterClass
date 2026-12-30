@@ -1,11 +1,13 @@
 // Studio > Site: pages, blog posts, legal checklist (G25).
-import { Badge, EmptyState, Field, Input, ListGroup, Stack, Text } from '@/components/ui/mds';
+import { Badge, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { DialogButton } from '@/components/Dialog/DialogButton';
-import { SubHead } from '@/components/SubHead/SubHead';
-import { LinkRow } from '@/components/ui/links';
+import { OnOffSetting } from '@/components/OnOffSetting/OnOffSetting';
+import { AppLink } from '@/components/ui/links';
+import { ListBrowser } from '@/components/ListBrowser/ListBrowser';
 import type { Page, PageKind } from '@/lib/data/types';
-import type { StudioSite } from '../api/site';
-import { pageHref, studioPageHref } from '../paths';
+import { editSiteAction } from '../actions';
+import type { BlogState, StudioSite } from '../api/site';
+import { blogHref, pageHref, studioNavHref, studioPageHref } from '../paths';
 import { LEGAL_LABELS, hasUnpublishedChanges } from '../rules';
 import { SiteForm } from './SiteForm';
 
@@ -19,45 +21,65 @@ function describe(page: Page): string {
   return [pageHref(page), ...flags].join(' · ');
 }
 
-function PageGroup({ title, pages, kind, empty, hint }: { title: string; pages: Page[]; kind: PageKind; empty: string; hint: string }) {
+const rowOf = (p: Page) => ({ href: studioPageHref(p.id), title: p.title, description: describe(p), trailing: <Status page={p} /> });
+
+function NewPage({ kind }: { kind: PageKind }) {
   return (
-    <Stack gap="base">
-      <SubHead
-        title={title}
-        action={
-          <DialogButton label={`New ${kind}`}>
-            <SiteForm fields={{ op: 'createPage', kind }} submit={`Create ${kind}`}>
-              <Field label="Title" hint="Starts as a draft. You add sections next.">
-                <Input name="title" required />
-              </Field>
-            </SiteForm>
-          </DialogButton>
-        }
-      />
-      {pages.length === 0 ? (
-        <EmptyState title={empty} description={hint} />
-      ) : (
-        <ListGroup aria-label={title}>
-          {pages.map((p) => (
-            <LinkRow key={p.id} href={studioPageHref(p.id)} title={p.title} description={describe(p)} trailing={<Status page={p} />} />
-          ))}
-        </ListGroup>
-      )}
-    </Stack>
+    <DialogButton label={`New ${kind}`}>
+      <SiteForm fields={{ op: 'createPage', kind }} submit={`Create ${kind}`}>
+        <Field label="Title" hint="Starts as a draft. You add sections next.">
+          <Input name="title" required />
+        </Field>
+      </SiteForm>
+    </DialogButton>
   );
 }
 
-export function SiteOverview({ site }: { site: StudioSite }) {
+export function LegalGaps({ gaps }: { gaps: StudioSite['legalGaps'] }) {
+  if (gaps.length === 0) return null;
   return (
-    <Stack gap="loose">
-      {site.legalGaps.length > 0 ? (
-        <Text role="alert" tone="danger">
-          Missing published legal pages: {site.legalGaps.map((k) => LEGAL_LABELS[k]).join(', ')}. Create each page and pick its type under
-          Page settings.
-        </Text>
-      ) : null}
-      <PageGroup title="Pages" kind="page" pages={site.pages} empty="No pages yet" hint="Start with a home page, then one about you." />
-      <PageGroup title="Blog posts" kind="post" pages={site.posts} empty="No posts yet" hint="News, stories or tips. They show on your blog." />
-    </Stack>
+    <Text role="alert" tone="danger">
+      Missing published legal pages: {gaps.map((k) => LEGAL_LABELS[k]).join(', ')}. Create each page and pick its type under Page settings.
+    </Text>
+  );
+}
+
+/** What the blog switch means now, and the one link that helps next. */
+function blogNote({ on, linked }: BlogState) {
+  if (!on) return { description: 'Visitors cannot open your blog and see no links to it. Your posts are kept.' };
+  if (linked) return { description: 'Visitors can read your published posts.', link: <AppLink href={blogHref}>View blog</AppLink> };
+  return { description: 'Visitors can read your published posts, but your menu has no link to the blog.', link: <AppLink href={studioNavHref}>Add it to the menu</AppLink> };
+}
+
+const ShowBlog = ({ blog }: { blog: BlogState }) => (
+  <OnOffSetting title="Show blog" on={blog.on} {...blogNote(blog)} action={editSiteAction} op="showBlog" />
+);
+
+export function SiteOverview({ site: { pages, posts, blog } }: { site: Pick<StudioSite, 'pages' | 'posts' | 'blog'> }) {
+  return (
+    <ListBrowser
+      label="Search your pages"
+      sections={[
+        {
+          value: 'pages',
+          label: 'Pages',
+          action: <NewPage kind="page" />,
+          rows: pages.map(rowOf),
+          empty: { title: 'No pages yet', description: 'Start with a home page, then one about you.' },
+        },
+        {
+          value: 'posts',
+          label: 'Blog posts',
+          action: (
+            <Stack gap="loose">
+              <NewPage kind="post" />
+              <ShowBlog blog={blog} />
+            </Stack>
+          ),
+          rows: posts.map(rowOf),
+          empty: { title: 'No posts yet', description: 'News, stories or tips. They show on your blog.' },
+        },
+      ]}
+    />
   );
 }

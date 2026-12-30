@@ -58,6 +58,8 @@ export async function platformAction(_prev: PlatformFormState, form: FormData): 
 export async function newOrganizationAction(_prev: PlatformFormState, form: FormData): Promise<PlatformFormState> {
   const result = await run(form);
   if (!result.ok) return { message: message(result) };
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   redirect(platformOrganizationHref(result.slug ?? ''));
 }
 

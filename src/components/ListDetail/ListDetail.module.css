@@ -1,0 +1,46 @@
+.list,
+.pane {
+  min-inline-size: 0;
+}
+
+.pane:focus {
+  outline: none;
+}
+
+.back {
+  margin-block-end: var(--mds-space-4);
+}
+
+/* One at a time: the list, or the open item. */
+@media (max-width: 1099.98px) {
+  .open .list,
+  .layout:not(.open) .pane,
+  .behind {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(20rem, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: var(--mds-space-6);
+  }
+
+  /* The list scrolls with the page; the pane stays in view and scrolls by itself when it is taller. */
+  .split .pane {
+    position: sticky;
+    inset-block-start: calc(var(--space-header-h) + var(--mds-space-4));
+    max-block-size: calc(100dvh - var(--space-header-h) - 2 * var(--mds-space-4));
+    overflow-y: auto;
+    padding: var(--mds-space-6);
+    background: var(--mds-surface-card);
+    border: 1px solid var(--mds-border-subtle);
+    border-radius: var(--mds-radius-card);
+  }
+
+  .back {
+    display: none;
+  }
+}

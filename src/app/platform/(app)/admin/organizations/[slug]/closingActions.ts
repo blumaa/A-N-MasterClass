@@ -20,10 +20,11 @@ export async function closingAction(_prev: PlatformFormState, form: FormData): P
   if (!(await currentPlatformAdmin())) return { message: FORBIDDEN };
   const result = await runClosingCommand(getRepo(), parsed.command, finishClosing);
   if (!result.ok) return { message: failureMessage(result, FORBIDDEN) };
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (parsed.command.op === 'deleteOrganization') {
     drainSoon();
     redirect(platformOrganizationsHref);
   }
-  refresh();
   return null;
 }
