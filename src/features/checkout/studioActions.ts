@@ -27,9 +27,10 @@ export async function editOfferAction(_prev: StudioFormState, form: FormData): P
   const { command } = parsed;
   const result = await editOffers(getRepo(), viewer, command);
   if (!result.ok) return { message: failureMessage(result, OFFERS_FORBIDDEN) };
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (command.op === 'create' && result.id) redirect(studioOfferHref(result.id));
   if (command.op === 'delete') redirect(studioOffersHref);
-  refresh();
   return null;
 }
 
@@ -42,9 +43,10 @@ export async function editCouponAction(_prev: StudioFormState, form: FormData): 
   const { command } = parsed;
   const result = await editCoupons(getRepo(), viewer, command);
   if (!result.ok) return { message: failureMessage(result, OFFERS_FORBIDDEN) };
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   if (command.op === 'create' && result.id) redirect(studioCouponHref(result.id));
   if (command.op === 'delete') redirect(studioCouponsHref);
-  refresh();
   return null;
 }
 

@@ -2,7 +2,7 @@
 // List on the left, the open item on the right (G58). Lives in a layout, so the list keeps its place, search and
 // scroll while items change. One pane only: the next item replaces it. Narrow screens show the list or the item.
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { BackLink } from '@/components/ui/links';
 import styles from './ListDetail.module.css';
 
@@ -23,6 +23,9 @@ type Props = Items & {
   children: ReactNode;
 };
 
+/** The design system makes page scrolling smooth; a new screen starts in place, it does not glide there. */
+const jumpTo = (top: number) => window.scrollTo({ top, behavior: 'instant' });
+
 /** Phone: open an item at its top, come back to the same spot of the list. Wide: only the pane goes to its top. */
 function usePlace(open: boolean) {
   const path = usePathname();
@@ -31,7 +34,8 @@ function usePlace(open: boolean) {
   const last = useRef({ path, open });
   const spot = useRef(0);
   const covered = useRef(false);
-  useEffect(() => {
+  // Layout effect: the item is at its top before it shows, no jump after.
+  useLayoutEffect(() => {
     const before = last.current;
     last.current = { path, open };
     if (before.path === path) return;
@@ -39,10 +43,10 @@ function usePlace(open: boolean) {
     if (open) {
       covered.current = !listRef.current?.offsetParent;
       if (!covered.current) return;
-      window.scrollTo(0, 0);
+      jumpTo(0);
       paneRef.current?.focus({ preventScroll: true });
     } else if (before.open && covered.current) {
-      window.scrollTo(0, spot.current);
+      jumpTo(spot.current);
       spot.current = 0;
     }
   }, [path, open]);

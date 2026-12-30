@@ -45,8 +45,8 @@ it('phone: the item starts at its top, going back returns to the same spot of th
   fireEvent.click(screen.getByText('One'));
   path = '/things/1';
   rerender(ui());
-  expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
   path = '/things';
   rerender(ui());
-  expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 640, behavior: 'instant' });
 });

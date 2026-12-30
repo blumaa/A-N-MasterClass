@@ -14,6 +14,7 @@ async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Prom
   await dialog.getByRole('textbox', { name: 'Price' }).fill('0');
   await dialog.getByRole('button', { name: 'Create offer' }).click();
   await expect(openItem(page, 'Open offer').getByRole('heading', { level: 2, name: title })).toBeVisible();
+  await expectMarked(page, 'Offers', title);
   await page.getByRole('checkbox', { name: product }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
   await expectSaved(page);
@@ -35,6 +36,10 @@ async function makeContent(page: Page, type: string, name: string): Promise<void
 
 /** The item open beside its list (G58). */
 const openItem = (page: Page, name: string) => page.getByRole('region', { name });
+
+/** The list beside the open item knows it too: new things show without a reload. */
+const expectMarked = (page: Page, list: string, name: string) =>
+  expect(page.getByRole('list', { name: list }).getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
 
 const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
 
@@ -65,6 +70,7 @@ test('content library: make a link, use it in a step, delete is off while used',
   const make = async (type: string, name: string) => {
     await makeContent(page, type, name);
     await expect(openItem(page, 'Open content').getByRole('heading', { level: 2, name })).toBeVisible();
+    await expectMarked(page, type === 'Step' ? 'Steps' : 'Files', name);
   };
   await make('Link', link);
   await expect(page.getByRole('button', { name: 'Delete for good' })).toBeEnabled();
@@ -160,7 +166,7 @@ test('offer and coupon', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Discount' }).fill('20');
   await dialog.getByRole('button', { name: 'Create coupon' }).click();
   await expect(openItem(page, 'Open coupon').getByRole('heading', { level: 2, name: code })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Coupons' }).getByRole('link', { name: code })).toHaveAttribute('aria-current', 'page');
+  await expectMarked(page, 'Coupons', code);
 });
 
 test('people: add, grant, revoke', async ({ page }) => {
@@ -277,6 +283,7 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
   await dialog.getByRole('button', { name: 'Create club' }).click();
   await expect(openItem(page, 'Open club').getByRole('heading', { level: 2, name: title })).toBeVisible();
+  await expectMarked(page, 'Clubs', title);
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
 

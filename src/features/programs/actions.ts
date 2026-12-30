@@ -25,9 +25,10 @@ export async function completeStepAction(_prev: CompleteState, form: FormData): 
 
   const result = await completeStep(getRepo(), viewer, program, step, done, new Date());
   if (!result.ok) return result;
+  // Before redirect: a list in a shared layout keeps its old rows otherwise.
+  refresh();
   // Kajabi: ticking moves on to the next lesson; un-ticking stays.
   if (done && result.nextStepId) redirect(stepHref(program, result.nextStepId));
-  refresh();
   return null;
 }
 
