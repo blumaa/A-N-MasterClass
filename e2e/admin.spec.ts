@@ -148,6 +148,27 @@ test('navigation: add header link', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Alexander', exact: true }).getByRole('link', { name: label })).toBeVisible();
 });
 
+test('blog: turn off, posts and links gone; turn on, back', async ({ page }) => {
+  const menuLink = page.getByRole('navigation', { name: 'Alexander', exact: true }).getByRole('link', { name: 'Blog' });
+  const turn = async (to: 'on' | 'off') => {
+    await page.goto('/studio/site');
+    await page.getByRole('radio', { name: 'Blog posts' }).check();
+    await page.getByRole('button', { name: `Turn ${to}` }).click();
+    await expect(page.getByRole('button', { name: to === 'on' ? 'Turn off' : 'Turn on' })).toBeVisible();
+  };
+  await turn('off');
+  await page.goto('/');
+  await expect(menuLink).toHaveCount(0);
+  await page.goto('/blog');
+  await expect(page.getByRole('heading', { level: 1, name: 'Blog' })).toHaveCount(0);
+
+  await turn('on');
+  await page.goto('/');
+  await expect(menuLink).toBeVisible();
+  await page.goto('/blog');
+  await expect(page.getByRole('heading', { level: 1, name: 'Blog' })).toBeVisible();
+});
+
 test('branding: change accent colour', async ({ page }) => {
   await page.goto('/studio/branding');
   await page.getByRole('textbox', { name: 'Accent', exact: true }).fill('#7a3a1c');

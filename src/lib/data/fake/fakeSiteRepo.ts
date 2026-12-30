@@ -3,7 +3,7 @@
 import { SLUG_PATTERN } from '@/lib/tenancy/slug';
 import { ConstraintError } from '../errors';
 import type { Repo } from '../repo';
-import type { Page, PublishedPage } from '../types';
+import type { Page, PublishedPage, SiteNav } from '../types';
 import type { Db } from './db';
 
 type SiteRepo = Pick<
@@ -39,6 +39,10 @@ function toPublished(p: Page): PublishedPage[] {
 }
 
 export function createFakeSiteRepo(db: Db, id: (prefix: string) => string): SiteRepo {
+  const navOf = (spaceId: string): SiteNav =>
+    db.siteNav.find((n) => n.spaceId === spaceId) ?? { spaceId, header: [], footer: [], blogOn: true };
+  /** Mirrors the filter of the published_pages view. */
+  const shown = (p: Page): boolean => p.kind === 'page' || navOf(p.spaceId).blogOn;
   const find = (pid: string): Page => {
     const row = db.pages.find((p) => p.id === pid);
     if (!row) throw new Error('page not found');
@@ -53,11 +57,11 @@ export function createFakeSiteRepo(db: Db, id: (prefix: string) => string): Site
       db.pages.find((p) => p.spaceId === spaceId && p.kind === kind && p.slug === slug) ?? null,
     publishedPages: async (spaceId) =>
       db.pages
-        .filter((p) => p.spaceId === spaceId)
+        .filter((p) => p.spaceId === spaceId && shown(p))
         .flatMap(toPublished)
         .toSorted((a, b) => a.title.localeCompare(b.title)),
     publishedPage: async (spaceId, kind, slug) =>
-      db.pages.filter((p) => p.spaceId === spaceId && p.kind === kind && p.slug === slug).flatMap(toPublished)[0] ?? null,
+      db.pages.filter((p) => p.spaceId === spaceId && p.kind === kind && p.slug === slug && shown(p)).flatMap(toPublished)[0] ?? null,
 
     async createPage(input) {
       const row: Page = {
@@ -98,8 +102,9 @@ export function createFakeSiteRepo(db: Db, id: (prefix: string) => string): Site
       return row;
     },
 
-    siteNav: async (spaceId) => db.siteNav.find((n) => n.spaceId === spaceId) ?? { spaceId, header: [], footer: [] },
-    async saveSiteNav(nav) {
+    siteNav: async (spaceId) => navOf(spaceId),
+    async saveSiteNav(patch) {
+      const nav = { ...navOf(patch.spaceId), ...patch };
       db.siteNav = [...db.siteNav.filter((n) => n.spaceId !== nav.spaceId), nav];
       return nav;
     },

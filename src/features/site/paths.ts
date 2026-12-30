@@ -2,6 +2,8 @@
 import type { Page } from '@/lib/data/types';
 
 export const blogHref = '/blog';
+/** The blog itself or a post. */
+export const isBlogHref = (href: string): boolean => href === blogHref || href.startsWith(`${blogHref}/`);
 export const pageHref = (page: Pick<Page, 'kind' | 'slug' | 'isHome'>): string =>
   page.kind === 'post' ? `${blogHref}/${page.slug}` : page.isHome ? '/' : `/${page.slug}`;
 

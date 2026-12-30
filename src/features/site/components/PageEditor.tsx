@@ -15,7 +15,7 @@ import { LEGAL_LABELS, hasUnpublishedChanges } from '../rules';
 import { SectionEditor } from './SectionEditor';
 import { SiteForm } from './SiteForm';
 
-type Props = { page: Page; versions: readonly PageVersion[]; choices: SectionChoices; images?: ImageUrls };
+type Props = { page: Page; versions: readonly PageVersion[]; choices: SectionChoices; images?: ImageUrls; /** Can visitors reach it once published? */ visible: boolean };
 
 function Settings({ page }: { page: Page }) {
   return (
@@ -51,15 +51,27 @@ function Settings({ page }: { page: Page }) {
   );
 }
 
-function Header({ page }: { page: Page }) {
+/** Under the title: who sees it now. */
+function reach(page: Page, visible: boolean) {
+  if (page.published === null) return 'Only the team sees it until you publish.';
+  if (!visible) return 'Your blog is off, so visitors do not see this post.';
+  return (
+    <AppLink href={pageHref(page)} variant="standalone">
+      {`View live ${page.kind}`}
+    </AppLink>
+  );
+}
+
+function Header({ page, visible }: Pick<Props, 'page' | 'visible'>) {
+  const { kind } = page;
   const live = page.published !== null;
   const changes = hasUnpublishedChanges(page);
   const ref = { pageId: page.id };
   const more: ActionMenuItem[] = [
     ...(live
-      ? [{ label: 'Unpublish', fields: { op: 'unpublish', ...ref }, confirm: { title: 'Unpublish this page?', description: 'Visitors no longer see it. Your draft stays.', tone: 'warning' as const }, done: 'Unpublished' }]
+      ? [{ label: 'Unpublish', fields: { op: 'unpublish', ...ref }, confirm: { title: `Unpublish this ${kind}?`, description: 'Visitors no longer see it. Your draft stays.', tone: 'warning' as const }, done: 'Unpublished' }]
       : []),
-    { label: 'Delete page', fields: { op: 'deletePage', ...ref }, confirm: { title: 'Delete this page?', description: 'This cannot be undone.' } },
+    { label: `Delete ${kind}`, fields: { op: 'deletePage', ...ref }, confirm: { title: `Delete this ${kind}?`, description: 'This cannot be undone.' } },
   ];
   return (
     <PageHeader
@@ -71,7 +83,7 @@ function Header({ page }: { page: Page }) {
           {live && changes ? <Badge tone="warning">Unpublished changes</Badge> : null}
         </>
       }
-      description={live ? <AppLink href={pageHref(page)} variant="standalone">View live page</AppLink> : 'Only the team sees it until you publish.'}
+      description={reach(page, visible)}
       actions={
         <>
           {!live || changes ? (
@@ -80,7 +92,7 @@ function Header({ page }: { page: Page }) {
           <ButtonLink href={studioPreviewHref(page.id)} variant="secondary" size="sm">
             Preview draft
           </ButtonLink>
-          <DialogButton label="Page settings" variant="secondary">
+          <DialogButton label={kind === 'post' ? 'Post settings' : 'Page settings'} variant="secondary">
             <Settings page={page} />
           </DialogButton>
           <ActionMenu label={`More for ${page.title}`} action={editSiteAction} items={more} />
@@ -90,7 +102,7 @@ function Header({ page }: { page: Page }) {
   );
 }
 
-function Sections({ page, choices, images }: Omit<Props, 'versions'>) {
+function Sections({ page, choices, images }: Omit<Props, 'versions' | 'visible'>) {
   return (
     <Stack gap="base">
       <SubHead
@@ -151,10 +163,10 @@ function Versions({ page, versions }: { page: Page; versions: readonly PageVersi
   );
 }
 
-export function PageEditor({ page, versions, choices, images }: Props) {
+export function PageEditor({ page, versions, choices, images, visible }: Props) {
   return (
     <Stack gap="loose">
-      <Header page={page} />
+      <Header page={page} visible={visible} />
       <Sections page={page} choices={choices} images={images} />
       <Versions page={page} versions={versions} />
     </Stack>

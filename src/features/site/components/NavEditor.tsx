@@ -22,10 +22,11 @@ function Links({ prefix, title, items }: { prefix: 'header' | 'footer'; title: s
   );
 }
 
-export function NavEditor({ header, footer }: { header: readonly NavItem[]; footer: readonly NavItem[] }) {
+export function NavEditor({ header, footer, blogOn }: { header: readonly NavItem[]; footer: readonly NavItem[]; blogOn: boolean }) {
   return (
     <SiteForm fields={{ op: 'saveNav' }} submit="Save navigation">
       <Text tone="secondary">Legal pages are added to the footer automatically.</Text>
+      {blogOn ? null : <Text tone="secondary">Your blog is off, so visitors do not see links to it.</Text>}
       <Links key={`header ${JSON.stringify(header)}`} prefix="header" title="Header" items={header} />
       <Links key={`footer ${JSON.stringify(footer)}`} prefix="footer" title="Footer" items={footer} />
     </SiteForm>

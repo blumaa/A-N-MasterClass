@@ -28,5 +28,5 @@ export default async function StudioPageEditor({ params }: Props) {
   const { space, id } = await params;
   const data = await load(space, id);
   if (!data) notFound();
-  return <PageEditor page={data.page} versions={data.versions} choices={data.choices} images={sectionImages(data.page.draft, siteImageSrc)} />;
+  return <PageEditor page={data.page} versions={data.versions} visible={data.visible} choices={data.choices} images={sectionImages(data.page.draft, siteImageSrc)} />;
 }

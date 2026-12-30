@@ -1,10 +1,13 @@
 // Studio > Site: pages, blog posts, legal checklist (G25).
-import { Badge, Field, Input, Text } from '@/components/ui/mds';
+import { Badge, Field, Input, Stack, Text } from '@/components/ui/mds';
 import { DialogButton } from '@/components/Dialog/DialogButton';
+import { OnOffSetting } from '@/components/OnOffSetting/OnOffSetting';
+import { AppLink } from '@/components/ui/links';
 import { ListBrowser } from '@/components/ListBrowser/ListBrowser';
 import type { Page, PageKind } from '@/lib/data/types';
-import type { StudioSite } from '../api/site';
-import { pageHref, studioPageHref } from '../paths';
+import { editSiteAction } from '../actions';
+import type { BlogState, StudioSite } from '../api/site';
+import { blogHref, pageHref, studioNavHref, studioPageHref } from '../paths';
 import { LEGAL_LABELS, hasUnpublishedChanges } from '../rules';
 import { SiteForm } from './SiteForm';
 
@@ -41,7 +44,18 @@ export function LegalGaps({ gaps }: { gaps: StudioSite['legalGaps'] }) {
   );
 }
 
-export function SiteOverview({ site: { pages, posts } }: { site: Pick<StudioSite, 'pages' | 'posts'> }) {
+/** What the blog switch means now, and the one link that helps next. */
+function blogNote({ on, linked }: BlogState) {
+  if (!on) return { description: 'Visitors cannot open your blog and see no links to it. Your posts are kept.' };
+  if (linked) return { description: 'Visitors can read your published posts.', link: <AppLink href={blogHref}>View blog</AppLink> };
+  return { description: 'Visitors can read your published posts, but your menu has no link to the blog.', link: <AppLink href={studioNavHref}>Add it to the menu</AppLink> };
+}
+
+const ShowBlog = ({ blog }: { blog: BlogState }) => (
+  <OnOffSetting title="Show blog" on={blog.on} {...blogNote(blog)} action={editSiteAction} op="showBlog" />
+);
+
+export function SiteOverview({ site: { pages, posts, blog } }: { site: Pick<StudioSite, 'pages' | 'posts' | 'blog'> }) {
   return (
     <ListBrowser
       label="Search your pages"
@@ -56,7 +70,12 @@ export function SiteOverview({ site: { pages, posts } }: { site: Pick<StudioSite
         {
           value: 'posts',
           label: 'Blog posts',
-          action: <NewPage kind="post" />,
+          action: (
+            <Stack gap="loose">
+              <NewPage kind="post" />
+              <ShowBlog blog={blog} />
+            </Stack>
+          ),
           rows: posts.map(rowOf),
           empty: { title: 'No posts yet', description: 'News, stories or tips. They show on your blog.' },
         },

@@ -115,12 +115,24 @@ describe('page versions', () => {
 
 describe('site nav', () => {
   it('is empty until saved, then upserts per space', async () => {
-    expect(await repo.siteNav('s1')).toEqual({ spaceId: 's1', header: [], footer: [] });
+    expect(await repo.siteNav('s1')).toEqual({ spaceId: 's1', header: [], footer: [], blogOn: true });
     const nav = { spaceId: 's1', header: [{ label: 'About', href: '/about' }], footer: [] };
     await repo.saveSiteNav(nav);
     await repo.saveSiteNav({ ...nav, footer: [{ label: 'Blog', href: '/blog' }] });
     expect((await repo.siteNav('s1')).footer).toHaveLength(1);
     expect(repo.db.siteNav).toHaveLength(1);
     expect((await repo.siteNav('s2')).header).toEqual([]);
+  });
+
+  it('blog off hides published posts from visitors, links stay saved', async () => {
+    const post = await repo.createPage({ spaceId: 's1', kind: 'post', slug: 'hello', title: 'Hello' });
+    await repo.updatePage(post.id, { published: [newSection('text', 't')], publishedAt: new Date('2026-01-01') });
+    const header = [{ label: 'Blog', href: '/blog' }];
+    await repo.saveSiteNav({ spaceId: 's1', header });
+    expect(await repo.saveSiteNav({ spaceId: 's1', blogOn: false })).toEqual({ spaceId: 's1', header, footer: [], blogOn: false });
+    expect(await repo.publishedPage('s1', 'post', 'hello')).toBeNull();
+    expect((await repo.publishedPages('s1')).filter((p) => p.kind === 'post')).toEqual([]);
+    await repo.saveSiteNav({ spaceId: 's1', blogOn: true });
+    expect(await repo.publishedPage('s1', 'post', 'hello')).not.toBeNull();
   });
 });

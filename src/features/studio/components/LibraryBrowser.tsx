@@ -3,38 +3,34 @@
 import { LibrarySearch } from '@/components/LibrarySearch/LibrarySearch';
 import { NothingMatches, SectionSwitch } from '@/components/ListBrowser/SectionSwitch';
 import { useOpenRowInSight } from '@/components/ListBrowser/useOpenRowInSight';
+import { OnOffSetting } from '@/components/OnOffSetting/OnOffSetting';
 import { AppLink } from '@/components/ui/links';
-import { Badge, EmptyState, Heading, Inline, ListGroup, Stack, Text } from '@/components/ui/mds';
+import { EmptyState, ListGroup, Stack } from '@/components/ui/mds';
 import { CONTENT_TYPES, RESOURCE_KINDS, type ContentType } from '@/lib/data/types';
 import { libraryHref } from '@/lib/routes';
+import { editContentAction } from '../actions';
 import type { Library, LibraryItem, MemberSwitch } from '../api/library';
 import { LIBRARY_KIND_LABELS, LIBRARY_SECTIONS } from '../contentKinds';
 import { filterLibrary } from '../filterLibrary';
 import { studioLibraryHref } from '../paths';
 import { useLibraryView } from '../useLibraryView';
-import { CommandForm } from './CommandForm';
 import { LibraryRow } from './LibraryRow';
 import { NewContent } from './NewContent';
 
 function MemberLibrary({ on }: MemberSwitch) {
   return (
-    <Stack gap="tight">
-      <Inline gap="tight" wrap>
-        <Heading level={2} variant="subtitle">
-          Member library
-        </Heading>
-        <Badge tone={on ? 'success' : 'neutral'}>{on ? 'On' : 'Off'}</Badge>
-      </Inline>
-      <Text tone="muted">
-        {on
+    <OnOffSetting
+      title="Member library"
+      on={on}
+      description={
+        on
           ? 'Members of your space can search everything marked "Show in library". Open a piece of content to change its mark.'
-          : 'A page where members of your space search the content you pick. Nothing shows until you turn it on.'}
-      </Text>
-      <Inline gap="tight" wrap>
-        <CommandForm inline fields={{ op: 'switchMemberLibrary', on: String(!on) }} submit={on ? 'Turn off' : 'Turn on'} />
-        {on ? <AppLink href={libraryHref}>See it as members do</AppLink> : null}
-      </Inline>
-    </Stack>
+          : 'A page where members of your space search the content you pick. Nothing shows until you turn it on.'
+      }
+      action={editContentAction}
+      op="switchMemberLibrary"
+      link={on ? <AppLink href={libraryHref}>See it as members do</AppLink> : null}
+    />
   );
 }
 

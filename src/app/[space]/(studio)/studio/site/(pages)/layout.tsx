@@ -22,7 +22,7 @@ export default async function StudioSiteLayout({ params, children }: LayoutProps
         </Stack>
       }
       label="Open page"
-      back={{ href: studioSiteHref, name: 'Pages' }}
+      back={{ href: studioSiteHref, name: 'Pages and posts' }}
       itemsUnder={studioPagesHref}
       empty={site.pages.length + site.posts.length === 0}
       list={<SiteOverview site={site} />}

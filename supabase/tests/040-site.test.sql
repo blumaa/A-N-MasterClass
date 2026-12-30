@@ -1,6 +1,6 @@
 -- Site: drafts stay with editors, visitors read published_pages, shape + uniqueness guards.
 begin;
-select plan(14);
+select plan(18);
 select tests.one_organization();
 
 do $$
@@ -53,6 +53,25 @@ select results_eq($$ select slug, published -> 0 -> 'fields' ->> 'heading' from 
   $$ values ('home', 'Live') $$, 'anon reads only published pages, published sections');
 select throws_ok($$ select draft from public.published_pages $$, '42703', null, 'published_pages has no draft column');
 select is_empty($$ select 1 from public.page_versions $$, 'anon sees no versions');
+
+-- Blog switch (G62).
+select tests.authenticate_as('assistant');
+insert into public.pages (space_id, kind, slug, title, published, published_at)
+  values ('11111111-1111-4111-8111-111111111111', 'post', 'news', 'News', '[]', now());
+insert into public.site_nav (space_id) values ('11111111-1111-4111-8111-111111111111');
+select tests.clear_authentication();
+select results_eq($$ select slug from public.published_pages where space_id = '11111111-1111-4111-8111-111111111111' and kind = 'post' $$,
+  $$ values ('news') $$, 'blog on by default: visitors read posts');
+select tests.authenticate_as('student');
+update public.site_nav set blog_on = false where space_id = '11111111-1111-4111-8111-111111111111';
+select is((select blog_on from public.site_nav where space_id = '11111111-1111-4111-8111-111111111111'), true, 'student cannot switch the blog');
+select tests.authenticate_as('assistant');
+update public.site_nav set blog_on = false where space_id = '11111111-1111-4111-8111-111111111111';
+select tests.clear_authentication();
+select results_eq($$ select slug from public.published_pages where space_id = '11111111-1111-4111-8111-111111111111' $$,
+  $$ values ('home') $$, 'blog off: no posts, pages stay');
+select tests.authenticate_as('assistant');
+select is((select count(*)::int from public.pages where space_id = '11111111-1111-4111-8111-111111111111' and slug = 'news' and published is not null), 1, 'blog off: editors keep the post');
 
 select * from finish(true);
 rollback;

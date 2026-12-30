@@ -21,7 +21,7 @@ import {
 } from '@/lib/site/sections';
 import { sectionImages, type ImageUrls } from '@/lib/site/sectionImages';
 import { SLUG_PATTERN } from '@/lib/tenancy/slug';
-import { pageHref } from '../paths';
+import { blogHref, isBlogHref, pageHref } from '../paths';
 import { LEGAL_LABELS, RESERVED_PAGE_SLUGS, checkNav, legalGaps } from '../rules';
 
 // ---------- public reads ----------
@@ -44,22 +44,26 @@ export async function publicPost(repo: Repo, spaceId: string, slug: string): Pro
   return live(await repo.publishedPage(spaceId, 'post', slug));
 }
 
-export async function blogPosts(repo: Repo, spaceId: string): Promise<PublishedPage[]> {
-  return (await repo.publishedPages(spaceId))
+/** Newest first; null = the blog is off (G62). */
+export async function blogPosts(repo: Repo, spaceId: string): Promise<PublishedPage[] | null> {
+  const [nav, pages] = await Promise.all([repo.siteNav(spaceId), repo.publishedPages(spaceId)]);
+  if (!nav.blogOn) return null;
+  return pages
     .filter((p) => p.kind === 'post' && p.publishedAt)
     .toSorted((a, b) => b.publishedAt!.getTime() - a.publishedAt!.getTime());
 }
 
 export type SiteChrome = { header: NavItem[]; footer: NavItem[]; legal: NavItem[] };
 
-/** Header + footer links; published legal pages are pinned in the footer (G25). */
+/** Header + footer links, blog links only while the blog is on (G62); published legal pages are pinned in the footer (G25). */
 export async function siteChrome(repo: Repo, spaceId: string): Promise<SiteChrome> {
   const [nav, pages] = await Promise.all([repo.siteNav(spaceId), repo.publishedPages(spaceId)]);
   const legal = LEGAL_KINDS.flatMap((kind) => {
     const p = pages.find((x) => x.legalKind === kind);
     return p ? [{ label: LEGAL_LABELS[kind], href: pageHref(p) }] : [];
   });
-  return { header: nav.header, footer: nav.footer, legal };
+  const shown = (links: NavItem[]) => (nav.blogOn ? links : links.filter((l) => !isBlogHref(l.href)));
+  return { header: shown(nav.header), footer: shown(nav.footer), legal };
 }
 
 export type CurriculumPreview = { title: string; lessons: { title: string; steps: string[] }[] };
@@ -126,7 +130,9 @@ async function outline(repo: Repo, spaceId: string, slug: string): Promise<Curri
 
 // ---------- studio reads ----------
 
-export type StudioSite = { pages: Page[]; posts: Page[]; legalGaps: LegalKind[]; header: NavItem[]; footer: NavItem[] };
+/** `linked`: a menu links the blog. */
+export type BlogState = { on: boolean; linked: boolean };
+export type StudioSite = { pages: Page[]; posts: Page[]; legalGaps: LegalKind[]; header: NavItem[]; footer: NavItem[]; blog: BlogState };
 
 export async function studioSite(repo: Repo, viewer: Viewer): Promise<StudioSite | null> {
   if (!viewerCan(viewer, 'site.edit')) return null;
@@ -137,6 +143,7 @@ export async function studioSite(repo: Repo, viewer: Viewer): Promise<StudioSite
     legalGaps: legalGaps(all),
     header: nav.header,
     footer: nav.footer,
+    blog: { on: nav.blogOn, linked: [...nav.header, ...nav.footer].some((l) => l.href === blogHref) },
   };
 }
 
@@ -144,11 +151,13 @@ export async function studioPage(
   repo: Repo,
   viewer: Viewer,
   pageId: string,
-): Promise<{ page: Page; versions: PageVersion[] } | null> {
+): Promise<{ page: Page; versions: PageVersion[]; visible: boolean } | null> {
   if (!viewerCan(viewer, 'site.edit')) return null;
   const page = await repo.page(pageId);
   if (!page || page.spaceId !== viewer.space.id) return null;
-  return { page, versions: await repo.pageVersions(pageId) };
+  const [versions, nav] = await Promise.all([repo.pageVersions(pageId), repo.siteNav(page.spaceId)]);
+  // Can visitors reach it once published? Not a post while the blog is off (G62).
+  return { page, versions, visible: page.kind === 'page' || nav.blogOn };
 }
 
 /** Studio preview: the draft as visitors would see it once published (hidden sections dropped). */
@@ -187,7 +196,8 @@ export type SiteCommand =
   | ({ op: 'moveSection'; direction: Direction } & SectionRef)
   | { op: 'publish' | 'unpublish'; pageId: string }
   | { op: 'restoreVersion'; pageId: string; versionId: string }
-  | { op: 'saveNav'; header: NavItem[]; footer: NavItem[] };
+  | { op: 'saveNav'; header: NavItem[]; footer: NavItem[] }
+  | { op: 'showBlog'; on: boolean };
 
 const OK: CommandResult = { ok: true };
 const NOT_FOUND: CommandResult = { ok: false, error: 'not_found' };
@@ -214,6 +224,10 @@ export async function editSite(
   const spaceId = viewer.space.id;
   try {
     if (cmd.op === 'saveNav') return await saveNav(repo, spaceId, cmd.header, cmd.footer);
+    if (cmd.op === 'showBlog') {
+      await repo.saveSiteNav({ spaceId, blogOn: cmd.on });
+      return OK;
+    }
     if (cmd.op === 'createPage') {
       const title = cmd.title.trim();
       if (!title) return invalid('Title is required.');

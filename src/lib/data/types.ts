@@ -193,7 +193,8 @@ export type PublishedPage = PageMeta & { published: SiteSection[] };
 export type PageVersion = { id: string; pageId: string; sections: SiteSection[]; publishedAt: Date };
 
 export type NavItem = { label: string; href: string };
-export type SiteNav = { spaceId: string; header: NavItem[]; footer: NavItem[] };
+/** `blogOn` false: visitors reach no posts and see no blog links; both stay saved (G62). */
+export type SiteNav = { spaceId: string; header: NavItem[]; footer: NavItem[]; blogOn: boolean };
 
 // Commerce (G3, G5, G10, G16, G25, G28).
 /** Price type (G5). subscription: charged every interval until cancelled. payment_plan: a fixed number of payments. */

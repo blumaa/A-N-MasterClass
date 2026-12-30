@@ -3158,18 +3158,21 @@ export type Database = {
       }
       site_nav: {
         Row: {
+          blog_on: boolean
           footer: Json
           header: Json
           space_id: string
           updated_at: string
         }
         Insert: {
+          blog_on?: boolean
           footer?: Json
           header?: Json
           space_id: string
           updated_at?: string
         }
         Update: {
+          blog_on?: boolean
           footer?: Json
           header?: Json
           space_id?: string

@@ -17,7 +17,7 @@ export default async function StudioNavPage({ params }: PageProps<'/[space]/stud
   return (
     <Stack gap="loose">
       <SectionHead section="Space page" viewer={viewer} />
-      <NavEditor header={site.header} footer={site.footer} />
+      <NavEditor header={site.header} footer={site.footer} blogOn={site.blog.on} />
     </Stack>
   );
 }
