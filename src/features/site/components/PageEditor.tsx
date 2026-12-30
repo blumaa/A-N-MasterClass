@@ -94,6 +94,7 @@ function Sections({ page, choices, images }: Omit<Props, 'versions'>) {
   return (
     <Stack gap="base">
       <SubHead
+        level={3}
         title="Sections"
         description="Shown from top to bottom. Changes stay in the draft until you publish."
         action={
@@ -126,7 +127,7 @@ function Versions({ page, versions }: { page: Page; versions: readonly PageVersi
   if (versions.length === 0) return null;
   return (
     <Stack gap="base">
-      <SubHead title="Published versions" description="Restore copies a version into the draft. Publish to make it live." />
+      <SubHead level={3} title="Published versions" description="Restore copies a version into the draft. Publish to make it live." />
       <ListGroup aria-label="Published versions">
         {versions.map((v) => (
           <ListItem

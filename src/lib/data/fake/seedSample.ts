@@ -19,6 +19,7 @@ export const SAMPLE_IDS = {
   post: 'post-hub-hello',
   thread: 'dm-robin-alexander',
   offer: 'offer-shibari-101',
+  coupon: 'coupon-spring',
   audio: 'res-breath-talk',
   /** Closed ten days ago; Kim is a member. */
   closed: 'space-banjo-circle',
@@ -123,6 +124,20 @@ function seedShop(db: Db, at: At): void {
   sell(patterns, { id: 'offer-pattern-pack', slug: 'pattern-pack', title: 'Pattern Pack', priceCents: 2_500 });
   sell(coaching, { id: 'offer-coaching', slug: 'private-coaching', title: 'Private Coaching', priceCents: 30_000 });
   sell('prod-floor-work', { id: 'offer-floor-work', spaceId: natasha, slug: 'floor-work', title: 'Floor Work', priceCents: 9_000 });
+  db.coupons.push({
+    id: SAMPLE_IDS.coupon,
+    spaceId: alexander,
+    code: 'SPRING20',
+    percentOff: 20,
+    amountOffCents: null,
+    currency: null,
+    maxUses: 50,
+    oncePerCustomer: true,
+    expiresAt: null,
+    active: true,
+    offerIds: [SAMPLE_IDS.offer],
+    createdAt: at(-4 * DAY),
+  });
   db.orders.push({
     id: 'order-robin-101',
     spaceId: alexander,

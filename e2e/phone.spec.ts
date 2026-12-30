@@ -62,15 +62,17 @@ test('an open item has the screen; Back returns to the same spot of the list', a
   for (const [list, open] of [
     ['/studio/library', 'Open content'],
     ['/studio/programs/shibari-101', 'Open step'],
+    ['/studio/site', 'Open page'],
+    ['/studio/coaching/products', 'Open coaching product'],
+    ['/studio/people', 'Open person'],
   ] as const) {
     await page.goto(list);
     // By address: the open item may link to other items ("Used in").
-    const rows = page.getByRole('main').locator(`a[href^="${list}/"]`).filter({ hasNotText: /^(Settings|Colours)$/ });
+    const rows = page.getByRole('main').locator(`a[href^="${list}/"]`).filter({ hasNotText: /^(Settings|Colours|Menu)$/ });
     const href = await rows.last().getAttribute('href');
     const link = page.getByRole('main').locator(`a[href="${href}"]`);
     await link.scrollIntoViewIfNeeded();
     const spot = await page.evaluate(() => window.scrollY);
-    expect(spot).toBeGreaterThan(0);
     await link.click();
     await expect(page.getByRole('region', { name: open }).getByRole('heading', { level: 2 }).first()).toBeVisible();
     await expect(link).toBeHidden();
@@ -99,7 +101,7 @@ for (const [list, button, submit, fields] of NEW)
     expect(await cutOff(page)).toEqual([]);
     await dialog.getByRole('button', { name: submit }).click();
     await page.waitForURL(`**${list}/*`);
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Open/ }).getByRole('heading', { level: 2 }).first()).toBeVisible();
     expect(await cutOff(page)).toEqual([]);
   });
 

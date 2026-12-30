@@ -13,7 +13,7 @@ async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Prom
   await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
   await dialog.getByRole('textbox', { name: 'Price' }).fill('0');
   await dialog.getByRole('button', { name: 'Create offer' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(openItem(page, 'Open offer').getByRole('heading', { level: 2, name: title })).toBeVisible();
   await page.getByRole('checkbox', { name: product }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
   await expectSaved(page);
@@ -159,7 +159,8 @@ test('offer and coupon', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Code' }).fill(code);
   await dialog.getByRole('textbox', { name: 'Discount' }).fill('20');
   await dialog.getByRole('button', { name: 'Create coupon' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: code })).toBeVisible();
+  await expect(openItem(page, 'Open coupon').getByRole('heading', { level: 2, name: code })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Coupons' }).getByRole('link', { name: code })).toHaveAttribute('aria-current', 'page');
 });
 
 test('people: add, grant, revoke', async ({ page }) => {
@@ -175,8 +176,9 @@ test('people: add, grant, revoke', async ({ page }) => {
   await expect(dialog.getByRole('textbox', { name: /sign-in link/i })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByRole('row').filter({ hasText: email }).getByRole('link', { name: 'Manage' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await page.getByRole('searchbox', { name: 'Search' }).fill(email);
+  await page.getByRole('list', { name: 'People' }).getByRole('link', { name: email }).click();
+  await expect(openItem(page, 'Open person').getByRole('heading', { level: 2, name })).toBeVisible();
   await page.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
   const access = page.getByRole('table', { name: 'Access' });
   await expect(access.getByRole('row').filter({ hasText: 'Pattern Pack' })).toHaveCount(1);
@@ -274,7 +276,7 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   const dialog = await openDialog(page, 'New club');
   await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
   await dialog.getByRole('button', { name: 'Create club' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(openItem(page, 'Open club').getByRole('heading', { level: 2, name: title })).toBeVisible();
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
 
@@ -294,7 +296,8 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
   await tabs.getByRole('link', { name: 'Members' }).click();
   await expect(page.getByText('Nobody joined yet')).toBeVisible();
   await tabs.getByRole('link', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Delete club' }).click();
+  await expect(page.getByRole('button', { name: 'Save details' })).toBeVisible();
+  await pick(page, `More for ${title}`, 'Delete club');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete club' }).click();
   await expect(page).toHaveURL(/\/studio\/clubs$/);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);

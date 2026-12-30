@@ -1,6 +1,21 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { AppLink, BackLink, ButtonLink, IconLink } from './links';
+import { describe, expect, it, vi } from 'vitest';
+import { AppLink, BackLink, ButtonLink, IconLink, LinkRow } from './links';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/clubs/book/members' }));
+
+describe('LinkRow in a list beside the open item', () => {
+  it('marks the open item, also on its sub-pages; not one whose address only starts the same', () => {
+    render(
+      <>
+        <LinkRow pane href="/clubs/book" title="Book" />
+        <LinkRow pane href="/clubs/boo" title="Boo" />
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'Book' })).toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Boo' })).not.toHaveAttribute('aria-current');
+  });
+});
 
 describe('ButtonLink', () => {
   it('marks a file link as a download', () => {
