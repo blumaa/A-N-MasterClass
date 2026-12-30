@@ -68,10 +68,8 @@ const ADMIN_STAGES: MapStage[] = [
   ]),
   stage('8-studio', 'Studio', [
     { id: 'programs', story: 'programs', title: 'Programs', who: A },
-    { id: 'one-program', story: 'one-program', title: 'One program', who: A, states: [
-      { id: 'program-settings', story: 'program-settings', title: 'Program settings', who: A },
-      { id: 'program-colours', story: 'program-colours', title: 'Program colours', who: A },
-    ] },
+    { id: 'one-program', story: 'one-program', title: 'One program', who: A, states: [{ id: 'program-settings', story: 'program-settings', title: 'Program settings', who: A }] },
+    { id: 'program-colours', story: 'program-colours', title: 'Program colours', who: A },
     { id: 'library', story: 'content-library', title: 'Content library', who: A },
     { id: 'one-file', story: 'one-file', title: 'Listen to and edit one file', who: A },
     { id: 'edit-step', story: 'edit-step', title: 'Edit a step', who: A },
