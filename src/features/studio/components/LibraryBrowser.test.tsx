@@ -34,7 +34,7 @@ describe('LibraryBrowser', () => {
     show({ items, tags: [], memberSwitch: null });
     expect(screen.getByText('Text · Not used')).toBeInTheDocument();
     expect(screen.getByText('Text · Used in 3 places')).toBeInTheDocument();
-    fireEvent.click(section(/^Steps/));
+    fireEvent.click(section(/^Steps$/));
     expect(screen.getByText('Used in 1 place')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Intro/ })).toHaveAttribute('href', '/studio/library/steps/s1');
   });
@@ -64,25 +64,25 @@ describe('LibraryBrowser', () => {
 
   it('shows files, steps or lessons, one at a time, each with its own New button', () => {
     show({ items: three, tags: ['floor'] });
-    expect(section(/^Files 1/)).toBeChecked();
+    expect(section(/^Files$/)).toBeChecked();
     for (const name of ['Text', 'Video', 'Link']) expect(screen.getByRole('button', { name })).toBeVisible();
     expect(screen.queryByRole('link', { name: /Intro/ })).toBeNull();
-    fireEvent.click(section(/^Steps 1/));
+    fireEvent.click(section(/^Steps$/));
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByLabelText('Type')).toBeNull();
     expect(screen.queryByLabelText('Tag')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Link' })).toBeNull();
     expect(screen.getByRole('button', { name: 'New step' })).toBeInTheDocument();
-    fireEvent.click(section(/^Lessons 1/));
+    fireEvent.click(section(/^Lessons$/));
     expect(screen.getByRole('button', { name: 'New lesson' })).toBeInTheDocument();
   });
 
   it('search counts matches everywhere and says where they are', () => {
     show({ items: three });
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'intro' } });
-    expect(section(/^Files 0/)).toBeChecked();
+    expect(section(/^Files$/)).toBeChecked();
     expect(screen.getByText('Look in Steps and Lessons.')).toBeInTheDocument();
-    fireEvent.click(section(/^Steps 1/));
+    fireEvent.click(section(/^Steps$/));
     expect(screen.getByLabelText('Search')).toHaveValue('intro');
   });
 
@@ -92,7 +92,7 @@ describe('LibraryBrowser', () => {
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'safety' } });
     path = '/studio/library/steps/s1';
     rerender({ items: three });
-    expect(section(/^Steps/)).toBeChecked();
+    expect(section(/^Steps$/)).toBeChecked();
     expect(screen.getByLabelText('Search')).toHaveValue('');
     expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('Intro');
   });
@@ -100,14 +100,14 @@ describe('LibraryBrowser', () => {
   it('keeps the upload box in the page while steps show: running uploads go on', () => {
     show({ items: three });
     const box = document.querySelector('input[type=file]');
-    fireEvent.click(section(/^Steps/));
+    fireEvent.click(section(/^Steps$/));
     expect(document.querySelector('input[type=file]')).toBe(box);
     expect(box).not.toBeVisible();
   });
 
   it('says so when there is no lesson yet', () => {
     show({ items: [item({})] });
-    fireEvent.click(section(/^Lessons/));
+    fireEvent.click(section(/^Lessons$/));
     expect(screen.getByText('No lessons yet')).toBeInTheDocument();
   });
 

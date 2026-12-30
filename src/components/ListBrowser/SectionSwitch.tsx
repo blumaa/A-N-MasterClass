@@ -1,5 +1,5 @@
 'use client';
-// Top of a Studio list: which kind of thing it shows, with the number found. And what to say when nothing is found.
+// Top of a Studio list: which kind of thing it shows. Names only: a number in the button reads as part of the name. And what to say when nothing is found.
 import { EmptyState, SegmentedControl } from '@/components/ui/mds';
 import styles from './SectionSwitch.module.css';
 
@@ -13,7 +13,7 @@ export function SectionSwitch<V extends string>({ sections, value, onChange }: P
       fullWidth
       className={styles.sections}
       label="Show"
-      options={sections.map((s) => ({ value: s.value, label: `${s.label} ${s.found}` }))}
+      options={sections}
       value={value}
       onChange={onChange}
     />

@@ -72,16 +72,16 @@ describe('ListBrowser: one section', () => {
 describe('ListBrowser: several sections', () => {
   it('shows one at a time, with its own create button', () => {
     render(show([pages, posts]));
-    fireEvent.click(screen.getByRole('radio', { name: 'Posts 1' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Posts' }));
     expect(titles()).toEqual(['Hello']);
     expect(screen.getByRole('button', { name: 'New post' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New page' })).toBeNull();
   });
 
-  it('counts matches and says where else to look', () => {
+  it('no match here: says where else to look; names stay plain words', () => {
     render(show([pages, posts]));
     search('hello');
-    expect(screen.getByRole('radio', { name: 'Pages 0' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Pages' })).toBeChecked();
     expect(screen.getByText('Look in Posts.')).toBeInTheDocument();
   });
 

@@ -34,7 +34,7 @@ describe('SiteOverview', () => {
       />,
     );
     expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/studio/site/pages/p1');
-    fireEvent.click(screen.getByRole('radio', { name: 'Blog posts 1' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Blog posts' }));
     expect(screen.getByRole('button', { name: 'New post' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Hello/ })).toHaveAttribute('href', '/studio/site/pages/b1');
     expect(screen.getByText('Draft')).toBeInTheDocument();
