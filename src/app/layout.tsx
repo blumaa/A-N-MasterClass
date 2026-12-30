@@ -3,6 +3,7 @@ import '@mond-design-system/tokens/styles.css';
 import '@mond-design-system/react/styles.css';
 import '@/tokens/brand.css'; // last: brand wins by cascade order (MDS README)
 import { Icons } from '@/components/Icons/Icons';
+import { LeaveQuestion } from '@/components/forms/LeaveQuestion';
 import { Toasts } from '@/components/Toasts/Toasts';
 import { fontVariables } from '@/lib/fonts/nextFonts';
 
@@ -19,7 +20,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={fontVariables} data-scroll-behavior="smooth">
       <body>
         <Icons>
-          <Toasts>{children}</Toasts>
+          <Toasts>
+            {children}
+            <LeaveQuestion />
+          </Toasts>
         </Icons>
       </body>
     </html>

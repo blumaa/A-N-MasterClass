@@ -14,7 +14,7 @@ const noteOf = (r: Resource): string => [RESOURCE_KIND_LABELS[r.kind], ...r.tags
 export function AddToStep({ stepId, resources }: { stepId: string; resources: Resource[] }) {
   return (
     <Stack gap="base">
-      <Heading level={2} variant="subtitle">
+      <Heading level={3} variant="subtitle">
         Add to this step
       </Heading>
       <LibraryUpload stepId={stepId} />

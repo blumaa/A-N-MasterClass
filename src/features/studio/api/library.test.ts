@@ -3,7 +3,8 @@ import { resolveViewer, type Viewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { fromPlainText } from '@/lib/doc/doc';
-import { contentLibrary, libraryLesson, libraryResource, libraryStep, type LibraryFilter } from './library';
+import { contentLibrary, libraryLesson, libraryResource, libraryStep } from './library';
+import { filterLibrary, type LibraryFilter } from '../filterLibrary';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;
@@ -17,41 +18,46 @@ beforeEach(async () => {
   owner = await as(SEED_IDS.alexanderOwner);
 });
 
-const find = async (filter: Partial<LibraryFilter> = {}) =>
-  (await contentLibrary(repo, owner, { kind: null, query: '', tag: null, ...filter }))!;
+const items = async () => (await contentLibrary(repo, owner))!.items;
 
 describe('contentLibrary', () => {
   it('lists resources, steps and lessons with how often each is used', async () => {
-    const { items } = await find();
-    expect(items.find((i) => i.id === 'res-safety-pdf')).toMatchObject({ type: 'resources', kind: 'document', uses: 1, status: null });
-    expect(items.find((i) => i.id === 'step-intro')).toMatchObject({ type: 'steps', kind: 'step', uses: 1 });
-    expect(items.find((i) => i.id === 'lesson-basics')).toMatchObject({ type: 'lessons', kind: 'lesson', uses: 1 });
+    const all = await items();
+    expect(all.find((i) => i.id === 'res-safety-pdf')).toMatchObject({ type: 'resources', kind: 'document', uses: 1, status: null });
+    expect(all.find((i) => i.id === 'step-intro')).toMatchObject({ type: 'steps', kind: 'step', uses: 1 });
+    expect(all.find((i) => i.id === 'lesson-basics')).toMatchObject({ type: 'lessons', kind: 'lesson', uses: 1 });
   });
 
   it('counts a step once even when it holds the resource twice', async () => {
     await repo.addResource('step-safety', 'res-safety-pdf');
-    expect((await find()).items.find((i) => i.id === 'res-safety-pdf')?.uses).toBe(1);
+    expect((await items()).find((i) => i.id === 'res-safety-pdf')?.uses).toBe(1);
   });
 
-  it('filters by kind and tag, and lists every tag', async () => {
+  it('lists every tag', async () => {
     await repo.updateResource('res-single', { tags: ['Basics'] });
-    expect((await find({ kind: 'document' })).items.map((i) => i.id)).toEqual(['res-safety-pdf']);
-    const tagged = await find({ tag: 'Basics' });
-    expect(tagged.items.map((i) => i.id)).toEqual(['res-single']);
-    expect(tagged.tags).toEqual(['Basics', 'safety', 'welcome']);
+    expect((await contentLibrary(repo, owner))?.tags).toEqual(['Basics', 'safety', 'welcome']);
+  });
+
+  it('is for editors, own space only', async () => {
+    expect(await contentLibrary(repo, await as(SEED_IDS.student))).toBeNull();
+    const lib = await contentLibrary(repo, await as(SEED_IDS.natashaOwner, 'natasha'));
+    expect(lib?.items.some((i) => i.id === 'step-intro')).toBe(false);
+  });
+});
+
+describe('filterLibrary', () => {
+  const find = async (filter: Partial<LibraryFilter>) => filterLibrary(await items(), { kind: null, query: '', tag: null, ...filter }).map((i) => i.id);
+
+  it('filters by kind and tag', async () => {
+    await repo.updateResource('res-single', { tags: ['Basics'] });
+    expect(await find({ kind: 'document' })).toEqual(['res-safety-pdf']);
+    expect(await find({ tag: 'Basics' })).toEqual(['res-single']);
   });
 
   it('searches every word in name, tags and written text, any case', async () => {
     const { id } = await repo.createResource({ spaceId: SEED_IDS.alexander, kind: 'text', title: 'Essay', text: fromPlainText('Trust and Surrender') });
-    expect((await find({ query: 'surrender essay' })).items.map((i) => i.id)).toEqual([id]);
-    expect((await find({ query: 'surrender missing' })).items).toEqual([]);
-  });
-
-  it('is for editors, own space only', async () => {
-    expect(await contentLibrary(repo, await as(SEED_IDS.student), { kind: null, query: '', tag: null })).toBeNull();
-    const natasha = await as(SEED_IDS.natashaOwner, 'natasha');
-    const lib = await contentLibrary(repo, natasha, { kind: null, query: '', tag: null });
-    expect(lib?.items.some((i) => i.id === 'step-intro')).toBe(false);
+    expect(await find({ query: 'surrender essay' })).toEqual([id]);
+    expect(await find({ query: 'surrender missing' })).toEqual([]);
   });
 });
 

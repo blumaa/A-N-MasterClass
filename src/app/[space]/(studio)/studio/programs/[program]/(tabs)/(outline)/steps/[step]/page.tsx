@@ -1,4 +1,4 @@
-// Studio > Program > one step. Same editor as in the Content library, with the way back to the program.
+// Studio > Program > one step, open beside the outline. Same editor as in the Content library.
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -9,7 +9,6 @@ import { studioProgram } from '@/features/studio/api/curriculum';
 import { libraryStep } from '@/features/studio/api/library';
 import { ItemHead } from '@/features/studio/components/ItemHead';
 import { StepEditor } from '@/features/studio/components/StepEditor';
-import { studioHref, studioProgramHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -45,13 +44,9 @@ export default async function StudioStepPage({ params }: Props) {
       <ItemHead
         type="steps"
         item={data.step}
-        crumbs={[
-          { label: 'Programs', href: studioHref },
-          { label: program.title, href: studioProgramHref(program.slug) },
-        ]}
         actions={
           <ButtonLink href={stepHref(program.slug, data.step.id)} variant="secondary" size="sm">
-            Preview as student
+            Preview step
           </ButtonLink>
         }
       />

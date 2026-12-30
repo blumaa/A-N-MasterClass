@@ -1,7 +1,7 @@
 // Content library of a space (G35): list with search, plus one page per item. Editors only; null = no access
 // or not in this space.
 import { viewerCan, type Viewer } from '@/lib/auth/viewer';
-import { tagsOf, wordMatcher, wordsOfResource, type ContentFilter } from '@/lib/content/search';
+import { tagsOf, wordsOfResource } from '@/lib/content/search';
 import type { Repo } from '@/lib/data/repo';
 import type { ContentType, ContentUse, Lesson, LessonStep, Part, PublishStatus, Resource, Step } from '@/lib/data/types';
 import type { LibraryKind } from '../contentKinds';
@@ -23,22 +23,21 @@ export type LibraryItem = {
   uses: number;
   /** Members see it in their library: marked, and the library is on. */
   shown: boolean;
+  /** Everything the search looks at. */
+  words: string;
 };
-export type LibraryFilter = ContentFilter<LibraryKind>;
 /** Member library switch (G39): owner and admins only. */
 export type MemberSwitch = { on: boolean };
-export type Library = { items: LibraryItem[]; tags: string[]; empty: boolean; memberSwitch: MemberSwitch | null };
+export type Library = { items: LibraryItem[]; tags: string[]; memberSwitch: MemberSwitch | null };
 
 /** A step, lesson or program that holds the item. */
 export type Place = { kind: 'Step' | 'Lesson' | 'Program'; title: string; href: string };
 
 const HOLDER = { resources: 'Step', steps: 'Lesson', lessons: 'Program' } as const satisfies Record<ContentType, Place['kind']>;
 
-type Entry = { item: LibraryItem; words: string };
-
 const wordsOfStep = (s: Step): string => [s.title, s.description].join(' ');
 
-export async function contentLibrary(repo: Repo, viewer: Viewer, filter: LibraryFilter): Promise<Library | null> {
+export async function contentLibrary(repo: Repo, viewer: Viewer): Promise<Library | null> {
   if (!viewerCan(viewer, 'products.edit')) return null;
   const spaceId = viewer.space.id;
   const [resources, steps, lessons, uses] = await Promise.all([
@@ -49,35 +48,37 @@ export async function contentLibrary(repo: Repo, viewer: Viewer, filter: Library
   ]);
   const used = countUses(uses);
   const count = (id: string) => used[id] ?? 0;
-  const built = (type: 'steps' | 'lessons', kind: 'step' | 'lesson') => (s: Step): Entry => ({
-    item: { type, id: s.id, kind, title: s.title, resource: null, status: s.status, tags: [], uses: count(s.id), shown: false },
+  const built = (type: 'steps' | 'lessons', kind: 'step' | 'lesson') => (s: Step): LibraryItem => ({
+    type,
+    id: s.id,
+    kind,
+    title: s.title,
+    resource: null,
+    status: s.status,
+    tags: [],
+    uses: count(s.id),
+    shown: false,
     words: wordsOfStep(s),
   });
-  const entries: Entry[] = [
+  const items: LibraryItem[] = [
     ...resources.map((r) => ({
-      item: {
-        type: 'resources' as const,
-        id: r.id,
-        kind: r.kind,
-        title: r.title,
-        resource: r,
-        status: null,
-        tags: r.tags,
-        uses: count(r.id),
-        shown: viewer.space.libraryOn && r.inLibrary,
-      },
+      type: 'resources' as const,
+      id: r.id,
+      kind: r.kind,
+      title: r.title,
+      resource: r,
+      status: null,
+      tags: r.tags,
+      uses: count(r.id),
+      shown: viewer.space.libraryOn && r.inLibrary,
       words: wordsOfResource(r),
     })),
     ...steps.map(built('steps', 'step')),
     ...lessons.map(built('lessons', 'lesson')),
   ];
-  const hasWords = wordMatcher(filter.query);
-  const matches = ({ item, words }: Entry) =>
-    (!filter.kind || item.kind === filter.kind) && (!filter.tag || item.tags.includes(filter.tag)) && hasWords(words);
   return {
-    items: entries.filter(matches).map((e) => e.item),
+    items,
     tags: tagsOf(resources),
-    empty: entries.length === 0,
     memberSwitch: viewerCan(viewer, 'settings.manage') ? { on: viewer.space.libraryOn } : null,
   };
 }

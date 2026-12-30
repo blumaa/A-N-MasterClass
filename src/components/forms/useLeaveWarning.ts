@@ -1,12 +1,17 @@
 'use client';
-// Browser question before the tab closes or reloads while something would be lost.
+// Question before something would be lost: the browser's own when the tab closes or reloads, LeaveQuestion for links.
 import { useEffect } from 'react';
+import { holdBack, type Loss } from './leaveGuard';
 
-export function useLeaveWarning(active: boolean): void {
+export function useLeaveWarning(active: boolean, { keptUnder }: Loss = {}): void {
   useEffect(() => {
     if (!active) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [active]);
+    const release = holdBack({ keptUnder });
+    return () => {
+      window.removeEventListener('beforeunload', ask);
+      release();
+    };
+  }, [active, keptUnder]);
 }

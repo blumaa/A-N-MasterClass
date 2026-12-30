@@ -11,7 +11,7 @@ export function LessonEditor({ data }: { data: LibraryLesson }) {
   return (
     <Stack gap="loose">
       <SharedNote uses={places.length} holder="program" />
-      <Heading level={2} variant="title">
+      <Heading level={3} variant="subtitle">
         Steps
       </Heading>
       <LessonSteps lessonId={lesson.id} steps={steps} librarySteps={librarySteps} stepHref={(id) => studioContentHref('steps', id)} />

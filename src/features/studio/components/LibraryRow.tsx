@@ -37,6 +37,7 @@ function more({ type, id, title, uses, shown }: LibraryItem): ActionMenuItem[] {
 export function LibraryRow({ item }: { item: LibraryItem }) {
   return (
     <LinkRow
+      pane
       href={studioContentHref(item.type, item.id)}
       leading={<Icon name={LIBRARY_KIND_ICONS[item.kind]} />}
       title={item.title}

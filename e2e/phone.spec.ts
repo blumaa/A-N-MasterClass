@@ -51,6 +51,30 @@ test('studio fits a phone', async ({ page }) => {
   await expectFits(page, STUDIO);
 });
 
+test('an open item has the screen; Back returns to the same spot of the list', async ({ page }) => {
+  for (const [list, open] of [
+    ['/studio/library', 'Open content'],
+    ['/studio/programs/shibari-101', 'Open step'],
+  ] as const) {
+    await page.goto(list);
+    // By address: the open item may link to other items ("Used in").
+    const rows = page.getByRole('main').locator(`a[href^="${list}/"]`).filter({ hasNotText: /^(Settings|Colours)$/ });
+    const href = await rows.last().getAttribute('href');
+    const link = page.getByRole('main').locator(`a[href="${href}"]`);
+    await link.scrollIntoViewIfNeeded();
+    const spot = await page.evaluate(() => window.scrollY);
+    expect(spot).toBeGreaterThan(0);
+    await link.click();
+    await expect(page.getByRole('region', { name: open }).getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await expect(link).toBeHidden();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await cutOff(page)).toEqual([]);
+    await page.getByRole('link', { name: /^Back to/ }).click();
+    await expect(link).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(spot);
+  }
+});
+
 test('member side fits a phone', async ({ page }) => {
   test.slow();
   await expectFits(page, MEMBER);

@@ -1,7 +1,8 @@
 'use client';
 // MDS polymorphic `as` takes a component; functions cannot cross the server/client
 // boundary, so SiteLink (next/link, or plain <a> for hand-offs) is bound here.
-import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import type { ComponentProps, ReactNode } from 'react';
 import { SiteLink } from './SiteLink';
 import styles from './links.module.css';
 import { Button, Icon, Link, ListItem, SideNavItem, Text, VisuallyHidden } from '@mond-design-system/react';
@@ -11,16 +12,23 @@ type Common = { href: string; children: ReactNode };
 /** Read after a new-tab link's text: a new tab is a context change a reader cannot see coming. */
 const NEW_TAB_LABEL = 'opens in new tab';
 
+/** Link to an item that opens in the pane beside its list (ListDetail): marks itself while open, the list does not jump. */
+function PaneLink(props: ComponentProps<typeof SiteLink>) {
+  const open = usePathname() === props.href;
+  return <SiteLink {...props} scroll={false} aria-current={open ? 'page' : undefined} />;
+}
+
 export function AppLink({
   href,
   children,
   variant,
   current,
   newTab,
-}: Common & { variant?: 'inline' | 'standalone' | 'plain'; current?: boolean; newTab?: boolean }) {
+  pane,
+}: Common & { variant?: 'inline' | 'standalone' | 'plain'; current?: boolean; newTab?: boolean; /** Opens beside the list. */ pane?: boolean }) {
   return (
     <Link
-      as={SiteLink}
+      as={pane ? PaneLink : SiteLink}
       href={href}
       variant={variant}
       // Links inside a sentence keep their own size: a bigger area would cover the next line.
@@ -120,6 +128,7 @@ export function LinkRow({
   leading,
   trailing,
   actions,
+  pane,
 }: {
   href: string;
   title: ReactNode;
@@ -130,8 +139,19 @@ export function LinkRow({
   trailing?: ReactNode;
   /** Controls beside the link. */
   actions?: ReactNode;
+  /** Opens beside the list. */
+  pane?: boolean;
 }) {
   return (
-    <ListItem as={SiteLink} href={href} title={title} description={description} leading={leading} trailing={trailing} actions={actions} />
+    <ListItem
+      as={pane ? PaneLink : SiteLink}
+      className={pane ? styles.paneRow : undefined}
+      href={href}
+      title={title}
+      description={description}
+      leading={leading}
+      trailing={trailing}
+      actions={actions}
+    />
   );
 }

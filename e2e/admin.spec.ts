@@ -30,6 +30,9 @@ async function makeContent(page: Page, type: string, name: string): Promise<void
   await dialog.getByRole('button', { name: 'Create' }).click();
 }
 
+/** The item open beside its list (G58). */
+const openItem = (page: Page, name: string) => page.getByRole('region', { name });
+
 const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
 
 test('program: create, add lesson and step', async ({ page }) => {
@@ -48,7 +51,9 @@ test('program: create, add lesson and step', async ({ page }) => {
   const step = await openDialog(page, 'Add step');
   await step.getByRole('textbox', { name: 'New step title' }).fill('Step one');
   await step.getByRole('button', { name: 'Create step' }).click();
-  await expect(page.getByRole('link', { name: 'Step one' })).toBeVisible();
+  await page.getByRole('link', { name: 'Step one' }).click();
+  await expect(openItem(page, 'Open step').getByRole('heading', { level: 2, name: 'Step one' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Lesson one' })).toBeVisible();
 });
 
 test('content library: make a link, use it in a step, delete is off while used', async ({ page }) => {
@@ -56,7 +61,7 @@ test('content library: make a link, use it in a step, delete is off while used',
   const step = unique('Step');
   const make = async (type: string, name: string) => {
     await makeContent(page, type, name);
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(openItem(page, 'Open content').getByRole('heading', { level: 2, name })).toBeVisible();
   };
   await make('Link', link);
   await expect(page.getByRole('button', { name: 'Delete for good' })).toBeEnabled();
@@ -67,8 +72,33 @@ test('content library: make a link, use it in a step, delete is off while used',
 
   await page.goto(`/studio/library?q=${encodeURIComponent(link)}`);
   await page.getByRole('link', { name: link }).click();
-  await expect(page.getByRole('link', { name: step })).toBeVisible();
+  await expect(openItem(page, 'Open content').getByRole('link', { name: step })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete for good' })).toBeDisabled();
+});
+
+test('content library: items replace each other beside the list; unsaved edits ask first', async ({ page }) => {
+  await page.goto('/studio/library');
+  const pane = openItem(page, 'Open content');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('safety');
+  const rows = page.getByRole('list', { name: 'Content' }).getByRole('link');
+  for (const i of [0, 1]) {
+    await rows.nth(i).click();
+    await expect(rows.nth(i)).toHaveAttribute('aria-current', 'page');
+    await expect(rows.and(page.locator('[aria-current]'))).toHaveCount(1);
+    await expect(pane.getByRole('button', { name: 'Delete for good' })).toBeVisible();
+  }
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('safety');
+
+  await page.goto('/studio/library/resources/res-safety-pdf');
+  await pane.getByRole('textbox', { name: 'Tags' }).fill('changed');
+  await rows.nth(0).click();
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' }).or(page.getByRole('alertdialog', { name: 'Leave without saving?' }));
+  await question.getByRole('button', { name: 'Stay' }).click();
+  await expect(page).toHaveURL(/res-safety-pdf$/);
+  await expect(pane.getByRole('textbox', { name: 'Tags' })).toHaveValue('changed');
+  await rows.nth(0).click();
+  await question.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).not.toHaveURL(/res-safety-pdf$/);
 });
 
 test('site page: add section, publish, live', async ({ page }) => {

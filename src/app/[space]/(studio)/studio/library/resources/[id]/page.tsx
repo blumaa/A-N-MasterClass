@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Badge, Stack } from '@/components/ui/mds';
 import { libraryResource } from '@/features/studio/api/library';
 import { ResourceEditor } from '@/features/studio/components/ResourceEditor';
-import { studioLibraryHref } from '@/features/studio/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { RESOURCE_KIND_LABELS } from '@/lib/labels';
@@ -36,7 +35,7 @@ export default async function StudioResourcePage({ params }: Props) {
     <Stack gap="loose">
       <PageHeader
         title={data.resource.title}
-        crumbs={[{ label: 'Content library', href: studioLibraryHref }]}
+        level={2}
         badges={<Badge tone="neutral">{RESOURCE_KIND_LABELS[data.resource.kind]}</Badge>}
       />
       <ResourceEditor data={data} />

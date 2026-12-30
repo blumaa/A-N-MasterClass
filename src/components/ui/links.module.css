@@ -13,3 +13,14 @@
   inline-size: max(100%, var(--mds-tap-min));
   block-size: max(100%, var(--mds-tap-min));
 }
+
+/* Row whose item is open in the pane beside the list. */
+.paneRow:has([aria-current]) {
+  background: var(--mds-accent-soft);
+  box-shadow: inset var(--mds-edge-width) 0 0 var(--mds-accent);
+}
+
+/* Hover paints only the link part of the row: keep the open row one colour. */
+.paneRow [aria-current] {
+  background: none;
+}

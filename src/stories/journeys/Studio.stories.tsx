@@ -7,6 +7,7 @@ const meta = preview.meta({ title: 'Journeys/8 Studio', ...screenMeta });
 
 export const Programs = meta.story(screen(`${SPACE}/studio`, ADMIN));
 export const OneProgram = meta.story(screen(`${SPACE}/studio/programs/shibari-101`, ADMIN));
+export const OneProgramStep = meta.story(screen(`${SPACE}/studio/programs/shibari-101/steps/step-intro`, ADMIN));
 export const ProgramSettings = meta.story(screen(`${SPACE}/studio/programs/shibari-101/settings`, ADMIN));
 export const ProgramColours = meta.story(screen(`${SPACE}/studio/programs/shibari-101/colours`, ADMIN));
 export const ContentLibrary = meta.story(screen(`${SPACE}/studio/library`, ADMIN));

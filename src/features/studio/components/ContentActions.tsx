@@ -21,7 +21,7 @@ export function ContentActions({ type, id, title, places, inMemberLibrary = fals
   const noteId = `in-use-${id}`;
   return (
     <Stack gap="base">
-      <Heading level={2} variant="subtitle">
+      <Heading level={3} variant="subtitle">
         Where it is used
       </Heading>
       {used ? (

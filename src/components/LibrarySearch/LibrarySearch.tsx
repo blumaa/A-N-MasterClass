@@ -1,6 +1,8 @@
 // Search form of a content list: words, type, tag. Plain GET, read back with contentFilterOf.
+// With onFilter (client parent): filters while typing, no request, no button.
+import type { ComponentProps } from 'react';
 import { Button, Field, Input, Select } from '@/components/ui/mds';
-import type { ContentFilter } from '@/lib/content/search';
+import { contentFilterOf, type ContentFilter } from '@/lib/content/search';
 import styles from './LibrarySearch.module.css';
 
 type Props<K extends string> = {
@@ -11,11 +13,16 @@ type Props<K extends string> = {
   kinds: readonly K[];
   kindLabels: Record<K, string>;
   tags: string[];
+  onFilter?: (filter: ContentFilter<K>) => void;
 };
 
-export function LibrarySearch<K extends string>({ action, label, filter, kinds, kindLabels, tags }: Props<K>) {
+export function LibrarySearch<K extends string>({ action, label, filter, kinds, kindLabels, tags, onFilter }: Props<K>) {
+  const live: ComponentProps<'form'> | undefined = onFilter && {
+    onChange: (e) => onFilter(contentFilterOf(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>, kinds)),
+    onSubmit: (e) => e.preventDefault(),
+  };
   return (
-    <form method="get" action={action} role="search" aria-label={label}>
+    <form method="get" action={action} role="search" aria-label={label} {...live}>
       <div className={styles.filter}>
         <Field label="Search">
           <Input type="search" name="q" defaultValue={filter.query} />
@@ -42,9 +49,11 @@ export function LibrarySearch<K extends string>({ action, label, filter, kinds, 
             </Select>
           </Field>
         ) : null}
-        <Button type="submit" variant="secondary">
-          Search
-        </Button>
+        {onFilter ? null : (
+          <Button type="submit" variant="secondary">
+            Search
+          </Button>
+        )}
       </div>
     </form>
   );
