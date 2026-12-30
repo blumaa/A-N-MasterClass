@@ -1,14 +1,15 @@
-// One lesson in a program: its details, this program's locks and release (G7, G8, G26), its steps.
-import { RowSelect } from '@/components/fields/fields';
+// One lesson in a program's outline: name, state, when it opens, its steps. Everything else is in its menu.
 import { MoveButtons } from '@/components/MoveButtons/MoveButtons';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
-import { Card, CardBody, Field, Heading, Input, Stack } from '@/components/ui/mds';
+import { Card, CardBody, Heading, Stack, Text } from '@/components/ui/mds';
 import type { Step } from '@/lib/data/types';
 import type { CurriculumLesson } from '../api/curriculum';
+import { openingNote } from '../openingNote';
 import { studioStepHref } from '../paths';
 import { CommandForm } from './CommandForm';
-import { DetailsForm } from './DetailsForm';
+import { ItemMenu, removeItem } from './ItemMenu';
 import { LessonSteps } from './LessonSteps';
+import { ReleaseForm } from './ReleaseForm';
 import { SharedNote } from './SharedNote';
 import styles from './Curriculum.module.css';
 
@@ -24,71 +25,42 @@ type Props = {
   last: boolean;
 };
 
-const dateInput = (d: Date | null): string => (d ? d.toISOString().slice(0, 10) : '');
-
-function ReleaseForm({ placed, earlier }: Pick<Props, 'placed' | 'earlier'>) {
-  return (
-    <CommandForm fields={{ op: 'updateProgramLesson', programLessonId: placed.id }} submit="Save opening rules">
-      <RowSelect
-        name="unlockAfterStepId"
-        label="Lock until step is complete"
-        value={placed.unlockAfterStepId ?? ''}
-        options={earlier.flatMap((l) => l.steps.map((s) => s.step))}
-        none="No lock"
-      />
-      <RowSelect
-        name="unlockQuizPartId"
-        label="Lock until quiz is passed"
-        value={placed.unlockQuizPartId ?? ''}
-        options={earlier.flatMap((l) => l.quizzes.map((q) => ({ id: q.id, title: q.label })))}
-        none="No quiz lock"
-      />
-      <Field label="Release after days" hint="Days after the student joined. Blank = straight away.">
-        <Input name="releaseAfterDays" type="number" min={0} defaultValue={placed.releaseAfterDays ?? ''} />
-      </Field>
-      <Field label="Release on date" hint="Fixed date for everyone. Blank = none.">
-        <Input name="releaseAt" type="date" defaultValue={dateInput(placed.releaseAt)} />
-      </Field>
-    </CommandForm>
-  );
-}
-
 export function LessonCard({ programSlug, placed, earlier, librarySteps, uses, first, last }: Props) {
   const { lesson } = placed;
+  const opens = openingNote(placed, {
+    steps: new Map(earlier.flatMap((l) => l.steps.map((s) => [s.step.id, s.step.title]))),
+    quizzes: new Map(earlier.flatMap((l) => l.quizzes.map((q) => [q.id, q.label]))),
+  });
   return (
     <Card>
       <CardBody>
         <Stack gap="base">
-          <div className={styles.head}>
-            <Heading level={3} variant="subtitle">
-              {lesson.title}
-            </Heading>
-            <PublishStatusBadge status={lesson.status} />
-            <MoveButtons form={CommandForm} fields={{ op: 'move', table: 'program_lessons', id: placed.id }} first={first} last={last} />
+          <div>
+            <div className={styles.head}>
+              <Heading level={3} variant="subtitle">
+                {lesson.title}
+              </Heading>
+              {lesson.status === 'draft' ? <PublishStatusBadge status={lesson.status} /> : null}
+              <span className={styles.tools}>
+                <MoveButtons form={CommandForm} fields={{ op: 'move', table: 'program_lessons', id: placed.id }} first={first} last={last} />
+                <ItemMenu
+                  type="lessons"
+                  item={lesson}
+                  extra={[
+                    { label: 'When it opens', title: `When "${lesson.title}" opens`, dialog: <ReleaseForm placed={placed} earlier={earlier} /> },
+                    removeItem(lesson.title, 'program', { op: 'removeLesson', programLessonId: placed.id }),
+                  ]}
+                />
+              </span>
+            </div>
+            {opens ? (
+              <Text tone="muted" variant="note">
+                {opens}
+              </Text>
+            ) : null}
+            <SharedNote uses={uses} holder="program" />
           </div>
-          <SharedNote uses={uses} holder="program" />
-          <LessonSteps
-            lessonId={lesson.id}
-            steps={placed.steps}
-            librarySteps={librarySteps}
-            stepHref={(id) => studioStepHref(programSlug, id)}
-          />
-          <details>
-            <summary>Lesson details</summary>
-            <DetailsForm item={lesson} fields={{ op: 'updateLesson', lessonId: lesson.id }} submit="Save lesson" />
-          </details>
-          <details>
-            <summary>When it opens in this program</summary>
-            <ReleaseForm placed={placed} earlier={earlier} />
-          </details>
-          <CommandForm
-            inline
-            variant="ghost"
-            fields={{ op: 'removeLesson', programLessonId: placed.id }}
-            submit="Remove from program"
-            done="Removed"
-            confirm={{ title: `Remove "${lesson.title}" from this program?`, description: 'It stays in your Content library.', tone: 'warning' }}
-          />
+          <LessonSteps lessonId={lesson.id} steps={placed.steps} librarySteps={librarySteps} stepHref={(id) => studioStepHref(programSlug, id)} />
         </Stack>
       </CardBody>
     </Card>

@@ -2,11 +2,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { Heading, Stack } from '@/components/ui/mds';
-import { BackLink } from '@/components/ui/links';
 import { sectionChoices, studioPage } from '@/features/site/api/site';
 import { PageEditor } from '@/features/site/components/PageEditor';
-import { studioSiteHref } from '@/features/site/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 import { sectionImages } from '@/lib/site/sectionImages';
@@ -31,13 +28,5 @@ export default async function StudioPageEditor({ params }: Props) {
   const { space, id } = await params;
   const data = await load(space, id);
   if (!data) notFound();
-  return (
-    <Stack gap="loose">
-      <BackLink href={studioSiteHref}>pages</BackLink>
-      <Heading level={1} variant="title">
-        {data.page.title}
-      </Heading>
-      <PageEditor page={data.page} versions={data.versions} choices={data.choices} images={sectionImages(data.page.draft, siteImageSrc)} />
-    </Stack>
-  );
+  return <PageEditor page={data.page} versions={data.versions} choices={data.choices} images={sectionImages(data.page.draft, siteImageSrc)} />;
 }

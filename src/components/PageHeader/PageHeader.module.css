@@ -24,3 +24,18 @@
   flex-wrap: wrap;
   gap: var(--mds-space-2, 0.5rem);
 }
+
+/* Trail links: MDS draws them as text height; a finger needs --mds-tap-min. Invisible area, layout does not move. */
+.header nav a {
+  position: relative;
+}
+
+.header nav a::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  inline-size: max(100%, var(--mds-tap-min));
+  block-size: max(100%, var(--mds-tap-min));
+}

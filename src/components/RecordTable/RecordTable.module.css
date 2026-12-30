@@ -1,0 +1,66 @@
+/* Measures its own box, not the window: also stacks beside a side menu or inside a card. */
+.root {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+@container (width < 40rem) {
+  .root thead,
+  .root colgroup {
+    display: none;
+  }
+
+  .root table,
+  .root tbody {
+    display: block;
+  }
+
+  .root tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--mds-space-1) var(--mds-space-3);
+    padding: var(--mds-space-3) var(--mds-space-4);
+  }
+
+  .root td {
+    display: block;
+    grid-column: 1 / -1;
+    inline-size: auto;
+    padding: 0;
+  }
+
+  .root td:has(> .title) {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 600;
+  }
+
+  .root td:has(> .actions) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .value {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--mds-space-3);
+  }
+
+  .value::before {
+    content: attr(data-label);
+    font-size: var(--mds-text-sm);
+    color: var(--mds-text-secondary);
+  }
+
+  .content {
+    overflow-wrap: anywhere;
+  }
+
+  /* No value: no line. */
+  .root td:has(> .title > .content:empty),
+  .root td:has(> .value > .content:empty) {
+    display: none;
+  }
+}

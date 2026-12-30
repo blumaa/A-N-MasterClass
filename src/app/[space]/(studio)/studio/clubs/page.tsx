@@ -1,9 +1,10 @@
 // Studio > Clubs: list + create.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { studioClubs } from '@/features/clubs/api/studio';
-import { ClubList } from '@/features/clubs/components/StudioClubs';
+import { ClubList, NewClub } from '@/features/clubs/components/StudioClubs';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -15,9 +16,7 @@ export default async function StudioClubsPage({ params }: PageProps<'/[space]/st
   if (!clubs) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Clubs
-      </Heading>
+      <PageHeader title="Clubs" actions={<NewClub />} />
       <ClubList clubs={clubs} />
     </Stack>
   );

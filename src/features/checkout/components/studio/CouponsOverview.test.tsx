@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CouponsOverview } from './CouponsOverview';
+import { NewCoupon, CouponsOverview } from './CouponsOverview';
 import { coupon } from './fixtures';
 
 vi.mock('../../studioActions', () => ({ editOfferAction: vi.fn(), editCouponAction: vi.fn(), savePaymentsAction: vi.fn() }));
@@ -25,9 +25,11 @@ describe('CouponsOverview', () => {
     expect(screen.getByRole('link', { name: /OLD/ })).toHaveTextContent('Expired');
   });
 
-  it('shows an empty state and a create form', () => {
+  it('makes a new one in a dialog, says what it is when there are none', () => {
     render(<CouponsOverview coupons={[]} locale="en" now={NOW} />);
     expect(screen.getByText('No coupons yet')).toBeInTheDocument();
+    render(<NewCoupon />);
+    fireEvent.click(screen.getByRole('button', { name: 'New coupon' }));
     expect(screen.getByLabelText('Code')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create coupon' })).toBeInTheDocument();
   });

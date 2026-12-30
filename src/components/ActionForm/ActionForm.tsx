@@ -4,9 +4,12 @@
 // Errors show inline beside the inputs; success shows as a toast (returned message, else `done`).
 // `confirm` asks first in the MDS ConfirmDialog (never window.confirm): it stays busy until the action
 // settles and shows a failure inside the dialog.
+// A stacked form says "Not saved yet" while it holds changes (in a dialog, the dialog guards them).
 // Typed input stays when the action fails; it clears after a success.
 import { useRef, useState, type ReactNode } from 'react';
+import { useDialogClose, useInDialog } from '@/components/Dialog/dialogClose';
 import { useFormAction } from '@/components/forms/useFormAction';
+import { useLeaveWarning } from '@/components/forms/useLeaveWarning';
 import { Button, ConfirmDialog, Icon, Text, useToast } from '@/components/ui/mds';
 import styles from './ActionForm.module.css';
 
@@ -33,12 +36,16 @@ export type ActionFormProps = {
   icon?: string;
   /** Toast shown when the action succeeds without a message. Omit for self-evident actions. */
   done?: string;
-  /** Runs after a success (e.g. close the dialog the form sits in). */
+  /** Runs after a success. A form in a Dialog closes it by itself. */
   onDone?: () => void;
 };
 
 export function ActionForm({ action, fields, submit, children, confirm, variant, inline = false, icon, done, onDone }: ActionFormProps) {
   const { toast } = useToast();
+  const closeDialog = useDialogClose();
+  const guards = !useInDialog() && !inline && children !== undefined;
+  const [changed, setChanged] = useState(false);
+  useLeaveWarning(guards && changed);
   const [asking, setAsking] = useState(false);
   // Set while a confirmed submit runs: lets that submit through and tells the dialog how it ended.
   const settle = useRef<Settle | null>(null);
@@ -58,7 +65,11 @@ export function ActionForm({ action, fields, submit, children, confirm, variant,
     if (success) toast({ title: success, tone: 'success' });
     if (next && !next.ok) pendingSettle?.reject(new Error(next.message));
     else pendingSettle?.resolve();
-    if (succeeded(next)) onDone?.();
+    if (succeeded(next)) {
+      setChanged(false);
+      onDone?.();
+      closeDialog();
+    }
     return next;
   }, null, {
     resetWhen: succeeded,
@@ -74,12 +85,17 @@ export function ActionForm({ action, fields, submit, children, confirm, variant,
       form.ref.current?.requestSubmit();
     });
   return (
-    <form {...form} className={inline ? styles.inline : styles.stacked}>
+    <form
+      {...form}
+      className={inline ? styles.inline : styles.stacked}
+      onInput={() => setChanged(true)}
+      onReset={() => setChanged(false)}
+    >
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {children}
-      <div>
+      <div className={styles.submit}>
         {icon ? (
           <Button type="submit" variant={variant ?? 'ghost'} size="sm" loading={pending} iconOnly aria-label={submit}>
             <Icon name={icon} />
@@ -89,6 +105,11 @@ export function ActionForm({ action, fields, submit, children, confirm, variant,
             {submit}
           </Button>
         )}
+        {guards && changed ? (
+          <Text variant="note" tone="secondary">
+            Not saved yet
+          </Text>
+        ) : null}
       </div>
       {state && !state.ok ? (
         <Text role="alert" tone="danger" variant="note">

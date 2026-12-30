@@ -1,21 +1,38 @@
-// Studio > Program: outline (lessons and their steps), add a lesson, program settings.
-import type { ImageSrc } from '@/components/ProductFields/ProductFields';
-import { Field, Heading, Input, Stack } from '@/components/ui/mds';
+// Studio > Program > Outline: lessons and their steps.
+import { EmptyState, Heading, Stack, Text } from '@/components/ui/mds';
 import type { Curriculum } from '../api/curriculum';
-import { CommandForm } from './CommandForm';
+import { AddNamed } from './AddNamed';
 import { LessonCard } from './LessonCard';
-import { LibraryPicker } from './LibraryPicker';
-import { ProgramSettings } from './ProgramSettings';
+import styles from './Curriculum.module.css';
 
-type Props = { curriculum: Curriculum; imageSrc: ImageSrc };
+const hasDrafts = ({ lessons }: Curriculum): boolean =>
+  lessons.some((l) => l.lesson.status === 'draft' || l.steps.some((s) => s.step.status === 'draft'));
 
-export function CurriculumEditor({ curriculum, imageSrc }: Props) {
+export function CurriculumEditor({ curriculum }: { curriculum: Curriculum }) {
   const { program, lessons, freeLessons, librarySteps, lessonUses } = curriculum;
+  const add = (
+    <AddNamed
+      what="lesson"
+      variant="primary"
+      create={{ op: 'createLesson', programId: program.id }}
+      pick={{
+        fields: { op: 'addLesson', programId: program.id },
+        idName: 'lessonId',
+        items: freeLessons.map((l) => ({ id: l.id, title: l.title })),
+      }}
+    />
+  );
+  if (lessons.length === 0)
+    return <EmptyState level={2} title="No lessons yet" description="A program is made of lessons. Each lesson holds steps." action={add} />;
   return (
-    <Stack gap="loose">
-      <Heading level={2} variant="title">
-        Lessons
-      </Heading>
+    <Stack gap="base">
+      <div className={styles.head}>
+        <Heading level={2} variant="title">
+          Lessons
+        </Heading>
+        <span className={styles.tools}>{add}</span>
+      </div>
+      {hasDrafts(curriculum) ? <Text tone="muted">Students do not see drafts. Open the menu of a lesson or step to publish it.</Text> : null}
       {lessons.map((placed, i) => (
         <LessonCard
           key={placed.id}
@@ -28,21 +45,6 @@ export function CurriculumEditor({ curriculum, imageSrc }: Props) {
           last={i === lessons.length - 1}
         />
       ))}
-      <CommandForm inline fields={{ op: 'createLesson', programId: program.id }} submit="Add lesson" variant="primary" done="Added">
-        <Field label="New lesson title">
-          <Input name="title" required />
-        </Field>
-      </CommandForm>
-      <LibraryPicker
-        label="Pick a lesson from your library"
-        fields={{ op: 'addLesson', programId: program.id }}
-        idName="lessonId"
-        items={freeLessons.map((l) => ({ id: l.id, title: l.title }))}
-      />
-      <Heading level={2} variant="title">
-        Program settings
-      </Heading>
-      <ProgramSettings program={program} imageSrc={imageSrc} />
     </Stack>
   );
 }

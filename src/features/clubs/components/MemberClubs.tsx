@@ -63,7 +63,7 @@ export function ClubHead({ club, joined, signedIn, paid, joinHref, channelHref }
   return (
     <Stack gap="base">
       <Stack gap="tight">
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           <Heading level={1} variant="title">
             {club.title}
           </Heading>
@@ -71,7 +71,7 @@ export function ClubHead({ club, joined, signedIn, paid, joinHref, channelHref }
         </Inline>
         {club.subtitle ? <Text tone="muted">{club.subtitle}</Text> : null}
       </Stack>
-      <Inline gap="base">
+      <Inline gap="base" wrap>
         {channelHref ? (
           <ButtonLink href={channelHref} variant="secondary">
             Open club group

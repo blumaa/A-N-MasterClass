@@ -4,6 +4,8 @@ import { studioHref } from '@/lib/routes';
 
 export { studioHref };
 export const studioProgramHref = (program: string): string => `/studio/programs/${program}`;
+export const studioProgramSettingsHref = (program: string): string => `${studioProgramHref(program)}/settings`;
+export const studioProgramColoursHref = (program: string): string => `${studioProgramHref(program)}/colours`;
 export const studioStepHref = (program: string, step: string): string => `/studio/programs/${program}/steps/${step}`;
 export const studioLibraryHref = '/studio/library';
 /** One library item's own page. */

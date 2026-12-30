@@ -30,3 +30,7 @@ export function checkNav(rows: readonly NavItem[]): NavCheck {
   }
   return { ok: true, items };
 }
+
+/** Is the draft different from what visitors see? A page never published has none: it is a draft. */
+export const hasUnpublishedChanges = (page: Pick<Page, 'draft' | 'published'>): boolean =>
+  page.published !== null && JSON.stringify(page.draft) !== JSON.stringify(page.published);

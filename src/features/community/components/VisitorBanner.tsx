@@ -12,7 +12,7 @@ export function VisitorBanner({ path }: { path: string }) {
       <CardBody>
         <div className={styles.join}>
           <Text>Join free to post, reply and see photos.</Text>
-          <Inline gap="tight">
+          <Inline gap="tight" wrap>
             <ButtonLink href={joinFor(path)} size="sm">
               Join free
             </ButtonLink>

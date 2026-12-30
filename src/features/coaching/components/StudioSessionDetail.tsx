@@ -1,6 +1,6 @@
 // Studio > Coaching > one session: when and with whom, private coach notes, move or cancel.
 // The coach is not bound by the client cutoff (G19); overlaps are still refused.
-import { BackLink } from '@/components/ui/links';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Badge, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import { formatInZone } from '@/lib/format/date';
 import { utcToZonedInput } from '@/lib/format/zoned';
@@ -14,13 +14,13 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
   return (
     <Stack gap="loose">
       <Stack gap="tight">
-        <BackLink href={studioCoachingHref}>Sessions</BackLink>
-        <Heading level={1} variant="title">
-          {s.title}
-        </Heading>
-        <Text>{`${product.title} · ${s.clientName ?? 'Group session'}`}</Text>
+        <PageHeader
+          title={s.title}
+          crumbs={[{ label: 'Coaching', href: studioCoachingHref }]}
+          description={`${product.title} · ${s.clientName ?? 'Group session'}`}
+          badges={scheduled ? undefined : <Badge tone="neutral">Cancelled</Badge>}
+        />
         <Text>{`${formatInZone(s.startsAt, timeZone)} – ${formatInZone(s.endsAt, timeZone)}`}</Text>
-        {scheduled ? null : <Badge tone="neutral">Cancelled</Badge>}
         {s.outOfSync ? (
           <Stack gap="tight">
             <Badge tone="warning">Not synced to Google Calendar</Badge>

@@ -71,7 +71,7 @@ export function NotificationBell({ unread }: { unread: number }) {
               )}
             </div>
             <span onClick={close}>
-              <AppLink href={notificationsHref}>View all</AppLink>
+              <AppLink href={notificationsHref} variant="standalone">View all</AppLink>
             </span>
           </div>
         </PopoverBody>

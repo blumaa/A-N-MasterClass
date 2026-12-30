@@ -38,8 +38,9 @@ test('the top menu is the same in a space and on Home; the space has its own row
   const top = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
   const own = page.getByRole('navigation', { name: 'Alexander', exact: true });
   const brand = page.getByRole('banner').getByRole('link', { name: 'Discover Kinbaku' });
-  await page.goto('/clubs');
-  await expect(own.locator('[aria-current="page"]')).toHaveText('Clubs');
+  // Blog = always in the seed menu; Clubs shows only while a club is published.
+  await page.goto('/blog');
+  await expect(own.locator('[aria-current="page"]')).toHaveText('Blog');
   await expect(brand).toBeVisible();
   const inSpace = await top.allTextContents();
   expect(inSpace).toEqual(['Home', 'Discover', 'Community', 'Events', 'Members']);

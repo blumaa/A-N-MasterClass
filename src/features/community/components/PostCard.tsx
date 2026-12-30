@@ -91,7 +91,7 @@ export function PostCard({ post, action, href, moderate, signedIn, report, after
           <PostPhotos postId={post.id} photos={post.photos} action={action} remove={href === null && post.canDelete} />
           {post.memberPhotos ? <Text tone="muted">{memberPhotosLabel(post.memberPhotos)}</Text> : null}
           {addPhotos && room > 0 ? <PhotoAdder action={action} postId={post.id} channelId={post.channelId} room={room} /> : null}
-          <Inline gap="base">
+          <Inline gap="base" wrap>
             <ReactionBar action={action} targetType="post" targetId={post.id} reactions={post.reactions} enabled={signedIn} />
             {href ? <AppLink href={href}>{repliesLabel(post.commentCount)}</AppLink> : null}
             {moderate && post.status !== 'published' ? review('Approve', 'approve') : null}

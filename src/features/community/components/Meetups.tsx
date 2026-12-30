@@ -83,7 +83,7 @@ export function MeetupDetail({ meetup: m, action, signedIn, viewerZone, place = 
   return (
     <Stack gap="loose">
       <Stack gap="tight">
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           <Heading level={1} variant="title">
             {m.title}
           </Heading>
@@ -97,7 +97,7 @@ export function MeetupDetail({ meetup: m, action, signedIn, viewerZone, place = 
       {m.state === 'past' ? null : (
         <Stack gap="base">
           {m.joinUrl ? null : <Text tone="muted">The join link appears {JOIN_OPENS_MINUTES} minutes before the start.</Text>}
-          <Inline gap="base">
+          <Inline gap="base" wrap>
             {m.joinUrl ? <ButtonLink href={m.joinUrl}>{`Join ${place.noun}`}</ButtonLink> : null}
             {signedIn ? (
               <ActionForm

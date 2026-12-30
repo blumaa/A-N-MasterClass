@@ -68,7 +68,7 @@ export function ChallengeDetail({ page, action, signedIn }: DetailProps) {
   return (
     <Stack gap="loose">
       <Stack gap="tight">
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           <Heading level={1} variant="title">
             {c.title}
           </Heading>
@@ -81,7 +81,7 @@ export function ChallengeDetail({ page, action, signedIn }: DetailProps) {
       <EntryBox challenge={c} action={action} signedIn={signedIn} />
       {page.entries ? (
         <Stack gap="base">
-          <Inline gap="base">
+          <Inline gap="base" wrap>
             <Heading level={2} variant="subtitle">
               Entries ({page.entries.length})
             </Heading>

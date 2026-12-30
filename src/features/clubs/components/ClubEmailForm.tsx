@@ -52,7 +52,7 @@ export function ClubEmailForm({ clubId, recipients, published, ready }: Props) {
         <Field label="Message" hint="Plain text. Web addresses become links. A button to the club is added below.">
           <Textarea name="body" required rows={8} maxLength={CLUB_EMAIL_LIMITS.body} />
         </Field>
-        <Inline gap="base">
+        <Inline gap="base" wrap>
           <Button type="submit" variant="secondary" loading={pending && !asking}>
             Send a test to me
           </Button>

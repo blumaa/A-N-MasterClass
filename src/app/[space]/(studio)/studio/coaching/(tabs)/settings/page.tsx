@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { connectCalendarAction, disconnectCalendarAction } from '@/features/coaching/actions';
 import type { ConnectOutcome } from '@/features/coaching/api/googleConnect';
 import { CoachingSettings } from '@/features/coaching/components/CoachingSettings';
+import { CoachingPage } from '../../CoachingPage';
 import { coachingData } from '../../data';
 
 export const metadata: Metadata = { title: 'Coaching settings' };
@@ -15,5 +16,9 @@ export default async function CoachingSettingsPage({ params, searchParams }: Pag
   const calendar = data.canManageCalendar
     ? { connection: data.calendar, outcome: outcomeOf(query.calendar), connect: connectCalendarAction, disconnect: disconnectCalendarAction }
     : null;
-  return <CoachingSettings settings={data.settings} calendar={calendar} />;
+  return (
+    <CoachingPage>
+      <CoachingSettings settings={data.settings} calendar={calendar} />
+    </CoachingPage>
+  );
 }

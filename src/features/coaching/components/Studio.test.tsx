@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CoachingProgram, CoachSettings, Product } from '@/lib/data/types';
-import { CoachingProductEditor, CoachingProducts } from './CoachingProducts';
+import { CoachingProductEditor, CoachingProducts, NewCoachingProduct } from './CoachingProducts';
 import { CoachingSettings } from './CoachingSettings';
 import { GroupSessionForm, StudioSessions } from './StudioSessions';
 import { Availability } from './Availability';
@@ -30,13 +30,18 @@ const settings: CoachSettings = {
 const imageSrc = (p: string) => p;
 
 describe('CoachingProducts', () => {
-  it('lists products with type, length and sessions, then a New coaching product form', () => {
+  it('lists products with type, length and sessions', () => {
     render(<CoachingProducts products={[{ product: product('p1', 'Private Coaching'), program: program('p1', 'one_on_one') }]} />);
     const row = screen.getByRole('link', { name: /Private Coaching/ });
     expect(row).toHaveAttribute('href', '/studio/coaching/products/p1');
     expect(row).toHaveTextContent('1:1 · 1 hour · 3 sessions');
-    expect(screen.getByRole('heading', { name: 'New coaching product' })).toBeInTheDocument();
-    expect(screen.getByLabelText('URL slug')).toBeInTheDocument();
+  });
+
+  it('makes a new one from a title only', () => {
+    render(<NewCoachingProduct />);
+    fireEvent.click(screen.getByRole('button', { name: 'New coaching product' }));
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Create coaching product' })).toBeInTheDocument();
   });
 
   it('shows an empty state when there are none', () => {
@@ -48,7 +53,7 @@ describe('CoachingProducts', () => {
 describe('CoachingProductEditor', () => {
   it('edits the product, then the sessions with a type choice and preset lengths', () => {
     render(<CoachingProductEditor product={product('p1', 'Private Coaching')} program={program('p1', 'group')} imageSrc={imageSrc} />);
-    expect(screen.getByRole('link', { name: 'Back to Coaching products' })).toHaveAttribute('href', '/studio/coaching/products');
+    expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/studio/coaching/products');
     expect(screen.getByRole('radio', { name: /Group/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /1:1/ })).not.toBeChecked();
     const length = screen.getByLabelText('Session length') as HTMLSelectElement;
@@ -76,18 +81,16 @@ describe('CoachingSettings', () => {
 });
 
 describe('StudioSessions', () => {
-  it('lists upcoming sessions and links to scheduling a group session', () => {
+  it('lists upcoming sessions', () => {
     const s = { id: 'x', title: 'Private Coaching', clientName: 'Robin', startsAt: new Date('2026-12-10T09:00:00Z'), outOfSync: true };
-    render(<StudioSessions upcoming={[s] as never} timeZone="UTC" canSchedule />);
+    render(<StudioSessions upcoming={[s] as never} timeZone="UTC" />);
     expect(screen.getByRole('link', { name: /Private Coaching with Robin/ })).toHaveAttribute('href', '/studio/coaching/sessions/x');
     expect(screen.getByText('Not synced')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Schedule group session' })).toHaveAttribute('href', '/studio/coaching/sessions/new');
   });
 
-  it('hides scheduling without a group product', () => {
-    render(<StudioSessions upcoming={[]} timeZone="UTC" canSchedule={false} />);
+  it('says when there are none', () => {
+    render(<StudioSessions upcoming={[]} timeZone="UTC" />);
     expect(screen.getByText('No upcoming sessions')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Schedule group session' })).toBeNull();
   });
 });
 

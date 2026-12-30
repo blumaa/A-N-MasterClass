@@ -1,11 +1,11 @@
 // Studio > one meetup: its events (occurrences) with edit and cancel per Kajabi scope.
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { BackLink } from '@/components/ui/links';
-import { Heading, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { studioMeetup } from '@/features/community/api/studioEvents';
 import { MeetupSessions } from '@/features/community/components/MeetupSessions';
-import { studioEventsHref } from '@/features/community/paths';
+import { studioCommunitiesHref, studioCommunityHref, studioEventsHref } from '@/features/community/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -20,12 +20,14 @@ export default async function StudioMeetupPage({ params }: PageProps<'/[space]/s
   if (!view || view.meetup.communityId !== id) redirect(studioEventsHref(id));
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        {view.meetup.title}
-      </Heading>
-      <div>
-        <BackLink href={studioEventsHref(id)}>challenges and meetups</BackLink>
-      </div>
+      <PageHeader
+        title={view.meetup.title}
+        crumbs={[
+          { label: 'Community groups', href: studioCommunitiesHref },
+          { label: 'Community', href: studioCommunityHref(id) },
+          { label: 'Challenges and meetups', href: studioEventsHref(id) },
+        ]}
+      />
       <MeetupSessions meetup={view.meetup} past={view.past} upcoming={view.upcoming} />
     </Stack>
   );

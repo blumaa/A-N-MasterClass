@@ -1,13 +1,15 @@
 // Studio > Coaching > Products: list + create (same shape as Studio > Programs), and the one
 // product editor: product fields, then how its sessions work.
+import { DialogButton } from '@/components/Dialog/DialogButton';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { ProductFields, type ImageSrc } from '@/components/ProductFields/ProductFields';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
-import { BackLink, LinkRow } from '@/components/ui/links';
+import { LinkRow } from '@/components/ui/links';
 import { EmptyState, Field, Heading, Input, ListGroup, Radio, Stack } from '@/components/ui/mds';
 import { COACHING_KINDS, type CoachingKind, type CoachingProgram, type Product } from '@/lib/data/types';
 import type { StudioCoaching } from '../api/studio';
 import { durationLabel } from '../display';
-import { studioCoachingProductHref, studioCoachingProductsHref } from '../paths';
+import { studioCoachingHref, studioCoachingProductHref, studioCoachingProductsHref } from '../paths';
 import { CoachingForm } from './forms';
 import { PresetSelect } from './PresetSelect';
 import styles from './studio.module.css';
@@ -24,38 +26,32 @@ const summary = (p: CoachingProgram): string =>
     .filter(Boolean)
     .join(' · ');
 
-export function CoachingProducts({ products }: { products: StudioCoaching['products'] }) {
+export function NewCoachingProduct() {
   return (
-    <Stack gap="loose">
-      {products.length === 0 ? (
-        <EmptyState title="No coaching products yet" description="Create your first coaching product below." />
-      ) : (
-        <ListGroup aria-label="Coaching products">
-          {products.map(({ product: p, program }) => (
-            <LinkRow
-              key={p.id}
-              href={studioCoachingProductHref(p.id)}
-              title={p.title}
-              description={summary(program)}
-              trailing={<PublishStatusBadge status={p.status} />}
-            />
-          ))}
-        </ListGroup>
-      )}
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          New coaching product
-        </Heading>
-        <CoachingForm fields={{ op: 'createProgram' }} submit="Create coaching product" done="Created">
-          <Field label="Title">
-            <Input name="title" required />
-          </Field>
-          <Field label="URL slug" hint="Leave blank to use the title.">
-            <Input name="slug" pattern="[a-z0-9-]*" />
-          </Field>
-        </CoachingForm>
-      </Stack>
-    </Stack>
+    <DialogButton label="New coaching product">
+      <CoachingForm fields={{ op: 'createProgram' }} submit="Create coaching product" done="Created">
+        <Field label="Title" hint="You choose 1:1 or group, and the length, on the next page.">
+          <Input name="title" required />
+        </Field>
+      </CoachingForm>
+    </DialogButton>
+  );
+}
+
+export function CoachingProducts({ products }: { products: StudioCoaching['products'] }) {
+  if (products.length === 0) return <EmptyState title="No coaching products yet" description="A coaching product is a set of 1:1 or group sessions that you sell." />;
+  return (
+    <ListGroup aria-label="Coaching products">
+      {products.map(({ product: p, program }) => (
+        <LinkRow
+          key={p.id}
+          href={studioCoachingProductHref(p.id)}
+          title={p.title}
+          description={summary(program)}
+          trailing={<PublishStatusBadge status={p.status} />}
+        />
+      ))}
+    </ListGroup>
   );
 }
 
@@ -64,12 +60,14 @@ type EditorProps = { product: Product; program: CoachingProgram; imageSrc: Image
 export function CoachingProductEditor({ product, program, imageSrc }: EditorProps) {
   return (
     <Stack gap="loose">
-      <Stack gap="tight">
-        <BackLink href={studioCoachingProductsHref}>Coaching products</BackLink>
-        <Heading level={1} variant="title">
-          {product.title}
-        </Heading>
-      </Stack>
+      <PageHeader
+        title={product.title}
+        crumbs={[
+          { label: 'Coaching', href: studioCoachingHref },
+          { label: 'Products', href: studioCoachingProductsHref },
+        ]}
+        badges={<PublishStatusBadge status={product.status} />}
+      />
       <CoachingForm fields={{ op: 'updateProduct', productId: product.id }} submit="Save details">
         <ProductFields product={product} imageSrc={imageSrc} />
       </CoachingForm>

@@ -1,9 +1,10 @@
 // Studio > Programs.
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { studioPrograms } from '@/features/studio/api/curriculum';
-import { ProgramList } from '@/features/studio/components/ProgramList';
+import { NewProgram, ProgramList } from '@/features/studio/components/ProgramList';
 import { isHubSpace } from '@/config/platform';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { siteViewers } from '@/lib/auth/siteViewers';
@@ -23,9 +24,7 @@ export default async function StudioHome({ params }: PageProps<'/[space]/studio'
   }
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Programs
-      </Heading>
+      <PageHeader title="Programs" actions={<NewProgram />} />
       <ProgramList programs={programs} />
     </Stack>
   );

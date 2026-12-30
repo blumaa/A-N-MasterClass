@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { offer } from './fixtures';
-import { OffersOverview } from './OffersOverview';
+import { NewOffer, OffersOverview } from './OffersOverview';
 
 vi.mock('../../studioActions', () => ({ editOfferAction: vi.fn(), savePaymentsAction: vi.fn() }));
 
@@ -14,9 +14,11 @@ describe('OffersOverview', () => {
     expect(row).toHaveTextContent('Draft');
   });
 
-  it('shows an empty state and a create form', () => {
+  it('makes a new one in a dialog, says what it is when there are none', () => {
     render(<OffersOverview offers={[]} locale="en" />);
     expect(screen.getByText('No offers yet')).toBeInTheDocument();
+    render(<NewOffer />);
+    fireEvent.click(screen.getByRole('button', { name: 'New offer' }));
     expect(screen.getByLabelText('Price')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create offer' })).toBeInTheDocument();
   });

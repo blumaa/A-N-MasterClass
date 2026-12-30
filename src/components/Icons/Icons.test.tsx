@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/mds';
 import { Icons } from './Icons';
 
 describe('Icons', () => {
-  it.each(['arrow-up', 'arrow-down', 'bold', 'italic', 'heading-2', 'heading-3', 'list', 'list-ordered', 'text-quote', 'link', 'bell', 'mail', 'smile', 'image', 'attach', 'more'])('draws %s', (name) => {
+  it.each(['arrow-up', 'arrow-down', 'bold', 'italic', 'heading-2', 'heading-3', 'list', 'list-ordered', 'text-quote', 'link', 'bell', 'mail', 'smile', 'image', 'attach', 'more', 'play', 'eye', 'edit', 'audio', 'video', 'document', 'text', 'step', 'lesson', 'quiz', 'upload'])('draws %s', (name) => {
     const { container } = render(
       <Icons>
         <Icon name={name} />

@@ -5,6 +5,7 @@
 
 .preview {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--mds-space-3);
 }

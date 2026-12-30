@@ -47,6 +47,12 @@
     padding-inline: var(--mds-space-4);
   }
 
+  /* Wrapped rows stay a finger apart. */
+  .links,
+  .legal {
+    row-gap: var(--mds-space-6);
+  }
+
   .top,
   .bottom {
     flex-direction: column;

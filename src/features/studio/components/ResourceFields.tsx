@@ -1,11 +1,23 @@
 // Inputs of one library resource by kind. Shared by a step's block and the resource's own page.
-// Files go straight to Storage in the space's library folder; the form saves path + size.
+// Files go straight to Storage in the space's library folder; the form then saves path + size by itself.
 import { FileUpload } from '@/components/FileUpload/FileUpload';
-import { ImageUpload } from '@/components/ImageUpload/ImageUpload';
 import { RichTextField } from '@/components/RichTextField/RichTextField';
 import { Field, Input } from '@/components/ui/mds';
+import type { UploadKind } from '@/lib/storage/requestUpload';
 import { ALT_TEXT_MAX, RESOURCE_TITLE_MAX, RESOURCE_URL_MAX, type Resource } from '@/lib/data/types';
-import { studioResourceFileHref } from '../paths';
+
+function FileField({ resource, kind }: { resource: Resource; kind: UploadKind }) {
+  return (
+    <FileUpload
+      saves
+      kind={kind}
+      label={resource.filePath ? 'Replace the file' : 'Choose or drop a file'}
+      pathName="filePath"
+      sizeName="fileSize"
+      current={resource.filePath ? { path: resource.filePath, bytes: resource.fileSize ?? 0 } : undefined}
+    />
+  );
+}
 
 function KindFields({ resource }: { resource: Resource }) {
   switch (resource.kind) {
@@ -30,12 +42,7 @@ function KindFields({ resource }: { resource: Resource }) {
     case 'picture':
       return (
         <>
-          <ImageUpload
-            name="filePath"
-            label="Picture"
-            target="library"
-            current={resource.filePath ? { path: resource.filePath, src: studioResourceFileHref(resource.id) } : undefined}
-          />
+          <FileField resource={resource} kind="picture" />
           <Field label="Picture description" hint="For people using screen readers: say what the picture shows.">
             <Input name="altText" maxLength={ALT_TEXT_MAX} defaultValue={resource.altText ?? ''} />
           </Field>
@@ -43,15 +50,7 @@ function KindFields({ resource }: { resource: Resource }) {
       );
     case 'document':
     case 'audio':
-      return (
-        <FileUpload
-          kind={resource.kind}
-          label={resource.filePath ? 'Replace the file' : 'Choose or drop a file'}
-          pathName="filePath"
-          sizeName="fileSize"
-          current={resource.filePath ? { path: resource.filePath, bytes: resource.fileSize ?? 0 } : undefined}
-        />
-      );
+      return <FileField resource={resource} kind={resource.kind} />;
   }
 }
 

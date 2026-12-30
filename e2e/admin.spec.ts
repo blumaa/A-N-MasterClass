@@ -1,6 +1,6 @@
 // Admin (owner) journeys: the Thursday demo path (docs/DEMO.md) on fake data.
 import { expect, test, type Page } from '@playwright/test';
-import { signInAs, unique, WHO } from './fixtures';
+import { openDialog, pick, signInAs, unique, WHO } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await signInAs(page, WHO.owner);
@@ -9,9 +9,10 @@ test.beforeEach(async ({ page }) => {
 async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Promise<string> {
   const title = unique('Offer');
   await page.goto('/studio/offers');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('textbox', { name: 'Price' }).fill('0');
-  await page.getByRole('button', { name: 'Create offer' }).click();
+  const dialog = await openDialog(page, 'New offer');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('textbox', { name: 'Price' }).fill('0');
+  await dialog.getByRole('button', { name: 'Create offer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await page.getByRole('checkbox', { name: product }).check();
   await page.getByRole('button', { name: 'Save products' }).click();
@@ -19,21 +20,34 @@ async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Prom
   return title;
 }
 
+/** Content library: New > type, name it, create. */
+async function makeContent(page: Page, type: string, name: string): Promise<void> {
+  await page.goto('/studio/library');
+  await pick(page, 'New', type);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  if (type === 'Link') await dialog.getByRole('textbox', { name: 'Web address' }).fill('https://example.com');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+}
+
 const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();
 
 test('program: create, add lesson and step', async ({ page }) => {
   const title = unique('Program');
   await page.goto('/studio');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Create program' }).click();
+  const program = await openDialog(page, 'New program');
+  await program.getByRole('textbox', { name: 'Title' }).fill(title);
+  await program.getByRole('button', { name: 'Create program' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'New lesson title' }).fill('Lesson one');
-  await page.getByRole('button', { name: 'Add lesson' }).click();
+  const lesson = await openDialog(page, 'Add lesson');
+  await lesson.getByRole('textbox', { name: 'New lesson title' }).fill('Lesson one');
+  await lesson.getByRole('button', { name: 'Create lesson' }).click();
   await expect(page.getByRole('heading', { level: 3, name: 'Lesson one' })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'New step title' }).fill('Step one');
-  await page.getByRole('button', { name: 'Add step' }).click();
+  const step = await openDialog(page, 'Add step');
+  await step.getByRole('textbox', { name: 'New step title' }).fill('Step one');
+  await step.getByRole('button', { name: 'Create step' }).click();
   await expect(page.getByRole('link', { name: 'Step one' })).toBeVisible();
 });
 
@@ -41,17 +55,14 @@ test('content library: make a link, use it in a step, delete is off while used',
   const link = unique('Rope shop');
   const step = unique('Step');
   const make = async (type: string, name: string) => {
-    await page.goto('/studio/library');
-    await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: type });
-    await page.getByRole('textbox', { name: 'Name' }).fill(name);
-    await page.getByRole('button', { name: 'Create' }).click();
+    await makeContent(page, type, name);
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   };
   await make('Link', link);
   await expect(page.getByRole('button', { name: 'Delete for good' })).toBeEnabled();
   await make('Step', step);
-  await page.getByText('Pick from your library').click();
-  await page.getByRole('button', { name: `Add ${link}` }).click();
+  const picker = await openDialog(page, 'From library', 'Add from your library');
+  await picker.getByRole('button', { name: `Add ${link}` }).click();
   await expect(page.getByRole('status').filter({ hasText: /^Added$/ }).last()).toBeVisible();
 
   await page.goto(`/studio/library?q=${encodeURIComponent(link)}`);
@@ -62,21 +73,30 @@ test('content library: make a link, use it in a step, delete is off while used',
 
 test('site page: add section, publish, live', async ({ page }) => {
   await page.goto('/studio/site/pages/page-alexander-about');
-  const sections = page.getByRole('heading', { level: 3 });
+  const sections = page.getByRole('list', { name: 'Sections' }).getByRole('listitem');
   const before = await sections.count();
-  await page.getByRole('button', { name: 'Add section' }).click();
+  await pick(page, 'Add section', 'FAQ');
   await expect(sections).toHaveCount(before + 1);
-  // "Publish" first time, "Publish changes" once live.
-  await page.getByRole('button', { name: /^Publish( changes)?$/ }).click();
-  await expect(page.getByRole('button', { name: 'Publish changes' })).toBeVisible();
+  const faq = await openDialog(page, 'Edit FAQ', 'FAQ');
+  await faq.getByRole('button', { name: 'Add question' }).click();
+  await faq.getByRole('textbox', { name: 'Question' }).fill('For beginners?');
+  await faq.getByRole('textbox', { name: 'Answer' }).fill('Yes.');
+  await faq.getByRole('button', { name: 'Save section' }).click();
+  await expect(faq).toHaveCount(0);
+  // "Publish" first time, "Publish changes" once live; gone when there is nothing to publish.
+  const publish = page.getByRole('button', { name: /^Publish( changes)?$/ });
+  await publish.click();
+  await expect(publish).toHaveCount(0);
   await page.goto('/about');
   await expect(page.getByRole('heading', { name: 'About Alexander' })).toBeVisible();
+  await expect(page.getByText('For beginners?')).toBeVisible();
 });
 
 test('navigation: add header link', async ({ page }) => {
   const label = unique('Link');
   await page.goto('/studio/site/navigation');
-  // Row 2 = empty header row (row 1 = seed "Blog").
+  // Row 1 = seed "Blog", row 2 = the new one.
+  await page.getByRole('button', { name: 'Add header link' }).click();
   await page.getByRole('textbox', { name: 'Label' }).nth(1).fill(label);
   await page.getByRole('textbox', { name: 'Link' }).nth(1).fill('/about');
   await page.getByRole('button', { name: 'Save navigation' }).click();
@@ -98,9 +118,10 @@ test('offer and coupon', async ({ page }) => {
   await createOffer(page);
   const code = `E2E${Date.now().toString(36).toUpperCase()}`;
   await page.goto('/studio/coupons');
-  await page.getByRole('textbox', { name: 'Code' }).fill(code);
-  await page.getByRole('textbox', { name: 'Discount' }).fill('20');
-  await page.getByRole('button', { name: /Create coupon/ }).click();
+  const dialog = await openDialog(page, 'New coupon');
+  await dialog.getByRole('textbox', { name: 'Code' }).fill(code);
+  await dialog.getByRole('textbox', { name: 'Discount' }).fill('20');
+  await dialog.getByRole('button', { name: 'Create coupon' }).click();
   await expect(page.getByRole('heading', { level: 1, name: code })).toBeVisible();
 });
 
@@ -109,11 +130,13 @@ test('people: add, grant, revoke', async ({ page }) => {
   const name = unique('Person');
   const email = `${name.replace(/\W+/g, '-').toLowerCase()}@example.test`;
   await page.goto('/studio/people');
-  await page.getByRole('textbox', { name: 'Name' }).fill(name);
-  await page.getByRole('textbox', { name: 'Email' }).fill(email);
-  await page.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
-  await page.getByRole('button', { name: 'Add person' }).click();
-  await expect(page.getByText(/sign-in link/i).first()).toBeVisible();
+  const dialog = await openDialog(page, 'Add person');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('textbox', { name: 'Email' }).fill(email);
+  await dialog.getByRole('combobox', { name: 'Offer' }).selectOption({ label: offer });
+  await dialog.getByRole('button', { name: 'Add person' }).click();
+  await expect(dialog.getByRole('textbox', { name: /sign-in link/i })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('row').filter({ hasText: email }).getByRole('link', { name: 'Manage' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
@@ -134,10 +157,13 @@ test('team: invite, change role, remove', async ({ page }) => {
   const name = unique('Helper');
   const email = `${name.replace(/\W+/g, '-').toLowerCase()}@example.test`;
   await page.goto('/studio/team');
-  await page.getByRole('textbox', { name: 'Name' }).fill(name);
-  await page.getByRole('textbox', { name: 'Email' }).fill(email);
-  await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('Support');
-  await page.getByRole('button', { name: 'Add to team' }).click();
+  const dialog = await openDialog(page, 'Add to team');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('textbox', { name: 'Email' }).fill(email);
+  await dialog.getByRole('combobox', { name: 'Role', exact: true }).selectOption('Support');
+  await dialog.getByRole('button', { name: 'Add to team' }).click();
+  await expect(dialog.getByRole('textbox', { name: /sign-in link/i })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
   const row = page.getByRole('row').filter({ hasText: email });
   await expect(row).toContainText('Support');
 
@@ -166,11 +192,30 @@ test('spaces: an admin creates one; it starts as a draft', async ({ page }) => {
   await page.getByRole('link', { name: 'shared Studio' }).click();
   await expect(page).toHaveURL(/discover\..*\/studio\/communities$/);
   await page.getByRole('link', { name: 'Spaces' }).click();
-  await page.getByRole('textbox', { name: 'Space name' }).fill(name);
-  await page.getByRole('button', { name: 'Create space' }).click();
+  const dialog = await openDialog(page, 'New space');
+  await dialog.getByRole('textbox', { name: 'Space name' }).fill(name);
+  await dialog.getByRole('button', { name: 'Create space' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByText('Draft', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+});
+
+test('community group: create, rename in the menu, delete', async ({ page }) => {
+  const title = unique('Group');
+  await page.goto('/studio/communities');
+  const dialog = await openDialog(page, 'New group');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('button', { name: 'Create group' }).click();
+  await expect(dialog).toHaveCount(0);
+  const row = page.getByRole('list', { name: 'Groups' }).getByRole('listitem').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  await pick(page, `More for ${title}`, 'Edit');
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Title' }).fill(`${title} renamed`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(row).toContainText('renamed');
+  await pick(page, `More for ${title} renamed`, 'Delete');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(row).toHaveCount(0);
 });
 
 /** Adds "Chapter 1" on 7 January 2030 from the club's calendar. */
@@ -189,8 +234,9 @@ async function addMeeting(page: Page, { repeat }: { repeat?: string } = {}) {
 test('club: create, publish, meetings, delete', async ({ page }) => {
   const title = unique('Club');
   await page.goto('/studio/clubs');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Create club' }).click();
+  const dialog = await openDialog(page, 'New club');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('button', { name: 'Create club' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
@@ -220,8 +266,9 @@ test('club: create, publish, meetings, delete', async ({ page }) => {
 test('club: paid, joined by buying', async ({ page, browser }) => {
   const title = unique('Paid club');
   await page.goto('/studio/clubs');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Create club' }).click();
+  const dialog = await openDialog(page, 'New club');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('button', { name: 'Create club' }).click();
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
   await createOffer(page, `${title} (Club)`);
@@ -248,8 +295,9 @@ test('club: paid, joined by buying', async ({ page, browser }) => {
 test('club: a member joins, RSVPs, leaves', async ({ page, browser }) => {
   const title = unique('Book club');
   await page.goto('/studio/clubs');
-  await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('button', { name: 'Create club' }).click();
+  const dialog = await openDialog(page, 'New club');
+  await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+  await dialog.getByRole('button', { name: 'Create club' }).click();
   await page.getByRole('button', { name: 'Publish club' }).click();
   await expect(page.getByRole('button', { name: 'Publish club' })).toHaveCount(0);
   await addMeeting(page);
@@ -374,10 +422,7 @@ test('preview: use as member hides Studio, banner leads back', async ({ page }) 
 
 test('member library: owner turns it on and shows one link; a student finds it, a visitor does not', async ({ page, browser }) => {
   const link = unique('Rope care');
-  await page.goto('/studio/library');
-  await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Link' });
-  await page.getByRole('textbox', { name: 'Name' }).fill(link);
-  await page.getByRole('button', { name: 'Create' }).click();
+  await makeContent(page, 'Link', link);
   await page.getByRole('combobox', { name: 'Member library' }).selectOption({ label: 'Show in library' });
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ }).last()).toBeVisible();

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AccessGroup, Challenge } from '@/lib/data/types';
 import type { MeetupItem } from '../api/meetups';
@@ -109,7 +109,7 @@ describe('LeaderboardTable', () => {
 });
 
 describe('ChallengeEditor', () => {
-  it('prefills times in UTC and offers the access groups', () => {
+  it('lists challenges; edit prefills times in UTC; a new one offers the access groups', async () => {
     const group: AccessGroup = { id: 'g1', communityId: 'c1', title: 'Members' } as AccessGroup;
     const c: Challenge = {
       id: 'x1',
@@ -124,9 +124,12 @@ describe('ChallengeEditor', () => {
       createdAt: NOW,
     };
     render(<ChallengeEditor communityId="c1" groups={[group]} challenges={[{ ...c, entryCount: 3 }]} />);
-    const row = within(screen.getByRole('list', { name: 'Challenges' }));
-    expect(row.getByText('3 entries')).toBeInTheDocument();
-    expect(row.getByLabelText('Starts')).toHaveValue('2026-11-10T18:00');
+    expect(within(screen.getByRole('list', { name: 'Challenges' })).getByText(/3 entries/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Tie a day' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(await screen.findByLabelText('Starts')).toHaveValue('2026-11-10T18:00');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New challenge' }));
     expect(screen.getByRole('option', { name: 'Members' })).toBeInTheDocument();
   });
 });

@@ -1,8 +1,8 @@
 // Studio > People > one person: their access, revoke, grant an offer (customers.manage).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink } from '@/components/ui/links';
-import { Heading, Stack, Text } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { studioPerson } from '@/features/people/api/people';
 import { PersonAccess } from '@/features/people/components/PersonAccess';
 import { studioPeopleHref } from '@/features/people/paths';
@@ -18,13 +18,11 @@ export default async function StudioPersonPage({ params }: PageProps<'/[space]/s
   if (!viewer || !person) notFound();
   return (
     <Stack gap="loose">
-      <BackLink href={studioPeopleHref}>People</BackLink>
-      <Stack gap="tight">
-        <Heading level={1} variant="title">
-          {person.displayName ?? person.email}
-        </Heading>
-        <Text tone="secondary">{person.email}</Text>
-      </Stack>
+      <PageHeader
+        title={person.displayName ?? person.email}
+        crumbs={[{ label: 'People', href: studioPeopleHref }]}
+        description={person.displayName ? person.email : undefined}
+      />
       <PersonAccess person={person} locale={viewer.space.locale} />
     </Stack>
   );

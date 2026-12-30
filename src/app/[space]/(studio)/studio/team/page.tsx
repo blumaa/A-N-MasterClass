@@ -1,7 +1,8 @@
 // Studio > People > Team: staff (admin, assistant, support) — G15, staff.manage.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { DialogButton } from '@/components/Dialog/DialogButton';
+import { Stack } from '@/components/ui/mds';
 import { studioTeam } from '@/features/team/api/team';
 import { InviteStaffForm } from '@/features/team/components/InviteStaffForm';
 import { TeamTable } from '@/features/team/components/TeamTable';
@@ -17,14 +18,16 @@ export default async function StudioTeamPage({ params }: PageProps<'/[space]/stu
   if (!viewer || !rows) notFound();
   return (
     <Stack gap="loose">
-      <SectionHead section="People" viewer={viewer} />
+      <SectionHead
+        section="People"
+        viewer={viewer}
+        action={
+          <DialogButton label="Add to team">
+            <InviteStaffForm />
+          </DialogButton>
+        }
+      />
       <TeamTable rows={rows} />
-      <Stack gap="base">
-        <Heading level={2} variant="subtitle">
-          Add someone
-        </Heading>
-        <InviteStaffForm />
-      </Stack>
     </Stack>
   );
 }

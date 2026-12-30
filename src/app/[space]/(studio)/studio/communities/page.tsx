@@ -1,7 +1,8 @@
 // Studio > Community groups. Hub space: the organization's community. Any other space: its private channels inside it (G31).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
+import { Stack } from '@/components/ui/mds';
 import { isHubSpace } from '@/config/platform';
 import { studioCommunities, studioSpaceChannels } from '@/features/community/api/studio';
 import { CommunityList } from '@/features/community/components/CommunityList';
@@ -27,9 +28,7 @@ export default async function StudioCommunitiesPage({ params }: PageProps<'/[spa
   if (!communities && !space) notFound();
   return (
     <Stack gap="loose">
-      <Heading level={1} variant="title">
-        Community groups
-      </Heading>
+      <PageHeader title="Community groups" />
       {communities ? <CommunityList communities={communities} /> : null}
       {space ? <SpaceChannelEditor channels={space.channels} organization={(organization ?? viewer.space).name} /> : null}
     </Stack>

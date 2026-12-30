@@ -1,5 +1,5 @@
 // Shared E2E helpers. Sign in through the dev switcher (fake data only).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Seed people in the alexander space (src/lib/data/fake/seed.ts). */
 export const WHO = { owner: 'Alexander', assistant: 'Sam (assistant)', student: 'Robin (student)' } as const;
@@ -24,4 +24,18 @@ export async function send(page: Page, { box, text, button }: { box: string; tex
     await expect(submit).toBeEnabled({ timeout: 1_000 });
   }).toPass();
   await submit.click();
+}
+
+/** Presses a button that opens a dialog of the same name (or `title`); returns the dialog. */
+export async function openDialog(page: Page, button: string, title = button): Promise<Locator> {
+  const dialog = page.getByRole('dialog', { name: title });
+  await page.getByRole('button', { name: button, exact: true }).click();
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/** Picks an item in a menu. */
+export async function pick(page: Page, menu: string, item: string): Promise<void> {
+  await page.getByRole('button', { name: menu, exact: true }).click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
 }

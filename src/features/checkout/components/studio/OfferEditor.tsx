@@ -1,10 +1,11 @@
-// Studio > Offers > one offer: settings, linked products, bump/upsell, publish, checkout link, delete.
+// Studio > Offers > one offer: publish and checkout link on top, settings, linked products, bump/upsell, delete.
 import { PRODUCT_KIND_LABELS } from '@/lib/labels';
+import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { AppLink } from '@/components/ui/links';
 import { Checkbox, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import type { StudioOfferDetail } from '../../api/offers';
-import { checkoutPath } from '../../paths';
+import { checkoutPath, studioOffersHref } from '../../paths';
 import { PriceFields } from './OfferFields';
 import { PriceTypeFields } from './PriceTypeFields';
 import { OfferLinks } from './OfferLinks';
@@ -18,14 +19,27 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
   const published = offer.status === 'published';
   return (
     <Stack gap="loose">
-      <div className={styles.actions}>
-        <PublishStatusBadge status={offer.status} />
-        {published ? (
-          <Text variant="note">
-            Checkout link: <AppLink href={checkoutPath(offer.slug)}>{checkoutPath(offer.slug)}</AppLink>
-          </Text>
-        ) : null}
-      </div>
+      <PageHeader
+        title={offer.title}
+        crumbs={[{ label: 'Offers', href: studioOffersHref }]}
+        badges={<PublishStatusBadge status={offer.status} />}
+        description={
+          published ? (
+            <>
+              Checkout link: <AppLink href={checkoutPath(offer.slug)}>{checkoutPath(offer.slug)}</AppLink>
+            </>
+          ) : (
+            'Only staff see this offer. Publish it to sell it.'
+          )
+        }
+        actions={
+          published ? (
+            <OfferForm fields={{ op: 'unpublish', ...id }} submit="Unpublish" done="Unpublished" />
+          ) : (
+            <OfferForm fields={{ op: 'publish', ...id }} submit="Publish" done="Published" variant="primary" />
+          )
+        }
+      />
 
       <Stack gap="base">
         <Heading level={2} variant="subtitle">
@@ -66,11 +80,6 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
       <OfferLinks detail={detail} />
 
       <div className={styles.actions}>
-        {published ? (
-          <OfferForm fields={{ op: 'unpublish', ...id }} submit="Unpublish" />
-        ) : (
-          <OfferForm fields={{ op: 'publish', ...id }} submit="Publish" variant="primary" />
-        )}
         <OfferForm fields={{ op: 'delete', ...id }} submit="Delete offer" variant="danger" confirm={{ title: `Delete “${offer.title}”?` }} />
       </div>
     </Stack>

@@ -94,6 +94,14 @@ describe('building', () => {
     expect((await repo.resources(SEED_IDS.alexander)).map((r) => r.id)).toContain(resourceId);
   });
 
+  it('makes a resource with an uploaded file; only from the own library folder', async () => {
+    const make = (filePath: string) =>
+      editContent(repo, owner, { op: 'createResource', kind: 'audio', title: 'Talk', stepId: null, content: { filePath, fileSize: 9 } });
+    const own = await make(`${SEED_IDS.alexander}/library/u1-talk.mp3`);
+    expect(own.ok && (await repo.resource(own.id!))?.fileSize).toBe(9);
+    expect((await make(`${SEED_IDS.natasha}/library/u1-talk.mp3`)).ok).toBe(false);
+  });
+
   it('makes loose library items', async () => {
     const id = await made({ op: 'createStep', title: 'Loose', lessonId: null });
     expect((await repo.contentUses(SEED_IDS.alexander)).filter((u) => u.itemId === id)).toEqual([]);

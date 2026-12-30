@@ -16,6 +16,11 @@ describe('SectionHead', () => {
     expect(tabs.getByRole('link', { name: 'Coupons' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('puts the create button beside the title', () => {
+    render(<SectionHead section="Sales" viewer={{ role: 'owner', space: SPACE }} action={<button>New offer</button>} />);
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'New offer' })).toBeInTheDocument();
+  });
+
   it('on the hub the space page is the front page', () => {
     render(<SectionHead section="Space page" viewer={{ role: 'shared', space: { ...SPACE, id: 'org' } }} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Front page' })).toBeInTheDocument();

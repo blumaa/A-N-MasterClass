@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { putFile } from '@/lib/storage/putFile';
+import { UPLOAD_RULES } from '@/lib/storage/requestUpload';
 import { requestUploadAction } from './actions';
 import { FileUpload } from './FileUpload';
 
@@ -33,7 +34,7 @@ describe('FileUpload', () => {
     put.mockImplementation(async (_url, _file, onProgress) => onProgress(50));
     renderUpload();
     expect(picker()).not.toHaveAttribute('name');
-    expect(picker()).toHaveAttribute('accept', '.mp3,audio/mpeg');
+    expect(picker()).toHaveAttribute('accept', UPLOAD_RULES.audio.accept);
     const file = new File(['abcd'], 'Ep 1.mp3', { type: 'audio/mpeg' });
     pick(file);
     await waitFor(() => expect(hidden('audioPath')).toBe('s/p1/u-ep.mp3'));
@@ -44,10 +45,10 @@ describe('FileUpload', () => {
   });
 
   it('shows the refusal and keeps the current file', async () => {
-    ticket.mockResolvedValue({ ok: false, message: 'Audio must be an .mp3 file.' });
+    ticket.mockResolvedValue({ ok: false, message: 'The file is empty.' });
     renderUpload({ path: 's/p1/old.mp3', bytes: 9 });
     pick(new File(['x'], 'a.mp3'));
-    expect(await screen.findByText('Audio must be an .mp3 file.')).toBeInTheDocument();
+    expect(await screen.findByText('The file is empty.')).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
     expect(hidden('audioPath')).toBe('s/p1/old.mp3');
     expect(hidden('audioBytes')).toBe('9');

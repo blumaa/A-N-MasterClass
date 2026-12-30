@@ -3,6 +3,7 @@
 // boundary, so SiteLink (next/link, or plain <a> for hand-offs) is bound here.
 import type { ReactNode } from 'react';
 import { SiteLink } from './SiteLink';
+import styles from './links.module.css';
 import { Button, Icon, Link, ListItem, SideNavItem, Text, VisuallyHidden } from '@mond-design-system/react';
 
 type Common = { href: string; children: ReactNode };
@@ -22,6 +23,8 @@ export function AppLink({
       as={SiteLink}
       href={href}
       variant={variant}
+      // Links inside a sentence keep their own size: a bigger area would cover the next line.
+      className={variant === 'plain' || variant === 'standalone' ? styles.tap : undefined}
       aria-current={current ? 'page' : undefined}
       external={newTab}
       externalLabel={newTab ? NEW_TAB_LABEL : undefined}
@@ -114,12 +117,21 @@ export function LinkRow({
   href,
   title,
   description,
+  leading,
   trailing,
+  actions,
 }: {
   href: string;
   title: ReactNode;
   description?: ReactNode;
+  /** Icon or small picture before the title. */
+  leading?: ReactNode;
+  /** Read-only facts; part of the link. */
   trailing?: ReactNode;
+  /** Controls beside the link. */
+  actions?: ReactNode;
 }) {
-  return <ListItem as={SiteLink} href={href} title={title} description={description} trailing={trailing} />;
+  return (
+    <ListItem as={SiteLink} href={href} title={title} description={description} leading={leading} trailing={trailing} actions={actions} />
+  );
 }

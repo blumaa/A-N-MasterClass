@@ -1,12 +1,14 @@
-// Generic editor for one page section, driven by SECTION_SPECS (G11). Posts fields as
-// `f.<name>` and item rows as `i.<row>.<name>`; one blank row adds an item, blank rows drop.
-import { ImageUpload } from '@/components/ImageUpload/ImageUpload';
+// One section of a page as a row: what it is, how it starts, edit in a dialog, the rest in the menu (G11).
+import { ActionMenu } from '@/components/ActionMenu/ActionMenu';
+import { DialogButton } from '@/components/Dialog/DialogButton';
 import { MoveButtons } from '@/components/MoveButtons/MoveButtons';
-import { Badge, Card, CardBody, Field, Heading, Input, Select, Stack, Text, Textarea } from '@/components/ui/mds';
+import { Badge, ListItem } from '@/components/ui/mds';
 import type { ImageUrls } from '@/lib/site/sectionImages';
-import { SECTION_SPECS, isRefType, type FieldSpec, type RefType, type SectionChoices, type SiteSection } from '@/lib/site/sections';
+import { SECTION_SPECS, type SectionChoices, type SiteSection } from '@/lib/site/sections';
+import { editSiteAction } from '../actions';
+import { sectionSummary } from '../sectionSummary';
+import { SectionFields } from './SectionFields';
 import { SiteForm } from './SiteForm';
-import styles from './SiteEditor.module.css';
 
 type Props = {
   pageId: string;
@@ -20,101 +22,35 @@ type Props = {
 
 const NO_IMAGES: ImageUrls = {};
 
-const HINTS: Partial<Record<FieldSpec['type'], string>> = {
-  href: 'A site path like /programs, or a full https:// link.',
-  vimeo: 'Paste the Vimeo link or the video id.',
-};
-
-const PLACEHOLDERS: Record<RefType, string> = { program: 'Choose a program', offer: 'Choose an offer' };
-
-type FieldProps = { spec: FieldSpec; name: string; value: string; choices: SectionChoices; images: ImageUrls };
-
-function Control({ spec, name, value, choices }: FieldProps) {
-  if (spec.type === 'choice') {
-    return (
-      <Select name={name} defaultValue={value || spec.options?.[0]?.value}>
-        {spec.options?.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
-    );
-  }
-  if (isRefType(spec.type)) {
-    return (
-      <Select name={name} defaultValue={value}>
-        <option value="">{PLACEHOLDERS[spec.type]}</option>
-        {choices[spec.type].map((c) => (
-          <option key={c.slug} value={c.slug}>
-            {c.title}
-          </option>
-        ))}
-      </Select>
-    );
-  }
-  return spec.type === 'textarea' ? <Textarea name={name} defaultValue={value} rows={4} /> : <Input name={name} defaultValue={value} />;
-}
-
-function SpecField(props: FieldProps) {
-  const { spec, name, value, images } = props;
-  if (spec.type === 'image') {
-    const src = value ? images[value] : undefined;
-    return <ImageUpload name={name} label={spec.label} current={value && src ? { path: value, src } : undefined} />;
-  }
-  return (
-    <Field label={spec.label} hint={HINTS[spec.type]} required={spec.required}>
-      <Control {...props} />
-    </Field>
-  );
-}
-
 export function SectionEditor({ pageId, section, choices, images = NO_IMAGES, first, last }: Props) {
-  const spec = SECTION_SPECS[section.kind];
+  const { label } = SECTION_SPECS[section.kind];
   const ref = { pageId, sectionId: section.id };
-  const rows = spec.item ? [...section.items, {}] : [];
   return (
-    <Card>
-      <CardBody>
-        <Stack gap="base">
-          <div className={styles.head}>
-            <Heading level={3} variant="subtitle">
-              {spec.label}
-            </Heading>
-            {section.hidden ? <Badge tone="warning">Hidden</Badge> : null}
-          </div>
-
-          <SiteForm fields={{ op: 'updateSection', ...ref }} submit="Save section">
-            {spec.fields.map((f) => (
-              <SpecField key={f.name} spec={f} name={`f.${f.name}`} value={section.fields[f.name] ?? ''} choices={choices} images={images} />
-            ))}
-            {spec.item ? (
-              <fieldset className={styles.rows}>
-                <legend>
-                  <Text variant="label">{spec.item.label}s</Text>
-                </legend>
-                {rows.map((row, i) => (
-                  <div key={i} className={styles.row}>
-                    {spec.item!.fields.map((f) => (
-                      <SpecField key={f.name} spec={{ ...f, required: false }} name={`i.${i}.${f.name}`} value={row[f.name] ?? ''} choices={choices} images={images} />
-                    ))}
-                  </div>
-                ))}
-                <Text variant="note" tone="secondary">
-                  Fill the empty row to add one. Clear a row to remove it.
-                </Text>
-              </fieldset>
-            ) : null}
-          </SiteForm>
-
-          <div className={styles.actions}>
-            <MoveButtons form={SiteForm} fields={{ op: 'moveSection', ...ref }} first={first} last={last} />
-            <SiteForm inline variant="ghost" submit={section.hidden ? 'Show' : 'Hide'} fields={{ op: 'toggleSection', ...ref }} />
-            <SiteForm inline variant="ghost" submit="Duplicate" fields={{ op: 'duplicateSection', ...ref }} />
-            <SiteForm inline variant="ghost" submit="Remove" confirm={{ title: 'Remove this section?' }} fields={{ op: 'removeSection', ...ref }} />
-          </div>
-        </Stack>
-      </CardBody>
-    </Card>
+    <ListItem
+      title={label}
+      description={sectionSummary(section, choices) ?? 'Empty. Edit it to add text.'}
+      trailing={section.hidden ? <Badge tone="warning">Hidden</Badge> : undefined}
+      actions={
+        <>
+          <MoveButtons form={SiteForm} fields={{ op: 'moveSection', ...ref }} first={first} last={last} />
+          <DialogButton label={`Edit ${label}`} title={label} icon="edit">
+            <SiteForm fields={{ op: 'updateSection', ...ref }} submit="Save section">
+              <SectionFields section={section} choices={choices} images={images} />
+            </SiteForm>
+          </DialogButton>
+          <ActionMenu
+            label={`More for ${label}`}
+            action={editSiteAction}
+            items={[
+              section.hidden
+                ? { label: 'Show', fields: { op: 'toggleSection', ...ref }, done: 'Section shown' }
+                : { label: 'Hide', fields: { op: 'toggleSection', ...ref }, done: 'Section hidden' },
+              { label: 'Duplicate', fields: { op: 'duplicateSection', ...ref }, done: 'Section duplicated' },
+              { label: 'Remove', fields: { op: 'removeSection', ...ref }, confirm: { title: 'Remove this section?' }, done: 'Section removed' },
+            ]}
+          />
+        </>
+      }
+    />
   );
 }

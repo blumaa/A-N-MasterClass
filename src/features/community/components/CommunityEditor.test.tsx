@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_GROUP_FEATURES, DEFAULT_COMMUNITY_SETTINGS, type Channel, type Product } from '@/lib/data/types';
 import type { StudioCommunity } from '../api/studio';
@@ -58,6 +58,13 @@ const view = (over: Partial<StudioCommunity> = {}): StudioCommunity => ({
 /** Channel rows only (rows hold nested member and moderator lists). */
 const channelRows = (): HTMLElement[] => [...screen.getByRole('list', { name: 'Groups' }).children] as HTMLElement[];
 
+const openMenu = (label: string) => fireEvent.click(screen.getByRole('button', { name: label }));
+const pickItem = async (label: string, item: string) => {
+  openMenu(label);
+  fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+  return within(await screen.findByRole('dialog'));
+};
+
 describe('CommunityList', () => {
   it('links each community to its editor', () => {
     render(<CommunityList communities={[community]} />);
@@ -72,34 +79,43 @@ describe('CommunityEditor', () => {
     expect(within(rows[0]!).queryByRole('button', { name: 'Move up' })).toBeNull();
     expect(within(rows[0]!).getByRole('button', { name: 'Move down' })).toBeInTheDocument();
     expect(within(rows[1]!).getByRole('button', { name: 'Move up' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add group' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New group' })).toBeInTheDocument();
   });
 
-  it('private channels pick members: picked ones can be removed, the rest added', () => {
+  it('private channels pick members: picked ones can be removed, the rest added', async () => {
     render(<CommunityEditor imageSrc={String} view={view()} />);
-    const rows = channelRows();
-    expect(within(rows[0]!).queryByRole('list', { name: 'Members of General' })).toBeNull();
-    const picked = within(rows[1]!).getByRole('list', { name: 'Members of Wins' });
+    openMenu('More for General');
+    await screen.findByRole('menuitem', { name: 'Edit' });
+    expect(screen.queryByRole('menuitem', { name: 'Members' })).toBeNull();
+    cleanup();
+    render(<CommunityEditor imageSrc={String} view={view()} />);
+    const dialog = await pickItem('More for Wins', 'Members');
+    const picked = dialog.getByRole('list', { name: 'Members of Wins' });
     expect(within(picked).getByText('Robin')).toBeInTheDocument();
     expect(within(picked).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
-    const invite = within(rows[1]!).getByRole('combobox', { name: 'Invite member' });
+    const invite = dialog.getByRole('combobox', { name: 'Invite member' });
     expect(within(invite).getAllByRole('option').map((o) => o.textContent)).toEqual(['Kim']);
   });
 
-  it('picks channel moderators from those who read the channel; hidden without community.moderate', () => {
-    const { rerender } = render(<CommunityEditor imageSrc={String} view={view()} />);
-    const rows = channelRows();
-    const mods = within(rows[0]!).getByRole('list', { name: 'Moderators of General' });
-    expect(within(mods).getByText('Kim')).toBeInTheDocument();
-    expect(within(rows[0]!).getByRole('button', { name: 'Add moderator' })).toBeInTheDocument();
-    // Wins is private with Robin picked: only Robin can moderate it.
-    expect(within(rows[1]!).getByText('No moderators picked yet.')).toBeInTheDocument();
-    const pick = within(rows[1]!).getByRole('combobox', { name: 'Pick moderator' });
-    expect(within(pick).getAllByRole('option').map((o) => o.textContent)).toEqual(['Robin']);
+  it('picks channel moderators from those who read the channel; hidden without community.moderate', async () => {
+    render(<CommunityEditor imageSrc={String} view={view()} />);
     expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/studio/communities/c1/reports');
-    rerender(<CommunityEditor imageSrc={String} view={view({ canModerate: false })} />);
-    expect(screen.queryByText('No moderators picked yet.')).toBeNull();
+    const general = await pickItem('More for General', 'Moderators');
+    expect(within(general.getByRole('list', { name: 'Moderators of General' })).getByText('Kim')).toBeInTheDocument();
+    expect(general.getByRole('button', { name: 'Add moderator' })).toBeInTheDocument();
+    cleanup();
+    render(<CommunityEditor imageSrc={String} view={view()} />);
+    // Wins is private with Robin picked: only Robin can moderate it.
+    const wins = await pickItem('More for Wins', 'Moderators');
+    expect(wins.getByText('No moderators picked yet.')).toBeInTheDocument();
+    const pick = wins.getByRole('combobox', { name: 'Pick moderator' });
+    expect(within(pick).getAllByRole('option').map((o) => o.textContent)).toEqual(['Robin']);
+    cleanup();
+    render(<CommunityEditor imageSrc={String} view={view({ canModerate: false })} />);
     expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
+    openMenu('More for Wins');
+    await screen.findByRole('menuitem', { name: 'Members' });
+    expect(screen.queryByRole('menuitem', { name: 'Moderators' })).toBeNull();
   });
 
   it('picks members whose posts need approval; hidden without community.moderate', () => {
@@ -113,21 +129,32 @@ describe('CommunityEditor', () => {
     expect(screen.queryByRole('heading', { name: 'Post approval' })).toBeNull();
   });
 
-  it('lists access groups; only non-default groups can be deleted', () => {
+  it('lists access levels with what they open; only non-default ones can be deleted', async () => {
     render(<CommunityEditor imageSrc={String} view={view()} />);
-    const groups = within(screen.getByRole('list', { name: 'Access levels' })).getAllByRole('listitem');
-    expect(groups).toHaveLength(2);
-    expect(within(groups[0]!).getByText('Default')).toBeInTheDocument();
-    expect(within(groups[0]!).queryByRole('button', { name: 'Delete' })).toBeNull();
-    expect(within(groups[1]!).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add access level' })).toBeInTheDocument();
+    const list = within(screen.getByRole('list', { name: 'Access levels' }));
+    expect(list.getByText('Default')).toBeInTheDocument();
+    expect(list.getByText('Member directory · Challenges · Meetups · Leaderboard')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New access level' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save messaging' })).toBeInTheDocument();
+    openMenu('More for access level VIP');
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+    cleanup();
+    render(<CommunityEditor imageSrc={String} view={view()} />);
+    openMenu('More for access level Members');
+    await screen.findByRole('menuitem', { name: 'Edit' });
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
   });
 
   it('hides the published state from admins who only share the community (G48)', () => {
-    const { rerender } = render(<CommunityEditor imageSrc={String} view={view()} />);
+    const { unmount } = render(<CommunityEditor imageSrc={String} view={view()} />);
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    openMenu('Edit details');
     expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument();
-    rerender(<CommunityEditor imageSrc={String} view={view({ canPublish: false })} />);
+    unmount();
+    render(<CommunityEditor imageSrc={String} view={view({ canPublish: false })} />);
+    expect(screen.queryByText('Draft')).toBeNull();
+    openMenu('Edit details');
+    expect(screen.getByRole('button', { name: 'Save community' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Status' })).toBeNull();
   });
 

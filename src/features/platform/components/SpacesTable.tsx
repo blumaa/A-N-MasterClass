@@ -1,14 +1,15 @@
 'use client';
-// Platform > Spaces list (G1). Client: DataTable takes cell functions. Needs web address = nobody can open it yet.
+// Platform > Spaces list (G1). Client: RecordTable takes cell functions. Needs web address = nobody can open it yet.
+import { RecordTable } from '@/components/RecordTable/RecordTable';
 import { AppLink } from '@/components/ui/links';
-import { Badge, DataTable, Inline, Text } from '@/components/ui/mds';
+import { Badge, Inline, Text } from '@/components/ui/mds';
 import { platformSpaceHref } from '@/lib/platformPaths';
 import type { PlatformSpaceRow } from '../api/spaces';
 import { SPACE_STATUS_LABELS, SPACE_STATUS_TONES } from '../spaceStatus';
 
 export function SpacesTable({ spaces }: { spaces: PlatformSpaceRow[] }) {
   return (
-    <DataTable<PlatformSpaceRow>
+    <RecordTable<PlatformSpaceRow>
       label="Spaces"
       rows={spaces}
       rowKey={({ space }) => space.id}
@@ -18,7 +19,7 @@ export function SpacesTable({ spaces }: { spaces: PlatformSpaceRow[] }) {
           key: 'name',
           header: 'Name',
           cell: ({ space }) => (
-            <Inline gap="tight">
+            <Inline gap="tight" wrap>
               <AppLink href={platformSpaceHref(space.slug)}>{space.name}</AppLink>
               {space.isTest ? <Badge tone="neutral">Test</Badge> : null}
             </Inline>

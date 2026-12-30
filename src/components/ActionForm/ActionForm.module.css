@@ -9,3 +9,10 @@
   align-items: end;
   gap: var(--mds-space-2, 0.5rem);
 }
+
+.submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mds-space-3);
+}

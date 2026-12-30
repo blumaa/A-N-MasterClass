@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveViewer } from '@/lib/auth/viewer';
 import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
-import { AUDIO_MAX_BYTES } from '@/lib/data/types';
+import { RESOURCE_MAX_BYTES } from './fileStore';
 import { createFakeFileStore } from './fileStore';
 import { SITE_IMAGE_MAX_BYTES } from './siteImages';
 import { requestUpload, type UploadRequest } from './requestUpload';
@@ -28,7 +28,8 @@ describe('requestUpload', () => {
     expect(await ask(DOC, SEED_IDS.student)).toMatchObject({ ok: false });
   });
 
-  it('signs audio into the library, mp3 only', async () => {
+  it('signs audio into the library: MP3, M4A (phone recordings), WAV', async () => {
+    for (const fileName of ['a.m4a', 'b.WAV']) expect(await ask({ ...AUDIO, fileName })).toMatchObject({ ok: true });
     expect(await ask(AUDIO)).toMatchObject({ ok: true, path: `${SEED_IDS.alexander}/library/u1-talk.mp3` });
   });
 
@@ -45,10 +46,10 @@ describe('requestUpload', () => {
     expect(await ask(DOC, null)).toMatchObject({ ok: false });
   });
 
-  it('checks size and the mp3 rule', async () => {
+  it('checks size and the audio types', async () => {
     expect(await ask({ ...DOC, sizeBytes: 0 })).toMatchObject({ ok: false, message: 'The file is empty.' });
-    expect(await ask({ ...AUDIO, sizeBytes: AUDIO_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
-    expect(await ask({ ...AUDIO, fileName: 'ep.wav' })).toEqual({ ok: false, message: 'Audio must be an .mp3 file.' });
+    expect(await ask({ ...AUDIO, sizeBytes: RESOURCE_MAX_BYTES + 1 })).toMatchObject({ ok: false, message: expect.stringContaining('too large') });
+    expect(await ask({ ...AUDIO, fileName: 'ep.ogg' })).toEqual({ ok: false, message: 'Audio must be an MP3, M4A or WAV file.' });
   });
 
   it('rejects a malformed request (action arguments are untrusted)', async () => {

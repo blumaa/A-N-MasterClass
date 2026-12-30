@@ -2,7 +2,6 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heading, Stack } from '@/components/ui/mds';
 import { studioCommunity } from '@/features/community/api/studio';
 import { CommunityEditor } from '@/features/community/components/CommunityEditor';
 import { currentViewer } from '@/lib/auth/currentViewer';
@@ -31,11 +30,6 @@ export default async function StudioCommunityPage({ params }: Props) {
   const view = await load(params);
   if (!view) notFound();
   return (
-    <Stack gap="loose">
-      <Heading level={1} variant="title">
-        {view.community.title}
-      </Heading>
-      <CommunityEditor view={view} imageSrc={siteImageSrc} />
-    </Stack>
+    <CommunityEditor view={view} imageSrc={siteImageSrc} />
   );
 }

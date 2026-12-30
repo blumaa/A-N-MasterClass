@@ -1,6 +1,7 @@
 'use client';
 // Studio > Customers: subscriptions and payment plans with their status (G5).
-import { Badge, DataTable, Inline } from '@/components/ui/mds';
+import { RecordTable } from '@/components/RecordTable/RecordTable';
+import { Badge, Inline } from '@/components/ui/mds';
 import { priceTermsLabel } from '@/lib/commerce/recurring';
 import type { SubscriptionRow } from '../../api/subscriptionRows';
 import { subscriptionStatusLabel } from '../subscriptionLabels';
@@ -12,7 +13,7 @@ const payments = (s: SubscriptionRow) =>
 
 export function SubscriptionsTable({ rows, locale }: { rows: SubscriptionRow[]; locale: string }) {
   return (
-    <DataTable<SubscriptionRow>
+    <RecordTable<SubscriptionRow>
       label="Subscriptions"
       rows={rows}
       rowKey={(s) => s.id}
@@ -31,7 +32,7 @@ export function SubscriptionsTable({ rows, locale }: { rows: SubscriptionRow[]; 
           key: 'status',
           header: 'Status',
           cell: (s) => (
-            <Inline gap="tight">
+            <Inline gap="tight" wrap>
               <span>{subscriptionStatusLabel(s.status)}</span>
               {s.livemode ? null : <Badge tone="warning">Test</Badge>}
             </Inline>

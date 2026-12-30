@@ -15,12 +15,15 @@ describe('contentFromForm', () => {
     });
   });
 
-  it('makes a loose library item of any kind from one form', () => {
-    const made = (kind: string) => contentFromForm(form({ op: 'createItem', kind, title: 'Knots' }));
-    expect(made('audio')).toEqual({ ok: true, command: { op: 'createResource', kind: 'audio', title: 'Knots', stepId: null } });
-    expect(made('step')).toEqual({ ok: true, command: { op: 'createStep', title: 'Knots', lessonId: null } });
-    expect(made('lesson')).toEqual({ ok: true, command: { op: 'createLesson', title: 'Knots', programId: null } });
-    expect(made('quiz').ok).toBe(false);
+  it('makes a resource with its content in one go', () => {
+    const made = (fields: Record<string, string>) => contentFromForm(form({ op: 'createResource', title: 'Knots', ...fields }));
+    const base = { op: 'createResource', title: 'Knots', stepId: null };
+    expect(made({ kind: 'audio', filePath: 's/library/a.mp3', fileSize: '9' })).toEqual({
+      ok: true,
+      command: { ...base, kind: 'audio', content: { filePath: 's/library/a.mp3', fileSize: 9 } },
+    });
+    expect(made({ kind: 'link', url: 'https://a.example' })).toEqual({ ok: true, command: { ...base, kind: 'link', content: { url: 'https://a.example' } } });
+    expect(made({ kind: 'video', video: 'nope' }).ok).toBe(false);
   });
 
   it('reads the program certificate toggle (G26)', () => {
