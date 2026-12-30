@@ -32,7 +32,7 @@ export default async function StudioClubPage({ params, searchParams }: PageProps
   const at = (open?: Parameters<typeof studioClubMonthHref>[2]) => studioClubMonthHref(id, month.key, open);
   return (
     <Stack gap="base">
-      <Inline gap="base">
+      <Inline gap="base" wrap>
         <ButtonLink href={at({ add: today })} size="sm">
           New meeting
         </ButtonLink>

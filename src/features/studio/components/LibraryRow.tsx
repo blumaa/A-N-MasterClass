@@ -43,7 +43,7 @@ export function LibraryRow({ item }: { item: LibraryItem }) {
       description={describe(item)}
       trailing={
         item.shown || item.status ? (
-          <Inline gap="tight">
+          <Inline gap="tight" wrap>
             {item.shown ? <Badge tone="success">In member library</Badge> : null}
             {item.status ? <PublishStatusBadge status={item.status} /> : null}
           </Inline>

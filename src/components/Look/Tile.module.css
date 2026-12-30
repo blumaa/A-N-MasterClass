@@ -159,7 +159,7 @@
 }
 
 :global([data-look='stage']) .number {
-  font-size: 4.5rem;
+  font-size: min(4.5rem, 15vw); /* a long price still fits a 320px phone */
   font-weight: 800;
 }
 
@@ -169,7 +169,7 @@
 }
 
 :global([data-look='poster']) .number {
-  font-size: 4rem;
+  font-size: min(4rem, 15vw);
 }
 
 @media (width < 48rem) {

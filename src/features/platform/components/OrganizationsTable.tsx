@@ -1,13 +1,14 @@
 'use client';
-// Platform > Organizations list (G45). Client: DataTable takes cell functions.
+// Platform > Organizations list (G45). Client: RecordTable takes cell functions.
+import { RecordTable } from '@/components/RecordTable/RecordTable';
 import { AppLink } from '@/components/ui/links';
-import { Badge, DataTable, Text } from '@/components/ui/mds';
+import { Badge, Text } from '@/components/ui/mds';
 import { platformOrganizationHref } from '@/lib/platformPaths';
 import type { OrganizationRow } from '../api/organizations';
 
 export function OrganizationsTable({ organizations }: { organizations: OrganizationRow[] }) {
   return (
-    <DataTable<OrganizationRow>
+    <RecordTable<OrganizationRow>
       label="Organizations"
       rows={organizations}
       rowKey={({ space }) => space.id}

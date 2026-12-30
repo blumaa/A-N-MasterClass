@@ -13,7 +13,7 @@ import { LibraryUpload } from './LibraryUpload';
 function MemberLibrary({ on }: MemberSwitch) {
   return (
     <Stack gap="tight">
-      <Inline gap="tight">
+      <Inline gap="tight" wrap>
         <Heading level={2} variant="subtitle">
           Member library
         </Heading>
@@ -24,7 +24,7 @@ function MemberLibrary({ on }: MemberSwitch) {
           ? 'Members of your space can search everything marked "Show in library". Open a piece of content to change its mark.'
           : 'A page where members of your space search the content you pick. Nothing shows until you turn it on.'}
       </Text>
-      <Inline gap="tight">
+      <Inline gap="tight" wrap>
         <CommandForm inline fields={{ op: 'switchMemberLibrary', on: String(!on) }} submit={on ? 'Turn off' : 'Turn on'} />
         {on ? <AppLink href={libraryHref}>See it as members do</AppLink> : null}
       </Inline>

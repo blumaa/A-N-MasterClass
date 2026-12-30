@@ -24,11 +24,11 @@ export default async function NotificationsPage({ params }: PageProps<'/[space]/
   const linked = items.map((n) => ({ ...n, href: notificationHref(n.link) }));
   return (
     <Stack gap="loose">
-      <Inline gap="base" justify="between">
+      <Inline gap="base" justify="between" wrap>
         <Heading level={1} variant="title">
           Notifications
         </Heading>
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           {items.some((n) => n.unread) ? <ActionForm action={markAllReadAction} fields={{}} submit="Mark all read" inline /> : null}
           <ButtonLink href={settingsNotificationsHref} variant="ghost" size="sm">
             Notification settings

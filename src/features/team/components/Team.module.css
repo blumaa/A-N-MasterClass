@@ -4,9 +4,9 @@
   gap: var(--mds-space-3, 0.75rem);
 }
 
-/* Role cell: select and Save on one line; on phones the table scrolls sideways. */
+/* Role cell: select and Save on one line. */
 .role {
-  min-width: 16rem;
+  inline-size: min(16rem, 100%);
 }
 
 .role form {

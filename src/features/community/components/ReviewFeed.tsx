@@ -1,7 +1,7 @@
 // Review feed (Kajabi): tabs for reports, pending/rejected/hidden/locked posts, and the
 // moderation log with a GET filter (action, date range).
 import type { FormAction } from '@/components/ActionForm/ActionForm';
-import { ButtonLink } from '@/components/ui/links';
+import { LinkTabs } from '@/components/LinkTabs/LinkTabs';
 import { Button, EmptyState, Field, Inline, Input, ListGroup, ListItem, Select, Stack, Text } from '@/components/ui/mds';
 import { formatDateTime } from '@/lib/format/date';
 import { MODERATION_ACTIONS, type ModerationAction } from '@/lib/data/types';
@@ -50,15 +50,11 @@ const DID: Record<ModerationAction, string> = {
 export function ReviewFeed({ review, page, action, report }: Props) {
   return (
     <Stack gap="base">
-      <nav aria-label="Review feed">
-        <Inline gap="tight">
-          {REVIEW_TABS.map((t) => (
-            <ButtonLink key={t} href={reviewTabHref(page, t)} variant={t === review.tab ? 'primary' : 'ghost'} current={t === review.tab}>
-              {TAB_LABEL[t]}
-            </ButtonLink>
-          ))}
-        </Inline>
-      </nav>
+      <LinkTabs
+        label="Review feed"
+        tabs={REVIEW_TABS.map((t) => ({ label: TAB_LABEL[t], href: reviewTabHref(page, t) }))}
+        current={reviewTabHref(page, review.tab)}
+      />
       <Body review={review} page={page} action={action} report={report} />
     </Stack>
   );
@@ -82,7 +78,7 @@ function Log({ page, filter, entries }: { page: string; filter: LogFilter; entri
     <Stack gap="base">
       <form method="get" action={page} role="search" aria-label="Filter log">
         <input type="hidden" name="tab" value="log" />
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           <Field label="Action">
             <Select name="action" defaultValue={filter.action ?? ''}>
               <option value="">All</option>

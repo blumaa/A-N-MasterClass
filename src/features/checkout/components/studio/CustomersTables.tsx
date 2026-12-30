@@ -1,7 +1,8 @@
 'use client';
-// Studio > Customers: orders, subscriptions (G5) + contacts (G16). Client: DataTable takes cell functions.
+// Studio > Customers: orders, subscriptions (G5) + contacts (G16). Client: RecordTable takes cell functions.
+import { RecordTable } from '@/components/RecordTable/RecordTable';
 import { ButtonLink } from '@/components/ui/links';
-import { Badge, DataTable, Heading, Inline, Stack } from '@/components/ui/mds';
+import { Badge, Heading, Inline, Stack } from '@/components/ui/mds';
 import { formatMoney } from '@/lib/commerce/money';
 import type { Contact } from '@/lib/data/types';
 import type { CustomerOrder, CustomersView } from '../../api/customers';
@@ -17,7 +18,7 @@ export function CustomersTables({ view, locale }: { view: CustomersView; locale:
         <Heading level={2} variant="subtitle">
           Orders
         </Heading>
-        <DataTable<CustomerOrder>
+        <RecordTable<CustomerOrder>
           label="Orders"
           rows={view.orders}
           rowKey={(o) => o.id}
@@ -31,7 +32,7 @@ export function CustomersTables({ view, locale }: { view: CustomersView; locale:
               key: 'status',
               header: 'Status',
               cell: (o) => (
-                <Inline gap="tight">
+                <Inline gap="tight" wrap>
                   <span>{o.status.replace('_', ' ')}</span>
                   {o.livemode ? null : <Badge tone="warning">Test</Badge>}
                 </Inline>
@@ -47,7 +48,7 @@ export function CustomersTables({ view, locale }: { view: CustomersView; locale:
         <SubscriptionsTable rows={view.subscriptions} locale={locale} />
       </Stack>
       <Stack gap="base">
-        <Inline gap="base">
+        <Inline gap="base" wrap>
           <Heading level={2} variant="subtitle">
             Contacts
           </Heading>
@@ -55,7 +56,7 @@ export function CustomersTables({ view, locale }: { view: CustomersView; locale:
             Export CSV
           </ButtonLink>
         </Inline>
-        <DataTable<Contact>
+        <RecordTable<Contact>
           label="Contacts"
           rows={view.contacts}
           rowKey={(c) => c.email}

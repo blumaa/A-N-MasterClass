@@ -29,7 +29,7 @@ const resolveFields = (e: ReportEntry, action: 'dismiss' | 'remove' | 'hide') =>
 
 function Actions({ e, action }: { e: ReportEntry; action: FormAction }) {
   return (
-    <Inline gap="tight">
+    <Inline gap="tight" wrap>
       <ActionForm action={action} inline variant="secondary" submit="Dismiss" fields={resolveFields(e, 'dismiss')} />
       {e.targetType === 'message' ? null : (
         <ActionForm action={action} inline variant="secondary" submit="Hide" fields={resolveFields(e, 'hide')} />

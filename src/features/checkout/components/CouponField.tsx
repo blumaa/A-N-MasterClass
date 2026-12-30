@@ -33,7 +33,7 @@ export function CouponField({ offerSlug, applied, onChange, applyAction, initial
 
   if (applied) {
     return (
-      <Inline gap="tight">
+      <Inline gap="tight" wrap>
         <Text variant="note">{applied.code} applied</Text>
         <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
           Remove

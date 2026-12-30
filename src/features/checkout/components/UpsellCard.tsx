@@ -20,7 +20,7 @@ export function UpsellCard({ upsell, locale, declineHref }: Props) {
           </Heading>
           {upsell.description ? <Text>{upsell.description}</Text> : null}
           <Text variant="label">{formatMoney(upsell.priceCents, upsell.currency, locale)}</Text>
-          <Inline gap="tight">
+          <Inline gap="tight" wrap>
             <ButtonLink href={checkoutPath(upsell.slug)}>{`Yes, add ${upsell.title}`}</ButtonLink>
             <ButtonLink href={declineHref} variant="ghost">
               No thanks

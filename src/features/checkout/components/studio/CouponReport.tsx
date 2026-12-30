@@ -1,8 +1,9 @@
 'use client';
 // Coupon report (Kajabi coupon analytics: https://help.kajabi.com/en/articles/17174770-coupon-analytics).
 // Uses + unique customers as Kajabi; we add live revenue, discount given and the orders.
-// Client: DataTable takes cell functions.
-import { Badge, DataTable, Heading, Inline, Stack, Text } from '@/components/ui/mds';
+// Client: RecordTable takes cell functions.
+import { RecordTable } from '@/components/RecordTable/RecordTable';
+import { Badge, Heading, Inline, Stack, Text } from '@/components/ui/mds';
 import { formatMoney } from '@/lib/commerce/money';
 import type { CouponOrder, CouponReport as Report, CouponTotals } from '../../api/coupons';
 import styles from './Studio.module.css';
@@ -37,7 +38,7 @@ export function CouponReport({ report, locale }: { report: Report; locale: strin
         ))}
       </dl>
       <Text variant="note">Revenue and discount count live orders only, without fully refunded ones.</Text>
-      <DataTable<CouponOrder>
+      <RecordTable<CouponOrder>
         label="Orders with this coupon"
         rows={report.orders}
         rowKey={(o) => o.id}
@@ -52,7 +53,7 @@ export function CouponReport({ report, locale }: { report: Report; locale: strin
             key: 'status',
             header: 'Status',
             cell: (o) => (
-              <Inline gap="tight">
+              <Inline gap="tight" wrap>
                 <span>{o.status.replace('_', ' ')}</span>
                 {o.livemode ? null : <Badge tone="warning">Test</Badge>}
               </Inline>

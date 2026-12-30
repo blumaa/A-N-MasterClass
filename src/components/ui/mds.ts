@@ -13,6 +13,7 @@ export {
   ConfirmDialog,
   Container,
   DataTable,
+  type DataColumn,
   EmptyState,
   Field,
   FileDrop,

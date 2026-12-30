@@ -2,10 +2,11 @@
 // Platform > People (G1): every platform admin, how far they got signing in, spaces owned.
 // Row menu: copy a fresh sign-in link, open the person, remove from the platform. Nobody removes
 // themselves (one platform admin always stays).
+import { RecordTable } from '@/components/RecordTable/RecordTable';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AppLink } from '@/components/ui/links';
-import { Badge, Button, ConfirmDialog, DataTable, Icon, Inline, Menu, MenuItem, useToast, VisuallyHidden } from '@/components/ui/mds';
+import { Badge, Button, ConfirmDialog, Icon, Inline, Menu, MenuItem, useToast } from '@/components/ui/mds';
 import { platformPersonHref } from '@/lib/platformPaths';
 import { platformAction } from '../actions';
 import { accountStatusLabel } from '../accountStatus';
@@ -64,17 +65,18 @@ function RowActions({ person, isYou }: { person: PlatformPerson; isYou: boolean 
 
 export function PeopleTable({ people, viewerId }: { people: PlatformPerson[]; viewerId: string }) {
   return (
-    <DataTable<PlatformPerson>
+    <RecordTable<PlatformPerson>
       label="People"
       rows={people}
       rowKey={(p) => p.profile.id}
       empty="Nobody yet."
+      rowActions={(p) => <RowActions person={p} isYou={p.profile.id === viewerId} />}
       columns={[
         {
           key: 'email',
           header: 'Email',
           cell: (p) => (
-            <Inline gap="tight">
+            <Inline gap="tight" wrap>
               <AppLink href={platformPersonHref(p.profile.id)}>{p.profile.email}</AppLink>
               {p.profile.id === viewerId ? <Badge>You</Badge> : null}
             </Inline>
@@ -83,7 +85,6 @@ export function PeopleTable({ people, viewerId }: { people: PlatformPerson[]; vi
         },
         { key: 'status', header: 'Sign-in', cell: (p) => <AccountStatusBadge status={p.status} />, sortValue: (p) => accountStatusLabel(p.status) },
         { key: 'spaces', header: 'Spaces owned', cell: (p) => p.spaces.length, sortValue: (p) => p.spaces.length },
-        { key: 'actions', header: <VisuallyHidden>Actions</VisuallyHidden>, cell: (p) => <RowActions person={p} isYou={p.profile.id === viewerId} /> },
       ]}
     />
   );

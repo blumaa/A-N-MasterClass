@@ -68,7 +68,7 @@ export function ClientSessionDetail(props: Props) {
         {s.agenda ? <Text>{`Agenda: ${s.agenda}`}</Text> : null}
       </Stack>
       {scheduled ? (
-        <Inline gap="tight">
+        <Inline gap="tight" wrap>
           {s.location ? (
             <ButtonLink href={s.location} variant="primary">
               Join session

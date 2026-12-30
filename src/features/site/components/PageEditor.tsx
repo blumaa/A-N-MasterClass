@@ -71,7 +71,7 @@ function Header({ page }: { page: Page }) {
           {live && changes ? <Badge tone="warning">Unpublished changes</Badge> : null}
         </>
       }
-      description={live ? <AppLink href={pageHref(page)}>View live page</AppLink> : 'Only the team sees it until you publish.'}
+      description={live ? <AppLink href={pageHref(page)} variant="standalone">View live page</AppLink> : 'Only the team sees it until you publish.'}
       actions={
         <>
           {!live || changes ? (

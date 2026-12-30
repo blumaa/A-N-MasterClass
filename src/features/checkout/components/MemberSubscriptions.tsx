@@ -74,7 +74,7 @@ function CancelButton({ row, locale, cancelAction }: { row: SubscriptionRow } & 
 
   if (!confirming) {
     return (
-      <Inline gap="tight">
+      <Inline gap="tight" wrap>
         <Button type="button" variant="secondary" size="sm" onClick={() => setConfirming(true)}>
           Cancel subscription
         </Button>
@@ -86,7 +86,7 @@ function CancelButton({ row, locale, cancelAction }: { row: SubscriptionRow } & 
       <Text variant="note">
         You keep access until {day(row.currentPeriodEnd, locale)}. No further payments are taken.
       </Text>
-      <Inline gap="tight">
+      <Inline gap="tight" wrap>
         <Button type="button" variant="danger" size="sm" loading={pending} onClick={cancel}>
           Yes, cancel
         </Button>

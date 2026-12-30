@@ -56,7 +56,7 @@ function PhoneMenu({ site, account, signInHref, signOut, viewAs }: Pick<Props, '
           Menu
         </SheetHeader>
         <SheetBody>
-          <div className={styles.panel} onClick={close}>
+          <div className={`${styles.panel} ${styles.sheet}`} onClick={close}>
             <MenuLinks items={account ? merged(site, account.links) : site} className={styles.row} />
             {account ? (
               <>

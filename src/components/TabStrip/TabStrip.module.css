@@ -1,0 +1,38 @@
+/* One row, scrolls sideways when the tabs do not fit. */
+.strip {
+  display: flex;
+  gap: var(--mds-space-2);
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+/* Fades at the end while more tabs wait there. Row that fits: no scroll, no timeline, no fade. */
+@supports (animation-timeline: scroll()) {
+  .strip {
+    animation: more linear;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes more {
+  from {
+    mask-image: linear-gradient(to left, transparent, #000 3rem);
+  }
+
+  95% {
+    mask-image: linear-gradient(to left, transparent, #000 3rem);
+  }
+
+  to {
+    mask-image: none;
+  }
+}
+
+.strip > * {
+  flex: none;
+}
+
+.line {
+  padding-block-end: var(--mds-space-3);
+  border-block-end: 1px solid var(--mds-border-subtle);
+}

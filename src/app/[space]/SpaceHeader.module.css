@@ -80,6 +80,26 @@
   color: var(--mds-text-primary);
 }
 
+/* Phone sheet: every link is a full-width row, one finger high. */
+.sheet {
+  align-items: stretch;
+  gap: 0;
+}
+
+.sheet .row > a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--mds-tap-min);
+}
+
+/* "Use as member", "Sign out": buttons, lined up with the links above. */
+.sheet form button {
+  min-block-size: var(--mds-tap-min);
+  padding-inline: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
 @media (max-width: 48rem) {
   .header {
     padding-inline: var(--mds-space-4);
