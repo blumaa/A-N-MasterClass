@@ -35,6 +35,7 @@ export {
   ModalHeader,
   ProgressBar,
   Radio,
+  SegmentedControl,
   Sheet,
   SheetBody,
   SheetHeader,

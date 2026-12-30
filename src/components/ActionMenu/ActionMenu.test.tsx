@@ -34,6 +34,7 @@ describe('ActionMenu', () => {
     expect(action).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('Delete it?')).toBeNull());
     await open('Details');
     expect(await screen.findByText('Inside')).toBeInTheDocument();
   });

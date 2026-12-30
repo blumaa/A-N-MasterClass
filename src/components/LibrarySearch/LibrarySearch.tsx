@@ -10,6 +10,7 @@ type Props<K extends string> = {
   /** Name of the form for screen readers. */
   label: string;
   filter: ContentFilter<K>;
+  /** Empty: no type to pick. */
   kinds: readonly K[];
   kindLabels: Record<K, string>;
   tags: string[];
@@ -27,16 +28,18 @@ export function LibrarySearch<K extends string>({ action, label, filter, kinds, 
         <Field label="Search">
           <Input type="search" name="q" defaultValue={filter.query} />
         </Field>
-        <Field label="Show">
-          <Select name="type" defaultValue={filter.kind ?? ''}>
-            <option value="">Everything</option>
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {kindLabels[k]}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {kinds.length > 0 ? (
+          <Field label="Type">
+            <Select name="type" defaultValue={filter.kind ?? ''}>
+              <option value="">Any type</option>
+              {kinds.map((k) => (
+                <option key={k} value={k}>
+                  {kindLabels[k]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
         {tags.length > 0 ? (
           <Field label="Tag">
             <Select name="tag" defaultValue={filter.tag ?? ''}>

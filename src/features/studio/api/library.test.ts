@@ -4,7 +4,7 @@ import { createFakeRepo, type FakeRepo } from '@/lib/data/fake/fakeRepo';
 import { SEED_IDS, seedDb } from '@/lib/data/fake/seed';
 import { fromPlainText } from '@/lib/doc/doc';
 import { contentLibrary, libraryLesson, libraryResource, libraryStep } from './library';
-import { filterLibrary, type LibraryFilter } from '../filterLibrary';
+import { filterLibrary, type LibraryFilter, NO_FILTER } from '../filterLibrary';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 let repo: FakeRepo;
@@ -46,7 +46,15 @@ describe('contentLibrary', () => {
 });
 
 describe('filterLibrary', () => {
-  const find = async (filter: Partial<LibraryFilter>) => filterLibrary(await items(), { kind: null, query: '', tag: null, ...filter }).map((i) => i.id);
+  const all = async (filter: Partial<LibraryFilter>) => filterLibrary(await items(), { ...NO_FILTER, ...filter });
+  const find = async (filter: Partial<LibraryFilter>) => (await all(filter)).resources.map((i) => i.id);
+
+  it('words count for steps and lessons too; type and tag only for files', async () => {
+    const plain = await all({});
+    expect(await all({ kind: 'document', tag: 'safety' })).toMatchObject({ steps: plain.steps, lessons: plain.lessons });
+    const none = await all({ query: 'zzz' });
+    expect(none).toEqual({ resources: [], steps: [], lessons: [] });
+  });
 
   it('filters by kind and tag', async () => {
     await repo.updateResource('res-single', { tags: ['Basics'] });

@@ -1,19 +1,20 @@
 'use client';
-// Studio > Content library: drop files, find, play, open. New texts, videos, links, steps and lessons: NewContent.
-import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+// Studio > Content library: files, steps or lessons, one at a time. Drop files, find, play, open.
+import { useEffect, useRef } from 'react';
 import { LibrarySearch } from '@/components/LibrarySearch/LibrarySearch';
 import { AppLink } from '@/components/ui/links';
-import { Badge, EmptyState, Heading, Inline, ListGroup, Stack, Text } from '@/components/ui/mds';
-import { contentFilterOf } from '@/lib/content/search';
+import { Badge, EmptyState, Heading, Inline, ListGroup, SegmentedControl, Stack, Text } from '@/components/ui/mds';
+import { CONTENT_TYPES, RESOURCE_KINDS, type ContentType } from '@/lib/data/types';
 import { libraryHref } from '@/lib/routes';
 import type { Library, LibraryItem, MemberSwitch } from '../api/library';
-import { LIBRARY_KINDS, LIBRARY_KIND_LABELS } from '../contentKinds';
+import { LIBRARY_KIND_LABELS, LIBRARY_SECTIONS } from '../contentKinds';
 import { filterLibrary } from '../filterLibrary';
 import { studioLibraryHref } from '../paths';
+import { useLibraryView } from '../useLibraryView';
 import { CommandForm } from './CommandForm';
 import { LibraryRow } from './LibraryRow';
-import { LibraryUpload } from './LibraryUpload';
+import { NewContent } from './NewContent';
+import styles from './LibraryBrowser.module.css';
 
 function MemberLibrary({ on }: MemberSwitch) {
   return (
@@ -37,38 +38,74 @@ function MemberLibrary({ on }: MemberSwitch) {
   );
 }
 
-function Items({ all, found }: { all: LibraryItem[]; found: LibraryItem[] }) {
-  if (all.length === 0) return <EmptyState title="Your library is empty" description='Drop your first files above, or press "New" for a text, video or link.' />;
-  if (found.length === 0) return <EmptyState title="Nothing matches" description="Try another word, type or tag." />;
+const EMPTY: Record<ContentType, { title: string; description: string }> = {
+  resources: { title: 'No files yet', description: 'Drop your first files above, or start with a text, video or link.' },
+  steps: { title: 'No steps yet', description: 'A step is a page built from your files. Press "New step".' },
+  lessons: { title: 'No lessons yet', description: 'A lesson is a group of steps. Press "New lesson".' },
+};
+
+type ItemsProps = { section: ContentType; none: boolean; found: Record<ContentType, LibraryItem[]> };
+
+function Items({ section, none, found }: ItemsProps) {
+  if (none) return <EmptyState {...EMPTY[section]} />;
+  if (found[section].length === 0) {
+    const elsewhere = CONTENT_TYPES.filter((type) => found[type].length > 0).map((type) => LIBRARY_SECTIONS[type].label);
+    return <EmptyState title="Nothing matches" description={elsewhere.length > 0 ? `Look in ${elsewhere.join(' and ')}.` : 'Try other words.'} />;
+  }
   return (
-    <ListGroup aria-label="Content">
-      {found.map((i) => (
-        <LibraryRow key={`${i.type}-${i.id}`} item={i} />
+    <ListGroup aria-label={LIBRARY_SECTIONS[section].label}>
+      {found[section].map((i) => (
+        <LibraryRow key={i.id} item={i} />
       ))}
     </ListGroup>
   );
 }
 
+/** Opened from elsewhere ("Used in"): its row may be out of sight. */
+function useOpenRowInSight(path: string) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const seen = useRef(path);
+  useEffect(() => {
+    if (seen.current === path) return;
+    seen.current = path;
+    listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }, [path]);
+  return listRef;
+}
+
 export function LibraryBrowser({ library: { items, tags, memberSwitch } }: { library: Library }) {
-  // The address only starts the search (?q=): items open under other addresses while the search stays.
-  const address = useSearchParams();
-  const [filter, setFilter] = useState(() => contentFilterOf(Object.fromEntries(address), LIBRARY_KINDS));
+  const { view, setSection, setFilter } = useLibraryView(items);
+  const { section, filter } = view;
+  const listRef = useOpenRowInSight(view.path);
+  const files = section === 'resources';
+  const found = filterLibrary(items, filter);
   return (
     <Stack gap="loose">
-      <LibraryUpload />
+      <SegmentedControl
+        fullWidth
+        className={styles.sections}
+        label="Show"
+        options={CONTENT_TYPES.map((value) => ({ value, label: `${LIBRARY_SECTIONS[value].label} ${found[value].length}` }))}
+        value={section}
+        onChange={setSection}
+      />
+      <NewContent section={section} />
       {items.length === 0 ? null : (
         <LibrarySearch
+          key={view.resets}
           action={studioLibraryHref}
           label="Search your library"
           filter={filter}
-          kinds={LIBRARY_KINDS}
+          kinds={files ? RESOURCE_KINDS : []}
           kindLabels={LIBRARY_KIND_LABELS}
-          tags={tags}
-          onFilter={setFilter}
+          tags={files ? tags : []}
+          onFilter={(f) => setFilter(files ? f : { ...filter, query: f.query })}
         />
       )}
-      <Items all={items} found={filterLibrary(items, filter)} />
-      {memberSwitch ? <MemberLibrary on={memberSwitch.on} /> : null}
+      <div ref={listRef}>
+        <Items section={section} none={!items.some((i) => i.type === section)} found={found} />
+      </div>
+      {files && memberSwitch ? <MemberLibrary on={memberSwitch.on} /> : null}
     </Stack>
   );
 }

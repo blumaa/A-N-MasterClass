@@ -23,7 +23,10 @@ async function createOffer(page: Page, product = 'Pattern Pack (Program)'): Prom
 /** Content library: New > type, name it, create. */
 async function makeContent(page: Page, type: string, name: string): Promise<void> {
   await page.goto('/studio/library');
-  await pick(page, 'New', type);
+  if (type === 'Step') {
+    await page.getByRole('radio', { name: /^Steps/ }).check();
+    await page.getByRole('button', { name: 'New step' }).click();
+  } else await page.getByRole('button', { name: type, exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   if (type === 'Link') await dialog.getByRole('textbox', { name: 'Web address' }).fill('https://example.com');
@@ -74,20 +77,24 @@ test('content library: make a link, use it in a step, delete is off while used',
   await page.getByRole('link', { name: link }).click();
   await expect(openItem(page, 'Open content').getByRole('link', { name: step })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete for good' })).toBeDisabled();
+  // "Used in" opens the step: the list moves to steps, the step is marked.
+  await openItem(page, 'Open content').getByRole('link', { name: step }).click();
+  await expect(page.getByRole('radio', { name: /^Steps/ })).toBeChecked();
+  await expect(page.getByRole('list', { name: 'Steps' }).getByRole('link', { name: step })).toHaveAttribute('aria-current', 'page');
 });
 
 test('content library: items replace each other beside the list; unsaved edits ask first', async ({ page }) => {
   await page.goto('/studio/library');
   const pane = openItem(page, 'Open content');
-  await page.getByRole('searchbox', { name: 'Search' }).fill('safety');
-  const rows = page.getByRole('list', { name: 'Content' }).getByRole('link');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('a');
+  const rows = page.getByRole('list', { name: 'Files' }).getByRole('link');
   for (const i of [0, 1]) {
     await rows.nth(i).click();
     await expect(rows.nth(i)).toHaveAttribute('aria-current', 'page');
     await expect(rows.and(page.locator('[aria-current]'))).toHaveCount(1);
     await expect(pane.getByRole('button', { name: 'Delete for good' })).toBeVisible();
   }
-  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('safety');
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('a');
 
   await page.goto('/studio/library/resources/res-safety-pdf');
   await pane.getByRole('textbox', { name: 'Tags' }).fill('changed');

@@ -51,6 +51,13 @@ test('studio fits a phone', async ({ page }) => {
   await expectFits(page, STUDIO);
 });
 
+test('content library: files, steps and lessons are finger-size', async ({ page }) => {
+  await page.goto('/studio/library');
+  const sections = page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio');
+  await expect(sections).toHaveCount(3);
+  for (const section of await sections.all()) expect((await section.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
 test('an open item has the screen; Back returns to the same spot of the list', async ({ page }) => {
   for (const [list, open] of [
     ['/studio/library', 'Open content'],

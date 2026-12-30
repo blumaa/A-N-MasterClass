@@ -14,7 +14,7 @@ import { isEmptyResource, ResourcePreview } from './ResourcePreview';
 const PLAYS = ['audio', 'video'];
 
 const usesText = (uses: number): string => (uses === 0 ? 'Not used' : `Used in ${uses} ${uses === 1 ? 'place' : 'places'}`);
-const describe = (i: LibraryItem): string => [LIBRARY_KIND_LABELS[i.kind], usesText(i.uses), ...i.tags].join(' · ');
+const describe = (i: LibraryItem): string => [...(i.type === 'resources' ? [LIBRARY_KIND_LABELS[i.kind]] : []), usesText(i.uses), ...i.tags].join(' · ');
 
 function Preview({ item }: { item: LibraryItem }) {
   if (!item.resource) return null;

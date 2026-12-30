@@ -1,12 +1,11 @@
-'use client';
-// "New" on the Content library: everything that is not a file. Files are dropped on the page itself.
-import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu/ActionMenu';
-import { Field, Input } from '@/components/ui/mds';
-import { RESOURCE_TITLE_MAX } from '@/lib/data/types';
-import { editContentAction } from '../actions';
-import { LIBRARY_KIND_LABELS } from '../contentKinds';
+// Makes what the Content library list shows, right above it: files (drop, or type a text, video, link), a step, a lesson.
+import { DialogButton } from '@/components/Dialog/DialogButton';
+import { Field, Inline, Input, Stack } from '@/components/ui/mds';
+import { RESOURCE_TITLE_MAX, type ContentType } from '@/lib/data/types';
+import { LIBRARY_SECTIONS } from '../contentKinds';
 import { CommandForm } from './CommandForm';
-import { NewResourceForm, TYPED_KINDS } from './NewResourceForm';
+import { LibraryUpload } from './LibraryUpload';
+import { TypedKindButtons } from './TypedKindButtons';
 
 function Named({ op }: { op: 'createStep' | 'createLesson' }) {
   return (
@@ -18,16 +17,25 @@ function Named({ op }: { op: 'createStep' | 'createLesson' }) {
   );
 }
 
-const ITEMS: ActionMenuItem[] = [
-  ...TYPED_KINDS.map((kind) => ({
-    label: LIBRARY_KIND_LABELS[kind],
-    title: `New ${LIBRARY_KIND_LABELS[kind].toLowerCase()}`,
-    dialog: <NewResourceForm kind={kind} />,
-  })),
-  { label: LIBRARY_KIND_LABELS.step, title: 'New step', dialog: <Named op="createStep" /> },
-  { label: LIBRARY_KIND_LABELS.lesson, title: 'New lesson', dialog: <Named op="createLesson" /> },
-];
-
-export function NewContent() {
-  return <ActionMenu label="New content" text="New" items={ITEMS} action={editContentAction} />;
+export function NewContent({ section }: { section: ContentType }) {
+  return (
+    <>
+      {/* Hidden, not gone: a running upload goes on. */}
+      <div hidden={section !== 'resources'}>
+        <Stack gap="tight">
+          <LibraryUpload />
+          <Inline gap="tight" wrap>
+            <TypedKindButtons />
+          </Inline>
+        </Stack>
+      </div>
+      {section === 'resources' ? null : (
+        <div>
+          <DialogButton key={section} label={`New ${LIBRARY_SECTIONS[section].one}`}>
+            <Named op={section === 'steps' ? 'createStep' : 'createLesson'} />
+          </DialogButton>
+        </div>
+      )}
+    </>
+  );
 }

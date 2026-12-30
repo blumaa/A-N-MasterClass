@@ -22,5 +22,7 @@
 
 /* Hover paints only the link part of the row: keep the open row one colour. */
 .paneRow [aria-current] {
+  /* Brought into sight below the fixed header. */
+  scroll-margin-block-start: calc(var(--space-header-h, 4rem) + var(--mds-space-4));
   background: none;
 }
