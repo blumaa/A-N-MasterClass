@@ -1,5 +1,4 @@
-// Studio > Coaching: title, create button and tabs over each tab page. Editors (one product, one
-// session, new group session) have a trail instead.
+// Studio > Coaching: title and tabs over each tab.
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { SectionTabs } from '@/components/SectionTabs/SectionTabs';
@@ -18,13 +17,20 @@ const TABS = [
   { href: studioCoachingSettingsHref, label: 'Settings' },
 ];
 
-export function CoachingPage({ action, children }: { action?: ReactNode; children: ReactNode }) {
+export function CoachingHead() {
+  return (
+    <Stack gap="base">
+      <PageHeader title="Coaching" />
+      <SectionTabs label="Coaching" tabs={TABS} />
+    </Stack>
+  );
+}
+
+/** A tab that is one page. Sessions and Products are lists: ListArea. */
+export function CoachingPage({ children }: { children: ReactNode }) {
   return (
     <Stack gap="loose">
-      <Stack gap="base">
-        <PageHeader title="Coaching" actions={action} />
-        <SectionTabs label="Coaching" tabs={TABS} />
-      </Stack>
+      <CoachingHead />
       {children}
     </Stack>
   );

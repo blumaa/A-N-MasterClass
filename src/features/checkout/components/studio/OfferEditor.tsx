@@ -1,11 +1,13 @@
-// Studio > Offers > one offer: publish and checkout link on top, settings, linked products, bump/upsell, delete.
+// Studio > Offers > one offer: publish and checkout link on top, settings, linked products, bump/upsell. Unpublish and delete: menu.
+import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu/ActionMenu';
 import { PRODUCT_KIND_LABELS } from '@/lib/labels';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { PublishStatusBadge } from '@/components/PublishStatusBadge/PublishStatusBadge';
 import { AppLink } from '@/components/ui/links';
 import { Checkbox, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import type { StudioOfferDetail } from '../../api/offers';
-import { checkoutPath, studioOffersHref } from '../../paths';
+import { checkoutPath } from '../../paths';
+import { editOfferAction } from '../../studioActions';
 import { PriceFields } from './OfferFields';
 import { PriceTypeFields } from './PriceTypeFields';
 import { OfferLinks } from './OfferLinks';
@@ -17,11 +19,17 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
   const id = { offerId: offer.id };
   const linked = new Set(items.map((i) => i.productId));
   const published = offer.status === 'published';
+  const more: ActionMenuItem[] = [
+    ...(published
+      ? [{ label: 'Unpublish', fields: { op: 'unpublish', ...id }, done: 'Unpublished', confirm: { title: `Unpublish “${offer.title}”?`, description: 'Nobody can buy it until you publish it again.', tone: 'warning' as const } }]
+      : []),
+    { label: 'Delete offer', fields: { op: 'delete', ...id }, confirm: { title: `Delete “${offer.title}”?` } },
+  ];
   return (
     <Stack gap="loose">
       <PageHeader
         title={offer.title}
-        crumbs={[{ label: 'Offers', href: studioOffersHref }]}
+        level={2}
         badges={<PublishStatusBadge status={offer.status} />}
         description={
           published ? (
@@ -33,16 +41,15 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
           )
         }
         actions={
-          published ? (
-            <OfferForm fields={{ op: 'unpublish', ...id }} submit="Unpublish" done="Unpublished" />
-          ) : (
-            <OfferForm fields={{ op: 'publish', ...id }} submit="Publish" done="Published" variant="primary" />
-          )
+          <>
+            {published ? null : <OfferForm fields={{ op: 'publish', ...id }} submit="Publish" done="Published" variant="primary" />}
+            <ActionMenu label={`More for ${offer.title}`} action={editOfferAction} items={more} />
+          </>
         }
       />
 
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Settings
         </Heading>
         <OfferForm fields={{ op: 'update', ...id }} submit="Save">
@@ -61,7 +68,7 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
       </Stack>
 
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Products
         </Heading>
         <OfferForm fields={{ op: 'setProducts', ...id }} submit="Save products">
@@ -78,10 +85,6 @@ export function OfferEditor({ detail }: { detail: StudioOfferDetail }) {
       </Stack>
 
       <OfferLinks detail={detail} />
-
-      <div className={styles.actions}>
-        <OfferForm fields={{ op: 'delete', ...id }} submit="Delete offer" variant="danger" confirm={{ title: `Delete “${offer.title}”?` }} />
-      </div>
     </Stack>
   );
 }

@@ -5,7 +5,6 @@ import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Stack } from '@/components/ui/mds';
 import { studioPerson } from '@/features/people/api/people';
 import { PersonAccess } from '@/features/people/components/PersonAccess';
-import { studioPeopleHref } from '@/features/people/paths';
 import { currentViewer } from '@/lib/auth/currentViewer';
 import { getRepo } from '@/lib/data/getRepo';
 
@@ -20,7 +19,7 @@ export default async function StudioPersonPage({ params }: PageProps<'/[space]/s
     <Stack gap="loose">
       <PageHeader
         title={person.displayName ?? person.email}
-        crumbs={[{ label: 'People', href: studioPeopleHref }]}
+        level={2}
         description={person.displayName ? person.email : undefined}
       />
       <PersonAccess person={person} locale={viewer.space.locale} />

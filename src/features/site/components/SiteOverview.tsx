@@ -1,8 +1,7 @@
 // Studio > Site: pages, blog posts, legal checklist (G25).
-import { Badge, EmptyState, Field, Input, ListGroup, Stack, Text } from '@/components/ui/mds';
+import { Badge, Field, Input, Text } from '@/components/ui/mds';
 import { DialogButton } from '@/components/Dialog/DialogButton';
-import { SubHead } from '@/components/SubHead/SubHead';
-import { LinkRow } from '@/components/ui/links';
+import { ListBrowser } from '@/components/ListBrowser/ListBrowser';
 import type { Page, PageKind } from '@/lib/data/types';
 import type { StudioSite } from '../api/site';
 import { pageHref, studioPageHref } from '../paths';
@@ -19,45 +18,49 @@ function describe(page: Page): string {
   return [pageHref(page), ...flags].join(' · ');
 }
 
-function PageGroup({ title, pages, kind, empty, hint }: { title: string; pages: Page[]; kind: PageKind; empty: string; hint: string }) {
+const rowOf = (p: Page) => ({ href: studioPageHref(p.id), title: p.title, description: describe(p), trailing: <Status page={p} /> });
+
+function NewPage({ kind }: { kind: PageKind }) {
   return (
-    <Stack gap="base">
-      <SubHead
-        title={title}
-        action={
-          <DialogButton label={`New ${kind}`}>
-            <SiteForm fields={{ op: 'createPage', kind }} submit={`Create ${kind}`}>
-              <Field label="Title" hint="Starts as a draft. You add sections next.">
-                <Input name="title" required />
-              </Field>
-            </SiteForm>
-          </DialogButton>
-        }
-      />
-      {pages.length === 0 ? (
-        <EmptyState title={empty} description={hint} />
-      ) : (
-        <ListGroup aria-label={title}>
-          {pages.map((p) => (
-            <LinkRow key={p.id} href={studioPageHref(p.id)} title={p.title} description={describe(p)} trailing={<Status page={p} />} />
-          ))}
-        </ListGroup>
-      )}
-    </Stack>
+    <DialogButton label={`New ${kind}`}>
+      <SiteForm fields={{ op: 'createPage', kind }} submit={`Create ${kind}`}>
+        <Field label="Title" hint="Starts as a draft. You add sections next.">
+          <Input name="title" required />
+        </Field>
+      </SiteForm>
+    </DialogButton>
   );
 }
 
-export function SiteOverview({ site }: { site: StudioSite }) {
+export function LegalGaps({ gaps }: { gaps: StudioSite['legalGaps'] }) {
+  if (gaps.length === 0) return null;
   return (
-    <Stack gap="loose">
-      {site.legalGaps.length > 0 ? (
-        <Text role="alert" tone="danger">
-          Missing published legal pages: {site.legalGaps.map((k) => LEGAL_LABELS[k]).join(', ')}. Create each page and pick its type under
-          Page settings.
-        </Text>
-      ) : null}
-      <PageGroup title="Pages" kind="page" pages={site.pages} empty="No pages yet" hint="Start with a home page, then one about you." />
-      <PageGroup title="Blog posts" kind="post" pages={site.posts} empty="No posts yet" hint="News, stories or tips. They show on your blog." />
-    </Stack>
+    <Text role="alert" tone="danger">
+      Missing published legal pages: {gaps.map((k) => LEGAL_LABELS[k]).join(', ')}. Create each page and pick its type under Page settings.
+    </Text>
+  );
+}
+
+export function SiteOverview({ site: { pages, posts } }: { site: Pick<StudioSite, 'pages' | 'posts'> }) {
+  return (
+    <ListBrowser
+      label="Search your pages"
+      sections={[
+        {
+          value: 'pages',
+          label: 'Pages',
+          action: <NewPage kind="page" />,
+          rows: pages.map(rowOf),
+          empty: { title: 'No pages yet', description: 'Start with a home page, then one about you.' },
+        },
+        {
+          value: 'posts',
+          label: 'Blog posts',
+          action: <NewPage kind="post" />,
+          rows: posts.map(rowOf),
+          empty: { title: 'No posts yet', description: 'News, stories or tips. They show on your blog.' },
+        },
+      ]}
+    />
   );
 }

@@ -7,5 +7,7 @@ export const pageHref = (page: Pick<Page, 'kind' | 'slug' | 'isHome'>): string =
 
 export const studioSiteHref = '/studio/site';
 export const studioNavHref = '/studio/site/navigation';
-export const studioPageHref = (pageId: string): string => `/studio/site/pages/${pageId}`;
-export const studioPreviewHref = (pageId: string): string => `/studio/site/pages/${pageId}/preview`;
+/** Start of every page editor address. */
+export const studioPagesHref = '/studio/site/pages/';
+export const studioPageHref = (pageId: string): string => `${studioPagesHref}${pageId}`;
+export const studioPreviewHref = (pageId: string): string => `${studioPageHref(pageId)}/preview`;

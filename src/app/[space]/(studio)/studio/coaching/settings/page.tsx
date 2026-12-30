@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { connectCalendarAction, disconnectCalendarAction } from '@/features/coaching/actions';
 import type { ConnectOutcome } from '@/features/coaching/api/googleConnect';
 import { CoachingSettings } from '@/features/coaching/components/CoachingSettings';
-import { CoachingPage } from '../../CoachingPage';
-import { coachingData } from '../../data';
+import { CoachingPage } from '../CoachingPage';
+import { coachingData } from '../data';
 
 export const metadata: Metadata = { title: 'Coaching settings' };
 

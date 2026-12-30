@@ -55,7 +55,14 @@ describe('CouponEditor', () => {
     expect(screen.getByLabelText('Discount type')).toHaveValue('amount');
     expect(screen.getByLabelText('Discount')).toHaveValue('5.50');
     expect(screen.getByLabelText('Currency')).toHaveValue('USD');
-    expect(screen.getByRole('button', { name: 'Delete coupon' })).toBeInTheDocument();
+  });
+
+  it('keeps delete in the menu and says when it is refused', async () => {
+    render(<CouponEditor detail={{ coupon: coupon(), report: noReport, offers }} now={NOW} locale="en" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'SAVE10' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More for SAVE10' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete coupon' }));
+    expect(await screen.findByText(/A used coupon cannot be deleted/)).toBeInTheDocument();
   });
 
   it('shows the currency only once the discount is an amount', () => {

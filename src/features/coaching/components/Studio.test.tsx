@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CoachingProgram, CoachSettings, Product } from '@/lib/data/types';
-import { CoachingProductEditor, CoachingProducts, NewCoachingProduct } from './CoachingProducts';
+import { CoachingProductEditor, CoachingProducts } from './CoachingProducts';
 import { CoachingSettings } from './CoachingSettings';
-import { GroupSessionForm, StudioSessions } from './StudioSessions';
+import { StudioSessionDetail } from './StudioSessionDetail';
+import { StudioSessions } from './StudioSessions';
 import { Availability } from './Availability';
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/studio/coaching' }));
 vi.mock('../actions', () => ({ editCoachingAction: vi.fn(), bookingAction: vi.fn() }));
 vi.mock('@/components/ImageUpload/actions', () => ({ requestImageUploadAction: vi.fn() }));
 
@@ -38,7 +40,7 @@ describe('CoachingProducts', () => {
   });
 
   it('makes a new one from a title only', () => {
-    render(<NewCoachingProduct />);
+    render(<CoachingProducts products={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'New coaching product' }));
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Create coaching product' })).toBeInTheDocument();
@@ -53,7 +55,7 @@ describe('CoachingProducts', () => {
 describe('CoachingProductEditor', () => {
   it('edits the product, then the sessions with a type choice and preset lengths', () => {
     render(<CoachingProductEditor product={product('p1', 'Private Coaching')} program={program('p1', 'group')} imageSrc={imageSrc} />);
-    expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/studio/coaching/products');
+    expect(screen.getByRole('heading', { level: 2, name: 'Private Coaching' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Group/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /1:1/ })).not.toBeChecked();
     const length = screen.getByLabelText('Session length') as HTMLSelectElement;
@@ -83,23 +85,47 @@ describe('CoachingSettings', () => {
 describe('StudioSessions', () => {
   it('lists upcoming sessions', () => {
     const s = { id: 'x', title: 'Private Coaching', clientName: 'Robin', startsAt: new Date('2026-12-10T09:00:00Z'), outOfSync: true };
-    render(<StudioSessions upcoming={[s] as never} timeZone="UTC" />);
+    render(<StudioSessions upcoming={[s] as never} groups={[]} timeZone="UTC" />);
     expect(screen.getByRole('link', { name: /Private Coaching with Robin/ })).toHaveAttribute('href', '/studio/coaching/sessions/x');
     expect(screen.getByText('Not synced')).toBeInTheDocument();
   });
 
   it('says when there are none', () => {
-    render(<StudioSessions upcoming={[]} timeZone="UTC" />);
+    render(<StudioSessions upcoming={[]} groups={[]} timeZone="UTC" />);
     expect(screen.getByText('No upcoming sessions')).toBeInTheDocument();
   });
 });
 
-describe('GroupSessionForm', () => {
+describe('new group session', () => {
   it('picks a group product and a preset length; times are in the coach zone', () => {
-    render(<GroupSessionForm products={[product('g', 'Circle')]} timeZone="Europe/Berlin" />);
+    render(<StudioSessions upcoming={[]} groups={[product('g', 'Circle')]} timeZone="Europe/Berlin" />);
+    fireEvent.click(screen.getByRole('button', { name: 'New group session' }));
     expect(screen.getByLabelText('Product')).toHaveValue('g');
     expect(screen.getByLabelText('Length')).toHaveValue('60');
     expect(screen.getByText(/Europe\/Berlin/)).toBeInTheDocument();
+  });
+
+  it('is not there without a group product', () => {
+    render(<StudioSessions upcoming={[]} groups={[]} timeZone="UTC" />);
+    expect(screen.queryByRole('button', { name: 'New group session' })).toBeNull();
+  });
+});
+
+describe('StudioSessionDetail', () => {
+  const session = { id: 'x', title: 'Circle', clientName: null, status: 'scheduled', startsAt: new Date('2026-12-10T09:00:00Z'), endsAt: new Date('2026-12-10T10:00:00Z') };
+  const show = (status: string) =>
+    render(<StudioSessionDetail data={{ session: { ...session, status }, product: product('g', 'Circles'), note: '' } as never} timeZone="UTC" />);
+
+  it('keeps cancel in the menu and asks first', async () => {
+    show('scheduled');
+    fireEvent.click(screen.getByRole('button', { name: 'More for Circle' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancel session' }));
+    expect(await screen.findByText('Cancel this session?')).toBeInTheDocument();
+  });
+
+  it('cancelled: nothing left to cancel', () => {
+    show('cancelled');
+    expect(screen.queryByRole('button', { name: 'More for Circle' })).toBeNull();
   });
 });
 

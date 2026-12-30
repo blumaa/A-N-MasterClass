@@ -10,7 +10,7 @@ import { LEGAL_KINDS, type Page, type PageVersion } from '@/lib/data/types';
 import type { ImageUrls } from '@/lib/site/sectionImages';
 import { SECTION_KINDS, SECTION_SPECS, type SectionChoices } from '@/lib/site/sections';
 import { editSiteAction } from '../actions';
-import { pageHref, studioPreviewHref, studioSiteHref } from '../paths';
+import { pageHref, studioPreviewHref } from '../paths';
 import { LEGAL_LABELS, hasUnpublishedChanges } from '../rules';
 import { SectionEditor } from './SectionEditor';
 import { SiteForm } from './SiteForm';
@@ -63,7 +63,7 @@ function Header({ page }: { page: Page }) {
   ];
   return (
     <PageHeader
-      crumbs={[{ label: 'Pages', href: studioSiteHref }]}
+      level={2}
       title={page.title}
       badges={
         <>

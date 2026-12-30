@@ -12,9 +12,12 @@ type Common = { href: string; children: ReactNode };
 /** Read after a new-tab link's text: a new tab is a context change a reader cannot see coming. */
 const NEW_TAB_LABEL = 'opens in new tab';
 
+/** The page itself, or a tab under it: "/clubs/1" and "/clubs/1/members". */
+export const isAtOrUnder = (path: string, href: string): boolean => path === href || path.startsWith(`${href}/`);
+
 /** Link to an item that opens in the pane beside its list (ListDetail): marks itself while open, the list does not jump. */
 function PaneLink(props: ComponentProps<typeof SiteLink>) {
-  const open = usePathname() === props.href;
+  const open = isAtOrUnder(usePathname() ?? '', props.href);
   return <SiteLink {...props} scroll={false} aria-current={open ? 'page' : undefined} />;
 }
 

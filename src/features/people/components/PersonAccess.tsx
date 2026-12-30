@@ -36,7 +36,7 @@ export function PersonAccess({ person, locale }: { person: PersonView; locale: s
         ]}
       />
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Grant an offer
         </Heading>
         <ActionForm action={peopleAction} fields={{ op: 'grant', profileId: person.profileId }} submit="Grant" inline done="Access granted">

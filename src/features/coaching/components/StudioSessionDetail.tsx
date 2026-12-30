@@ -1,12 +1,20 @@
-// Studio > Coaching > one session: when and with whom, private coach notes, move or cancel.
+// Studio > Coaching > one session: when and with whom, private coach notes, move. Cancel: menu.
 // The coach is not bound by the client cutoff (G19); overlaps are still refused.
+import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu/ActionMenu';
 import { PageHeader } from '@/components/PageHeader/PageHeader';
 import { Badge, Field, Heading, Input, Stack, Text, Textarea } from '@/components/ui/mds';
 import { formatInZone } from '@/lib/format/date';
 import { utcToZonedInput } from '@/lib/format/zoned';
 import type { StudioSessionDetail as Data } from '../api/studio';
-import { studioCoachingHref } from '../paths';
+import { editCoachingAction } from '../actions';
 import { CoachingForm } from './forms';
+
+const cancelItem = (sessionId: string): ActionMenuItem => ({
+  label: 'Cancel session',
+  fields: { op: 'cancel', sessionId },
+  confirm: { title: 'Cancel this session?', cancelLabel: 'Keep session' },
+  done: 'Session cancelled',
+});
 
 export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: string }) {
   const { session: s, product, note } = data;
@@ -16,9 +24,10 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
       <Stack gap="tight">
         <PageHeader
           title={s.title}
-          crumbs={[{ label: 'Coaching', href: studioCoachingHref }]}
+          level={2}
           description={`${product.title} · ${s.clientName ?? 'Group session'}`}
           badges={scheduled ? undefined : <Badge tone="neutral">Cancelled</Badge>}
+          actions={<ActionMenu label={`More for ${s.title}`} action={editCoachingAction} items={scheduled ? [cancelItem(s.id)] : []} />}
         />
         <Text>{`${formatInZone(s.startsAt, timeZone)} – ${formatInZone(s.endsAt, timeZone)}`}</Text>
         {s.outOfSync ? (
@@ -31,7 +40,7 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
         {s.location ? <Text>{`Join link: ${s.location}`}</Text> : null}
       </Stack>
       <Stack gap="base">
-        <Heading level={2} variant="subtitle">
+        <Heading level={3} variant="subtitle">
           Notes
         </Heading>
         <Text tone="muted">Only staff see these notes.</Text>
@@ -43,15 +52,14 @@ export function StudioSessionDetail({ data, timeZone }: { data: Data; timeZone: 
       </Stack>
       {scheduled ? (
         <Stack gap="base">
-          <Heading level={2} variant="subtitle">
-            Move or cancel
+          <Heading level={3} variant="subtitle">
+            Move
           </Heading>
           <CoachingForm fields={{ op: 'reschedule', sessionId: s.id, timeZone }} submit="Move session" done="Session moved">
             <Field label="New start" hint={`Your time zone: ${timeZone}.`}>
               <Input type="datetime-local" name="startsAt" step={900} defaultValue={utcToZonedInput(s.startsAt, timeZone)} required />
             </Field>
           </CoachingForm>
-          <CoachingForm inline variant="danger" submit="Cancel session" confirm={{ title: 'Cancel this session?', cancelLabel: 'Keep session' }} fields={{ op: 'cancel', sessionId: s.id }} />
         </Stack>
       ) : null}
     </Stack>

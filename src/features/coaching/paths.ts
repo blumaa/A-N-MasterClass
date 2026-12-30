@@ -8,7 +8,8 @@ export const studioCoachingProductsHref = `${studioCoachingHref}/products`;
 export const studioCoachingAvailabilityHref = `${studioCoachingHref}/availability`;
 export const studioCoachingSettingsHref = `${studioCoachingHref}/settings`;
 export const studioCoachingProductHref = (product: string): string => `${studioCoachingProductsHref}/${product}`;
-export const studioSessionHref = (session: string): string => `${studioCoachingHref}/sessions/${session}`;
-export const studioNewSessionHref = studioSessionHref('new');
+/** Start of every session address. */
+export const studioSessionsHref = `${studioCoachingHref}/sessions/`;
+export const studioSessionHref = (session: string): string => `${studioSessionsHref}${session}`;
 /** Platform-host route that starts the Google consent round trip. */
 export const googleConnectPath = '/api/google/connect';

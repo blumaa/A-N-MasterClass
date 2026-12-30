@@ -1,8 +1,8 @@
 // Studio > Coaching > Availability: weekly hours + date overrides.
 import type { Metadata } from 'next';
 import { Availability } from '@/features/coaching/components/Availability';
-import { CoachingPage } from '../../CoachingPage';
-import { coachingData } from '../../data';
+import { CoachingPage } from '../CoachingPage';
+import { coachingData } from '../data';
 
 export const metadata: Metadata = { title: 'Coaching availability' };
 

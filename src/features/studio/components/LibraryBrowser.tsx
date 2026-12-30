@@ -1,9 +1,10 @@
 'use client';
 // Studio > Content library: files, steps or lessons, one at a time. Drop files, find, play, open.
-import { useEffect, useRef } from 'react';
 import { LibrarySearch } from '@/components/LibrarySearch/LibrarySearch';
+import { NothingMatches, SectionSwitch } from '@/components/ListBrowser/SectionSwitch';
+import { useOpenRowInSight } from '@/components/ListBrowser/useOpenRowInSight';
 import { AppLink } from '@/components/ui/links';
-import { Badge, EmptyState, Heading, Inline, ListGroup, SegmentedControl, Stack, Text } from '@/components/ui/mds';
+import { Badge, EmptyState, Heading, Inline, ListGroup, Stack, Text } from '@/components/ui/mds';
 import { CONTENT_TYPES, RESOURCE_KINDS, type ContentType } from '@/lib/data/types';
 import { libraryHref } from '@/lib/routes';
 import type { Library, LibraryItem, MemberSwitch } from '../api/library';
@@ -14,7 +15,6 @@ import { useLibraryView } from '../useLibraryView';
 import { CommandForm } from './CommandForm';
 import { LibraryRow } from './LibraryRow';
 import { NewContent } from './NewContent';
-import styles from './LibraryBrowser.module.css';
 
 function MemberLibrary({ on }: MemberSwitch) {
   return (
@@ -44,14 +44,14 @@ const EMPTY: Record<ContentType, { title: string; description: string }> = {
   lessons: { title: 'No lessons yet', description: 'A lesson is a group of steps. Press "New lesson".' },
 };
 
+const counted = (found: Record<ContentType, LibraryItem[]>) =>
+  CONTENT_TYPES.map((value) => ({ value, label: LIBRARY_SECTIONS[value].label, found: found[value].length }));
+
 type ItemsProps = { section: ContentType; none: boolean; found: Record<ContentType, LibraryItem[]> };
 
 function Items({ section, none, found }: ItemsProps) {
   if (none) return <EmptyState {...EMPTY[section]} />;
-  if (found[section].length === 0) {
-    const elsewhere = CONTENT_TYPES.filter((type) => found[type].length > 0).map((type) => LIBRARY_SECTIONS[type].label);
-    return <EmptyState title="Nothing matches" description={elsewhere.length > 0 ? `Look in ${elsewhere.join(' and ')}.` : 'Try other words.'} />;
-  }
+  if (found[section].length === 0) return <NothingMatches sections={counted(found)} />;
   return (
     <ListGroup aria-label={LIBRARY_SECTIONS[section].label}>
       {found[section].map((i) => (
@@ -59,18 +59,6 @@ function Items({ section, none, found }: ItemsProps) {
       ))}
     </ListGroup>
   );
-}
-
-/** Opened from elsewhere ("Used in"): its row may be out of sight. */
-function useOpenRowInSight(path: string) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const seen = useRef(path);
-  useEffect(() => {
-    if (seen.current === path) return;
-    seen.current = path;
-    listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [path]);
-  return listRef;
 }
 
 export function LibraryBrowser({ library: { items, tags, memberSwitch } }: { library: Library }) {
@@ -81,14 +69,7 @@ export function LibraryBrowser({ library: { items, tags, memberSwitch } }: { lib
   const found = filterLibrary(items, filter);
   return (
     <Stack gap="loose">
-      <SegmentedControl
-        fullWidth
-        className={styles.sections}
-        label="Show"
-        options={CONTENT_TYPES.map((value) => ({ value, label: `${LIBRARY_SECTIONS[value].label} ${found[value].length}` }))}
-        value={section}
-        onChange={setSection}
-      />
+      <SectionSwitch sections={counted(found)} value={section} onChange={setSection} />
       <NewContent section={section} />
       {items.length === 0 ? null : (
         <LibrarySearch

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { offer } from './fixtures';
-import { NewOffer, OffersOverview } from './OffersOverview';
+import { OffersOverview } from './OffersOverview';
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/studio/offers' }));
 vi.mock('../../studioActions', () => ({ editOfferAction: vi.fn(), savePaymentsAction: vi.fn() }));
 
 describe('OffersOverview', () => {
@@ -17,7 +18,6 @@ describe('OffersOverview', () => {
   it('makes a new one in a dialog, says what it is when there are none', () => {
     render(<OffersOverview offers={[]} locale="en" />);
     expect(screen.getByText('No offers yet')).toBeInTheDocument();
-    render(<NewOffer />);
     fireEvent.click(screen.getByRole('button', { name: 'New offer' }));
     expect(screen.getByLabelText('Price')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create offer' })).toBeInTheDocument();

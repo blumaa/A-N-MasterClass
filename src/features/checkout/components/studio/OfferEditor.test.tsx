@@ -20,9 +20,18 @@ const detail = (over = {}) => ({
 });
 
 describe('OfferEditor', () => {
-  it('has a trail back to the offers', () => {
+  it('sits beside the list: second-level title, no trail', () => {
     render(<OfferEditor detail={detail()} />);
-    expect(screen.getByRole('link', { name: 'Offers' })).toHaveAttribute('href', '/studio/offers');
+    expect(screen.getByRole('heading', { level: 2, name: 'Full access' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Offers' })).toBeNull();
+  });
+
+  it('keeps delete in the menu and asks first', async () => {
+    render(<OfferEditor detail={detail()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More for Full access' }));
+    expect(screen.queryByRole('menuitem', { name: 'Unpublish' })).toBeNull();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete offer' }));
+    expect(await screen.findByText('Delete “Full access”?')).toBeInTheDocument();
   });
 
   it('prefills settings with the price as a decimal', () => {
@@ -48,10 +57,12 @@ describe('OfferEditor', () => {
     expect(screen.queryByRole('link', { name: /checkout/i })).toBeNull();
   });
 
-  it('published: shows the checkout link and unpublish', () => {
+  it('published: shows the checkout link, unpublish in the menu', async () => {
     render(<OfferEditor detail={detail({ status: 'published' })} />);
     expect(screen.getByRole('link', { name: '/checkout/full' })).toHaveAttribute('href', '/checkout/full');
-    expect(screen.getByRole('button', { name: 'Unpublish' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Full access' }));
+    expect(await screen.findByRole('menuitem', { name: 'Unpublish' })).toBeInTheDocument();
   });
 
   it('picks a bump of the same currency and any upsell offer (G23)', () => {
